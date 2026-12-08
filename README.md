@@ -1,5 +1,9 @@
 # mini ICN
 
+**▶ Open the site: https://sgpp-235.github.io/mini-icn/**
+
+[![Open mini ICN](https://img.shields.io/badge/mini%20ICN-open%20the%20live%20map-d23a2c?style=for-the-badge)](https://sgpp-235.github.io/mini-icn/)
+
 A small, game-like live map of Incheon International Airport (ICN). The camera is a fixed oblique view, and the style is a gritty pixel look. Everything is drawn from map data, without satellite photos.
 
 Live aircraft are drawn from public ADS-B data, and the weather comes from Open-Meteo. When no live source can be reached, the page runs a simulation on the real taxiway network.
