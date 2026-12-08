@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mini ICN</title>
+<meta name="claude:search" content="인천국제공항과 반경 20km를 살짝 비스듬한 시점에서 내려다보는 정밀 미니어처 지도. 실제 지도 데이터로 그린 활주로, 유도로, 계류장, 항공사진을 참고해 색과 지붕을 입힌 제1·제2여객터미널과 탑승동, 관제탑, 입체 건물, 나무와 지형이 있고, 20km 밖은 구름으로 덮여 있다. 실제 기종 치수와 항공사 리버리를 단순화한 비행기가 실제 유도로를 따라 접근하고 이륙하고 게이트로 들어가며, 항적은 꼬리 쪽으로 갈수록 흐려진다. 인천의 현지 시각과 날씨에 따라 낮과 밤, 노을, 비, 눈, 안개가 바뀌고, 항공편 목록과 게이트별 주기 현황판이 옆에 있다. 실시간 데이터를 쓸 수 없으면 시뮬레이션으로 동작한다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+/* VOICE everyday, a gritty survival-game map table: worn, quiet, a bit lonely
+   IDEA a top-down pixel world map of Yeongjong island, the kind a survival game draws, with the airport as the landmark
+   PICTURE the map: vector survey of the real airport (runways, taxiways, aprons, extruded buildings, terrain shading) that sharpens as you zoom; sky light and weather drawn over it
+   COLOUR fixed world palette: charcoal UI, bone text, olive grass, slate sea; signal red for selection, rust for arrivals, steel blue for departures
+   TYPE Galmuri pixel fonts (Galmuri14 titles, Galmuri11 text, GalmuriMono11 figures)
+   LAYOUT laptop: map left, worn panel right; phone: title, map, panel stacked */
+:root{color-scheme:dark;--bg:#131411;--ink:#ddd6c1;--mute:#958f7b;--line:#33342d;--panel:#1b1c18;--panel2:#23241f;
+--acc:#d23a2c;--arr:#e08a3c;--dep:#79a6cf;--gnd:#a9a38d;--cru:#7c7868;--ok:#8cb84f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");color:var(--ink);font:13px/1.6 Galmuri11,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;-webkit-font-smoothing:none}
+.mono{font-family:GalmuriMono11,Galmuri11,monospace}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;padding:6px 12px}
+h1{margin:0;font:700 22px/1 Galmuri14,Galmuri11,sans-serif;letter-spacing:0;text-shadow:2px 2px 0 #000;white-space:nowrap}
+h1 em{font-style:normal;color:var(--acc)}
+.foot a{color:inherit;text-decoration:underline dotted}#stTxt a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}h1 .mini{font:400 13px/1 Galmuri11,sans-serif;letter-spacing:.5px;color:var(--mute,#c8c1aa);margin-right:1px;vertical-align:2px}
+.sub{display:none}
+.stats{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}
+.stat{display:flex;gap:5px;align-items:baseline;white-space:nowrap}.stat b{font:400 15px/1.2 GalmuriMono11,monospace;text-shadow:1px 1px 0 #000}
+.stat span{color:var(--mute);font-size:12px}
+.wx b{font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;border-top:2px solid #000}
+.fig{position:relative;height:calc(100vh - 42px);min-height:420px;background:#2c4447;overflow:hidden;touch-action:none;cursor:grab}
+.fig>#cv{position:absolute;inset:0;width:100%;height:100%}
+#mini{position:absolute;right:8px;bottom:8px;width:132px;height:132px;image-rendering:pixelated;cursor:crosshair;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.5))}
+.ctl{position:absolute;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none}.ctl>*{pointer-events:auto}.seg{display:flex}.seg button+button{margin-left:-1px}
+.ctl .sp{flex:1}
+button,select{font:12px Galmuri11,sans-serif;min-height:28px;padding:0 8px;border:1px solid #000;border-radius:0;background:var(--panel2);color:var(--ink);cursor:pointer;box-shadow:inset 1px 1px 0 #3c3d35,inset -1px -1px 0 #0d0e0b}
+button[aria-pressed=true]{background:var(--ink);color:#111;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #8d8672}
+button:active{box-shadow:inset -1px -1px 0 #3c3d35,inset 1px 1px 0 #0d0e0b}
+select{padding:0 4px;max-width:112px}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.status{position:absolute;left:8px;bottom:8px;right:150px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(14,15,12,.82);border:1px solid #000;padding:0 7px;max-width:100%;font-size:11px;line-height:20px;white-space:nowrap}
+.dot{width:6px;height:6px;flex:none;background:var(--gnd)}
+.live .dot{background:var(--ok)}
+aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(100vh - 42px);min-height:420px;background:var(--panel)}
+.card{padding:8px 10px;border-bottom:2px solid #000;min-height:98px;background:var(--panel2);line-height:1.45}
+.card h2{margin:0;font:700 16px/1.2 Galmuri14,Galmuri11,sans-serif;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
+.card .al{color:var(--mute);margin:1px 0 5px;font-size:12px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px;color:var(--mute);font-size:12px}
+.kv b{display:block;color:var(--ink);font:400 12px GalmuriMono11,monospace;white-space:nowrap;font-weight:400}
+.empty{color:var(--mute);margin:0}
+.sw{width:10px;height:10px;flex:none;display:inline-block;border:1px solid #000}
+.tabs{display:flex;padding:6px 8px}.tabs button{flex:1}.tabs button+button{margin-left:-1px}
+.list{flex:1;overflow:auto;padding:0 4px 8px;scrollbar-width:thin}
+.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:3px 6px;cursor:pointer;border:1px solid transparent;line-height:1.4}
+.row:hover{background:#262721}.row.on{border-color:var(--acc);background:#262721}
+.row .cs{font-family:GalmuriMono11,monospace}
+.row small{display:block;color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .num{text-align:right;font:11px/1.4 GalmuriMono11,monospace;white-space:nowrap}
+.ph{white-space:nowrap}
+.rt{font-family:GalmuriMono11,monospace;color:#ffd28a;white-space:nowrap}.card .rt{font-size:15px;margin:4px 0 0;letter-spacing:.5px}
+.grp{margin:8px 4px 4px;display:flex;justify-content:space-between;font-weight:700;font-size:12px}
+.grp span{color:var(--mute);font-weight:400}
+.gates{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:3px;padding:0 4px}
+.g{padding:2px 5px;background:#20211c;border:1px solid #000;font-size:11px;line-height:1.35;cursor:pointer;min-height:44px}
+.g b{font:11px GalmuriMono11,monospace;color:var(--mute);font-weight:400}
+.g i{display:flex;gap:4px;align-items:center;font:11px GalmuriMono11,monospace;font-style:normal;white-space:nowrap;overflow:hidden}
+.g.free{opacity:.5;cursor:default}
+.g.on{border-color:var(--acc)}
+.foot{padding:12px 12px 20px;border-top:2px solid #000;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 28px;color:var(--mute);font-size:12px}
+.foot h3{margin:0 0 2px;font:700 13px Galmuri11,sans-serif;color:var(--ink)}
+.foot p{margin:0}
+.src{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{border-left:0;height:auto;min-height:0}.list{max-height:460px}.fig{height:62vh;min-height:380px}}
+@media(max-width:600px){#mini{width:96px;height:96px}.status{right:112px}select{max-width:92px}}
+@media(pointer:coarse){button,select{min-height:34px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 title="인천국제공항 주변 하늘과 주기장을 내려다보는 미니어처 지도"><small class="mini">mini</small> <em>ICN</em></h1>
+  <div class="stats">
+    <div class="stat"><span>상공</span><b id="nAir">0</b></div>
+    <div class="stat"><span>지상 이동</span><b id="nTaxi">0</b></div>
+    <div class="stat"><span>주기</span><b id="nPark">0</b></div>
+    <div class="stat"><b id="clock">--:--</b><span id="dayTxt">인천 현지 시각</span></div>
+    <div class="stat wx"><b id="wxT">--°C</b><span id="wxTxt">날씨 확인 중</span></div>
+  </div>
+</header>
+<main>
+  <div class="fig" id="fig">
+    <canvas id="cv"></canvas>
+    <div class="ctl">
+      <div class="seg"><button id="vAirport" aria-pressed="true">공항</button><button id="vArea" aria-pressed="false">20km</button></div>
+      <div class="seg"><button id="zIn" aria-label="확대" title="확대">＋</button><button id="zOut" aria-label="축소" title="축소">－</button></div>
+      <button id="spd" aria-pressed="false" title="시뮬레이션 4배속">×4</button>
+      <span class="sp"></span>
+      <select id="selT" aria-label="시각 미리보기"><option value="auto">시각: 실시간</option><option value="6.2">새벽</option><option value="9">아침</option><option value="13">한낮</option><option value="17.1">노을</option><option value="18">해 진 직후</option><option value="22">밤</option></select>
+      <select id="selW" aria-label="날씨 미리보기"><option value="auto">날씨: 실시간</option><option value="clear">맑음</option><option value="cloudy">구름 조금</option><option value="overcast">흐림</option><option value="rain">비</option><option value="storm">뇌우</option><option value="snow">눈</option><option value="fog">안개</option></select>
+    </div>
+    <div class="status"><span class="pill" id="st"><span class="dot"></span><span id="stTxt">데이터 연결 중…</span></span><span class="pill" id="wxPill"><span class="dot"></span><span id="wxSt">날씨 연결 중…</span></span></div>
+    <canvas id="mini" width="132" height="132" aria-label="미니맵"></canvas>
+  </div>
+  <aside>
+    <div class="card" id="card"><p class="empty">지도나 목록에서 항공기를 누르면 자세한 정보가 여기에 나옵니다.</p></div>
+    <div class="tabs">
+      <button id="tFl" aria-pressed="true">항공편</button>
+      <button id="tGt" aria-pressed="false">주기장</button>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+</main>
+<section class="foot">
+  <div><h3>지도 데이터</h3><p>활주로, 유도로, 계류장, 게이트, 건물 1만 3천여 동, 해안선, 공항을 오가는 도로, 숲과 농지는 <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a> 2026년 11월판(© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자, ODbL)의 실제 좌표입니다. 산 음영은 Mapzen Terrain 고도 자료로 만들었고 바다와 공항에는 넣지 않았습니다. 반경 20km 밖은 구름으로 덮었고, 해안의 갯벌과 얕은 물은 해안선에서 거리로 그린 표현입니다. 제1터미널의 은색 분절 지붕과 청록 탑승동, 제2터미널의 흰 본관과 민트색 테두리는 항공사진을 참고해 직접 그렸고, 높이 자료가 없는 건물은 용도와 크기로 추정했습니다.</p></div>
+  <div><h3>항공 데이터</h3><p>실시간 모드는 공개 ADS-B 데이터(무료, 키 없음)를 8초마다 받습니다. <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>, <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> 순서로 시도하고 출발·도착 공항은 adsb.lol 노선 자료로 채웁니다. 주소에 ?api=프록시주소를 붙이면 그 프록시를 먼저 씁니다. 모두 안 되면 실제 유도로망을 따라 움직이는 시뮬레이션으로 바뀌고, 바람 방향에 맞춰 활주로 방향을 고릅니다. 기체는 기종별 실제 길이, 날개폭, 엔진 수, 날개 끝 모양(샤클렛, 윙렛, 레이크드 팁)으로 그렸고 항공사 색은 단순화한 표현입니다.</p>
+    <div class="src"><button id="retry">실시간 다시 시도</button><button id="toSim">시뮬레이션 보기</button></div></div>
+  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다.</p></div>
+</section>
+<script>
+{
