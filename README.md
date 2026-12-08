@@ -29,6 +29,14 @@ Some ADS-B APIs do not send CORS headers, so a browser page on another site may 
 https://<you>.github.io/mini-icn/?api=https://<your-worker>.workers.dev
 ```
 
+### Cloudflare Worker 만들기 (한국어)
+
+1. https://dash.cloudflare.com 에 가입하고 로그인합니다. 무료 요금제면 충분합니다.
+2. 왼쪽 메뉴에서 **Workers & Pages** → **Create** → **Create Worker**(Hello World)를 고르고, 이름을 `mini-icn-proxy`로 정한 뒤 **Deploy**를 누릅니다.
+3. **Edit code**를 누르고, 기존 코드를 모두 지운 다음 `proxy/worker.js` 내용을 붙여 넣고 **Deploy**를 누릅니다.
+4. 주소(`https://mini-icn-proxy.<계정이름>.workers.dev`)를 브라우저로 열어 "mini ICN proxy is running"이 나오면 됩니다.
+5. 사이트를 `https://sgpp-235.github.io/mini-icn/?api=<그 주소>`로 열면 실시간 항공편이 나옵니다.
+
 You can also set `window.MINI_ICN_API` in a script before the page's own script runs.
 
 ## Files
