@@ -46,6 +46,13 @@ You can also set `window.MINI_ICN_API` in a script before the page's own script 
 - `hill.png` is the hillshade and `sea.png` the shallow-water and tidal-flat tint.
 - `tools/` holds the Python scripts that produced the data, kept for reference. They were written for a one-off sandbox, so their paths need adjusting before they run anywhere else.
 
+## Copyright
+
+© 2026 상호 ([SGPP-235](https://github.com/SGPP-235)). All rights reserved.
+
+The design, artwork and code of mini ICN (`index.html`, `src/`, `proxy/`, `tools/`, `hill.png`, `sea.png`) belong to the author. They may not be copied, changed or redistributed without permission. See [LICENSE](LICENSE).
+The map data in `map.json` is derived from OpenStreetMap through Overture Maps, and stays under the ODbL (see below).
+
 ## Credits
 
 - Map data: [Overture Maps Foundation](https://overturemaps.org/), release 2026-11-18. Includes data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL.
