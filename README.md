@@ -23,7 +23,7 @@ It is a static page: `index.html` loads `map.json`, `hill.png` and `sea.png` fro
 | Origin and destination | adsb.lol route set | Filled in per callsign. |
 | Weather, sunrise and sunset | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) | Refreshed every 10 min. |
 
-Some ADS-B APIs do not send CORS headers, so a browser page on another site may not be allowed to read them. If the status chip at the bottom left shows "시뮬레이션 항공편", deploy the small proxy in `proxy/worker.js` (Cloudflare Workers, free plan). Then open the page as:
+None of the public ADS-B APIs (adsb.lol, adsb.fi, airplanes.live, OpenSky) sends CORS headers, so a browser page on another site cannot read them directly. Since v35 the page falls back to free public relays (allorigins, codetabs, corsproxy.io) automatically, and keeps retrying live data every 2 minutes while it shows the simulation. Public relays can be slow or go down, so for a dependable feed If the status chip at the bottom left shows "시뮬레이션 항공편", deploy the small proxy in `proxy/worker.js` (Cloudflare Workers, free plan). Then open the page as:
 
 ```
 https://<you>.github.io/mini-icn/?api=https://<your-worker>.workers.dev
@@ -52,6 +52,7 @@ You can also set `window.MINI_ICN_API` in a script before the page's own script 
 
 | 버전 | 날짜 | 내용 |
 |---|---|---|
+| v35 | 2026-12-09 | GitHub Pages에서 실시간 항공기 추적: 공개 ADS-B API가 CORS를 막아 브라우저가 직접 읽지 못하던 문제를 무료 공개 중계(allorigins, codetabs, corsproxy.io)로 우회. 시뮬레이션 중에도 2분마다 실시간 연결을 다시 시도. ?api=로 준 프록시 주소를 기억. |
 | v34 | 2026-12-09 | 저사양·모바일 대응: 화질 단계(자동·높음·보통·낮음, 해상도·차량·나무·날씨 효과·3D 생성량·프레임 제한), 자동 모드에서 버벅이면 스스로 낮춤. 휴대폰 화면은 지도를 꽉 채우고 항공편 목록은 아래에서 올라오는 시트로, 부가 버튼은 설정 메뉴로 묶음. 두 번 두드려 확대, 터치로 항공기 고르기 쉽게 넓힌 범위, 큰 버튼. |
 | v33 | 2026-11-27 | 항공기를 3D 모델로 교체: 기종별 실제 치수로 만든 동체·날개(상반각, 두께)·윙렛·엔진·꼬리날개·바퀴, 747 2층 혹과 A380 2층 동체. 햇빛 방향에 맞춘 음영과 반사광, 객실 창·조종석 창·꼬리 로고·대한항공 흰 배와 KOREAN 글자. 동체 뒤쪽에 붙는 탑승교는 항공기 아래로 그려 항공기를 덮지 않게 수정. |
 | v32 | 2026-11-26 | 건물 겹침 순서 수정: 화면에서 겹치는 건물끼리 바닥 모양을 기준으로 앞뒤를 정해 그림(상자 중심으로 정렬하던 탓에 뒤 건물이 앞 건물을 덮던 문제, 321개 건물 순서 바로잡음). 항공기·차량 근처에서 다시 그리는 건물이 그 앞 건물까지 함께 다시 그려지도록 해 확대 단계에 따라 모습이 달라지던 문제 수정. |

@@ -329,13 +329,17 @@ function startSim(){mode='sim';planes.clear();seed=Date.now()%2147483646+1;for(c
 // ---- live ----
 // live sources, tried in order (the last one that worked goes first). A proxy can be given as ?api=https://… or window.MINI_ICN_API:
 // it must answer /v2/point/lat/lon/nm and /api/0/routeset like api.adsb.lol and add a CORS header (see proxy/worker.js)
-const API=(new URLSearchParams(location.search).get('api')||window.MINI_ICN_API||'').replace(/\/+$/,'');
+const API=(()=>{const q=new URLSearchParams(location.search).get('api');let v=q||window.MINI_ICN_API||'';try{if(q)localStorage.setItem('miniicn.api',q);if(!v)v=localStorage.getItem('miniicn.api')||''}catch(e){}return v.replace(/\/+$/,'')})();
 const SRC=[...(API?[['adsb.lol',API+'/v2/point/37.46/126.44/40','https://adsb.lol/']]:[]),['adsb.fi','https://opendata.adsb.fi/api/v3/lat/37.46/lon/126.44/dist/40','https://adsb.fi/'],['airplanes.live','https://api.airplanes.live/v2/point/37.46/126.44/40','https://airplanes.live/'],['adsb.lol','https://api.adsb.lol/v2/point/37.46/126.44/40','https://adsb.lol/'],
  // OpenSky allows anonymous use with a daily budget per visitor, so it is polled every 15 s and its rows are turned into the readsb shape
- ['OpenSky','https://opensky-network.org/api/states/all?lamin=37.08&lomin=125.96&lamax=37.84&lomax=126.92','https://opensky-network.org/',15000]];
+ ['OpenSky','https://opensky-network.org/api/states/all?lamin=37.08&lomin=125.96&lamax=37.84&lomax=126.92','https://opensky-network.org/',15000],
+ // none of the public ADS-B APIs sends CORS headers, so a page on GitHub Pages reads them through free public relays (GET only) unless ?api= names a proxy
+ ...(()=>{const LOL='https://api.adsb.lol/v2/point/37.46/126.44/40',FI='https://opendata.adsb.fi/api/v3/lat/37.46/lon/126.44/dist/40',OS='https://opensky-network.org/api/states/all?lamin=37.08&lomin=125.96&lamax=37.84&lomax=126.92',
+  ao=u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),ct=u=>'https://api.codetabs.com/v1/proxy/?quest='+u,cp=u=>'https://corsproxy.io/?url='+encodeURIComponent(u);
+  return[['adsb.lol (중계)',ao(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 2)',ct(LOL),'https://adsb.lol/',10000],['adsb.fi (중계)',ao(FI),'https://adsb.fi/',10000],['adsb.fi (중계 2)',ct(FI),'https://adsb.fi/',10000],['OpenSky (중계)',ao(OS),'https://opensky-network.org/',20000],['adsb.lol (중계 3)',cp(LOL),'https://adsb.lol/',10000]]})()];
 const toAc=j=>Array.isArray(j.ac)?j.ac:Array.isArray(j.aircraft)?j.aircraft:Array.isArray(j.states)?j.states.map(a=>({hex:a[0],flight:a[1]||'',lon:a[5],lat:a[6],alt_baro:a[8]?"ground":a[7]!=null?Math.round(a[7]*3.28084/25)*25:a[13]!=null?Math.round(a[13]*3.28084/25)*25:null,gs:(a[9]||0)*1.94384,track:a[10],baro_rate:(a[11]||0)*196.85,squawk:a[14]||''})):j.states===null?[]:null;
 const SBAD=new Map(),SLAST=new Map(),SERR=new Map();
-async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),/allorigins|codetabs|corsproxy/.test(u)?9000:7000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 const RT=new Map();let rtBusy=false;
 async function routes(){if(rtBusy)return;const need=[...planes.values()].filter(p=>p.cs&&!RT.has(p.cs)&&/^[A-Z]{3}\d/.test(p.cs)).slice(0,60);if(!need.length)return;rtBusy=true;
  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);const r=await fetch((API||'https://api.adsb.lol')+'/api/0/routeset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planes:need.map(p=>{const la=LAT0+p.y/KY,lo=LON0+p.x/KX;return{callsign:p.cs,lat:la,lng:lo}})}),signal:c.signal});clearTimeout(t);
@@ -354,6 +358,7 @@ function ingest(ac){const seen=new Set();for(const g of gates)g.occ=null;
   if(p.ph==='park'){let b=null,bd=70;for(const g of gates){const e=Math.hypot(g.x-x,g.y-y);if(e<bd&&!g.occ){bd=e;b=g}}if(b){b.occ=id;p.gate=b.id}}}
  for(const id of[...planes.keys()])if(!seen.has(id))planes.delete(id)}
 async function goLive(){SBAD.clear();status(false,'실시간 데이터 연결 중…');const ok=await poll();if(!ok){startSim();status(false,'시뮬레이션 항공편')}}
+setInterval(async()=>{if(mode!=='sim'||document.hidden||!navigator.onLine)return;SBAD.clear();if(await poll()){sel=null;panel()}},120000);
 function status(live,t,href){$('st').classList.toggle('live',live);const e=$('stTxt');e.textContent='';if(href){const l=document.createElement('a');l.href=href;l.target='_blank';l.rel='noopener';l.textContent=t;l.title='항공기 위치 데이터 출처';e.appendChild(l)}else e.textContent=t;$('spd').hidden=live}
 // ---- season and palette ----
 const MON=new Date(Date.now()+9*3600e3).getUTCMonth(),WINTER=MON===11||MON<=1,AUTUMN=MON===9||MON===10;
