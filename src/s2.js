@@ -162,7 +162,7 @@ function drawStands(g,s,X0,X1,Y0,Y1){if(s<=.45)return;for(const q of gates){if(q
   g.strokeStyle='rgba(200,52,40,.85)';g.lineWidth=.35;g.setLineDash([2,1.5]);g.beginPath();const c=(f,t)=>[sx+ux*f+lx*t,sy+uy*f+ly*t];g.moveTo(...c(4,-11));g.lineTo(...c(34,-11));g.lineTo(...c(34,11));g.lineTo(...c(4,11));g.closePath();g.stroke();g.setLineDash([]);
   g.strokeStyle='#f1ecdc';g.lineWidth=.5;g.beginPath();for(const f of[17,21,25,29]){g.moveTo(...c(f,-1.8));g.lineTo(...c(f,1.8))}g.stroke()}}
 // one telescopic jet bridge (two for the largest aircraft): rotunda at the building, tunnel on a drive column, cab at the forward left door
-function drawJB(g,s,q){if(!q.jb)return;const a=q.hdg*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a),lx=uy,ly=-ux,sx=q.x,sy=-q.y,p=q.occ&&planes.get(q.occ),md=p&&p.ph==='park'?MODEL[typeKey(p.t||'')]:null,L=md?md.L:38,F=md?md.F:3.9,zc=md?Math.max(3.6,F*.85):3.8;
+function drawJB(g,s,q){if(!q.jb)return;const a=q.hdg*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a),lx=uy,ly=-ux,p=q.occ&&planes.get(q.occ),md=p&&p.ph==='park'?MODEL[typeKey(p.t||'')]:null,sx=md?p.x:q.x,sy=md?-p.y:-q.y,L=md?md.L:38,F=md?md.F:3.9,zc=md?Math.max(3.6,F*.85):3.8;
  const faces=[[q.gx,-q.gy,L/2-L*.1]];if(md&&L>60&&q.g2)faces.push([q.g2[0],-q.g2[1],L/2-L*.26]);
  for(const [ex,ey,fd] of faces){const R=[ex-ux*10,ey-uy*10],C=md?[sx+ux*fd+lx*(F/2+2.3),sy+uy*fd+ly*(F/2+2.3)]:[R[0]-ux*13+lx*4,R[1]-uy*13+ly*4],dx=C[0]-R[0],dy=C[1]-R[1],Ln=Math.hypot(dx,dy)||1,hx=dx/Ln,hy=dy/Ln,mx=(R[0]+C[0])/2,my=(R[1]+C[1])/2;
   g.fillStyle='rgba(18,22,16,.28)';boxShadow(g,mx,my,hx,hy,Ln,3.4,zc+3);boxShadow(g,ex-ux*5,ey-uy*5,ux,uy,10,3.4,zc+3);
@@ -203,7 +203,7 @@ function drawStalls(g,f,z,s){const S=f.stalls;if(!S||!S.length)return;const ox=U
 function drawCars(g,list,z,s){if(s<.8){for(const c of list){g.fillStyle=CARC[c[4]];const x=c[0]+UP[0]*(z+1.4),y=c[1]+UP[1]*(z+1.4);g.save();g.translate(x,y);g.transform(c[2],c[3],-c[3],c[2],0,0);g.fillRect(-2.2,-.9,4.4,1.8);g.restore()}}
  else for(const c of list)box3(g,c[0],c[1],c[2],c[3],4.4,1.8,z,1.45,CARC[c[4]])}
 // ---- moving traffic: cars, buses and taxis on the roads, airport vehicles on the service roads ----
-const VT={car:[4.5,1.8,1.45],taxi:[4.7,1.8,1.5],bus:[12,2.5,3.2],van:[5.2,2,2.1],tug:[6,2.7,1.6],fuel:[10,2.6,3],fol:[4.6,1.9,1.7],cat:[8,2.5,3.6],truck:[9,2.5,3],cart:[3,1.6,1.4],belt:[7.5,2,1.6]};
+const VT={car:[4.5,1.8,1.45],taxi:[4.7,1.8,1.5],bus:[12,2.5,3.2],van:[5.2,2,2.1],tug:[6,2.7,1.6],fuel:[10,2.6,3],fol:[4.6,1.9,1.7],cat:[8,2.5,3.6],truck:[9,2.5,3],cart:[3,1.6,1.4],belt:[7.5,2,1.6],tbl:[8,3.4,1.6]};
 const SVC=[['bus','#e7e5da'],['bus','#5a8fc8'],['van','#f2f2ee'],['tug','#e3b62c'],['fuel','#dcdcd2'],['fol','#f0c419'],['cat','#e8edef'],['truck','#d4d0c4'],['van','#e3b62c']];
 let VEH=[],VL=[],VK=new Map(),PARK=[];
 function vline(P,Z,cls){if(P.length<4)return;const cum=[0];for(let i=2;i<P.length;i+=2)cum.push(cum[cum.length-1]+Math.hypot(P[i]-P[i-2],P[i+1]-P[i-1]));const o={P,Z,cum,len:cum[cum.length-1],cls};if(o.len<4)return;VL.push(o);
@@ -213,7 +213,7 @@ function mkVeh(l,s0,dir,r){let ty='car',col=CARC[Math.floor(r()*CARC.length)];co
  if(c==='deck'||c==='curb')dir=1;return{l,s:s0,dir,v:({m:25,p:14,t:12,s:8,deck:7,curb:6}[c]||10)*(.8+r()*.4),ty,col,stop:0,ln:Math.floor(r()*4)}}
 function initVehicles(){VEH=[];VL=[];VK=new Map();let sd=11;const r=()=>(sd=sd*16807%2147483647)/2147483647,near=(f,R)=>Math.hypot((f.x0+f.x1)/2-400,(f.y0+f.y1)/2-560)<R;
  const cen=f=>[(f.x0+f.x1)/2,(f.y0+f.y1)/2],segD=(p,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/(vx*vx+vy*vy)));return Math.hypot(p[0]-a[0]-vx*t,p[1]-a[1]-vy*t)},AC=[400,-560],corr=f=>{const c=cen(f);if(Math.hypot(c[0]-AC[0],c[1]-AC[1])<6000)return true;for(const b of M.bridges){const e=[b.c[0]+(b.c[0]-AC[0])*.18,b.c[1]+(b.c[1]-AC[1])*.18];if(segD(c,AC,e)<1600)return true}return false},nearT=(f,R)=>{const c=cen(f);return Math.hypot(c[0]-M.tc[0],c[1]-M.tc[1])<R||Math.hypot(c[0]-M.t2c[0],c[1]-M.t2c[1])<R};
- for(const f of M.road.m||[])if(corr(f))vline(f.pts[0],null,'m');for(const f of M.road.l||[])if(corr(f))vline(f.pts[0],null,'p');for(const c of['p','t'])for(const f of M.road[c]||[])if(nearT(f,c==='p'?3500:2200))vline(f.pts[0],null,c);for(const f of M.road.s||[])if(near(f,6500))vline(f.pts[0],null,'s');for(const c of['m','l','p','t','s'])for(const f of (M.road['u'+c]||[]).concat(M.road['o'+c]||[]))if(c==='m'||c==='l'?corr(f):nearT(f,3500)){const n0=VL.length;vline(f.pts[0],null,c==='l'?'p':c);if(VL.length>n0)VL[VL.length-1].tun=1}for(const d of M.curb){const dep=d.lv>=2&&nearT(d,900);if(!(dep||(d.cls==='m'||d.cls==='l'?corr(d):nearT(d,3500))))continue;vline(d.P,d.Z,dep?'deck':d.cls==='l'?'p':d.cls);const o=VL[VL.length-1];if(o&&o.P===d.P&&!d.r)o.dk=d}
+ for(const f of M.road.m||[])if(corr(f))vline(f.pts[0],null,'m');for(const f of M.road.l||[])if(corr(f))vline(f.pts[0],null,'p');for(const c of['p','t'])for(const f of M.road[c]||[])if(nearT(f,c==='p'?3500:2200))vline(f.pts[0],null,c);for(const f of (M.road.s||[]).concat(M.road.sa||[]))if(near(f,6500))vline(f.pts[0],null,'s');for(const c of['m','l','p','t','s'])for(const f of (M.road['u'+c]||[]).concat(M.road['o'+c]||[]))if(c==='m'||c==='l'?corr(f):nearT(f,3500)){const n0=VL.length;vline(f.pts[0],null,c==='l'?'p':c);if(VL.length>n0)VL[VL.length-1].tun=1}for(const d of M.curb){const dep=d.lv>=2&&nearT(d,900);if(!(dep||(d.cls==='m'||d.cls==='l'?corr(d):nearT(d,3500))))continue;vline(d.P,d.Z,dep?'deck':d.cls==='l'?'p':d.cls);const o=VL[VL.length-1];if(o&&o.P===d.P&&!d.r)o.dk=d}
  for(const l of VL){const per=({m:170,p:240,t:200,s:230,deck:20,curb:18}[l.cls]||300)/.62,n=Math.floor(l.len/per+r());for(let i=0;i<n;i++)VEH.push(mkVeh(l,r()*l.len,r()<.5?1:-1,r))}
  // lots near the terminals get cars driving in and out
  PARK=[];const lots=(M.infra.pk||[]).filter(f=>f.sz>60&&(Math.hypot((f.x0+f.x1)/2-M.tc[0],(f.y0+f.y1)/2-M.tc[1])<2500||Math.hypot((f.x0+f.x1)/2-M.t2c[0],(f.y0+f.y1)/2-M.t2c[1])<2500));
@@ -230,7 +230,7 @@ function vpos(c){const l=c.l,cum=l.cum;let lo=0,hi=cum.length-1;while(hi-lo>1){c
 // ground support equipment around a parked aircraft, in the aircraft's frame (nose toward -y, right wing +x)
 function gseOf(p,md){if(p.gse)return p.gse;const h=Math.abs(Math.sin(p.x*.013+p.y*.007)*1e4)%1,F=md.F,L=md.L,out=[];const add=(x,y,ang,ty,col)=>out.push([x,y,ang,ty,col]);
  add(F/2+3.2,-L/2+L*.14,90,'cat','#e8edef');add(F/2+1.4,-L/2+L*.3,62,'belt','#e0b23a');for(let i=0;i<3;i++)add(F/2+6+i*3.4,-L/2+L*.3+3.5+i*.6,90,'cart','#7d8790');
- add(F/2+1.4,L*.22,118,'belt','#e0b23a');if(h<.6)add(F/2+(md.S/2-F/2)*.42,-L*.02,0,'fuel','#dcdcd2');if(h>.35)add(0,-L/2-4.2,0,'tug','#e3b62c');return p.gse=out}
+ add(F/2+1.4,L*.22,118,'belt','#e0b23a');if(h<.6)add(F/2+(md.S/2-F/2)*.42,-L*.02,0,'fuel','#dcdcd2');if(h>.35)add(0,-L/2-(L>55?5.2:4.2),0,L>55?'tbl':'tug','#e3b62c');return p.gse=out}
 // ---- pixel clouds: drawn at quarter resolution, snapped to a few tones, then scaled up without smoothing ----
 const CP=[[255,255,255],[236,239,240],[211,218,223],[168,178,191]];
 const RC=document.createElement('canvas'),RX=RC.getContext('2d',{willReadFrequently:true}),WC=document.createElement('canvas'),WX=WC.getContext('2d',{willReadFrequently:true});
@@ -247,7 +247,27 @@ function weatherClouds(g,m,n,dx,dy,lift,S,cover,nightF,zf){const P=4,w=Math.ceil
    // one cloud at a time: dark underside, body, lit upper lumps, highlights, each drawn as a union so the shading reads as one mass
    for(const [col,oy,k,ox] of[['rgb(168,178,191)',.2,1,0],['rgb(214,221,226)',0,.97,0],['rgb(238,241,243)',-.16,.78,-.1],['rgb(252,252,252)',-.3,.48,-.2]]){WX.fillStyle=col;WX.beginPath();for(const [X,Y,R] of ps){const r=R*k,x=X+ox*R,y=Y+oy*R;WX.moveTo(x+r,y);WX.ellipse(x,y,r,r*.62,0,0,7)}WX.fill()}}
   quantize(WX,w,h,!pass);g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.globalAlpha=(pass?(.82+cover*.18)*(1-nightF*.45):.14+cover*.08)*zf;g.drawImage(WC,0,0,w*P*DPR,h*P*DPR);g.globalAlpha=1;g.imageSmoothingEnabled=true;g.setTransform(DPR,0,0,DPR,0,0)}}
-function drawVeh(g,q,S){const [x,y,dx,dy,z,c]=q,d=VT[c.ty]||VT.car,X=x+UP[0]*z,Y=y+UP[1]*z;if(S>.25){g.fillStyle='rgba(18,22,16,.25)';boxShadow(g,X,Y,dx,dy,d[0],d[1],d[2])}box3(g,x,y,dx,dy,d[0],d[1],z,d[2],c.col);
+// detailed vehicle models, drawn from stacked boxes when zoomed in: [centre along, length, centre across, width, z0, height, colour, top]
+// colours: B body, G glass, K tyre, D dark trim, W white, S steel, A amber lamp, L light body; a part list is drawn far to near
+const VC={G:'#28343c',K:'#1b1c1d',D:'#3a3e41',W:'#eeece6',S:'#9aa2a6',A:'#f2a72a',R:'#c8402f'};
+const whl=(a,b,r=.32,w=.3,h=.62)=>[[a,r*2.1,b,w,0,h,'K'],[a,r*2.1,-b,w,0,h,'K']];
+const VM={
+ car:[...whl(1.35,.78),...whl(-1.35,.78),[0,4.4,0,1.78,.22,.62,'B'],[-.25,2.3,0,1.6,.84,.52,'G','B']],
+ taxi:[...whl(1.4,.78),...whl(-1.4,.78),[0,4.6,0,1.78,.22,.64,'B'],[-.25,2.4,0,1.6,.86,.52,'G','B'],[-.25,.45,0,.5,1.38,.16,'W']],
+ fol:[...whl(1.35,.8),...whl(-1.35,.8),[0,4.5,0,1.85,.22,.66,'B'],[-.2,2.3,0,1.66,.88,.5,'G','B'],[-.2,.55,0,1.5,1.38,.32,'D','#f4d21c'],[-.2,.5,.55,.35,1.7,.05,'A'],[-.2,.5,-.55,.35,1.7,.05,'R']],
+ van:[...whl(1.7,.9),...whl(-1.6,.9),[0,5.2,0,2,.25,.9,'B'],[-.45,4.2,0,1.96,1.15,1,'B'],[2.05,1,0,1.9,1.15,.85,'G','B'],[-.2,3.4,0,1.96,1.6,.22,'G','B'],[.9,.35,0,1.5,2.15,.14,'A']],
+ bus:[...whl(4.6,1.25,.45,.34,.9),...whl(-3.9,1.25,.45,.34,.9),[0,13.6,0,2.8,.3,.62,'B'],[0,13.5,0,2.76,.92,1.78,'G'],[-1.6,1.3,0,2.78,.92,1.78,'B'],[2.6,1.3,0,2.78,.92,1.78,'B'],[0,13.6,0,2.8,2.7,.32,'B','L'],[-3.4,2.6,0,1.7,3.02,.34,'S'],[3.3,2,0,1.5,3.02,.28,'S']],
+ tug:[...whl(1.9,1.12,.52,.42,1.05),...whl(-1.9,1.12,.52,.42,1.05),[0,5.8,0,2.5,.35,.85,'B'],[2.95,.3,0,2.5,.3,.55,'D'],[-1.55,1.7,.15,1.9,1.2,1.15,'G','B'],[-1.55,1.8,.15,2,2.35,.12,'B'],[-.4,.3,.15,.3,2.35,.1,'A']],
+ tbl:[...whl(2.6,1.45,.48,.4,.95),...whl(-2.6,1.45,.48,.4,.95),[0,8,0,3.4,.3,.75,'B'],[-.5,4.4,0,1.6,.4,.42,'D'],[2.9,1.8,1.05,1.2,1.05,.95,'G','B'],[2.9,1.9,1.05,1.3,2,.1,'B'],[2.9,.3,1.05,.3,2.1,.1,'A']],
+ fuel:[...whl(3.6,1.15,.48,.38,.95),...whl(-2.4,1.15,.48,.38,.95),...whl(-3.6,1.15,.48,.38,.95),[3.85,2.3,0,2.5,.45,1.2,'W'],[3.95,2.1,0,2.4,1.65,.72,'G','W'],[3.85,2.3,0,2.5,2.37,.13,'W'],[-1.1,7.2,0,2.4,.7,.5,'D'],[-1.1,7,0,2.45,1.2,1.75,'B','L'],[-1.1,6.6,0,.5,2.95,.12,'S'],[-4.75,.5,0,2.2,.7,1.9,'S'],[2.25,.6,0,1.8,1.2,.6,'D']],
+ cat:[...whl(3,1.1,.42,.36,.85),...whl(-2.4,1.1,.42,.36,.85),[2.95,2,0,2.4,.4,1.05,'W'],[3.05,1.8,0,2.3,1.45,.7,'G','W'],[-.9,6.2,0,2.3,.4,.55,'D'],[-.9,1.2,.9,.25,.95,1.6,'S'],[-.9,1.2,-.9,.25,.95,1.6,'S'],[-.9,6,0,2.5,2.4,2.3,'B','W'],[-.9,6,0,2.52,3.3,.3,'D'],[2.15,.8,0,2,3.2,.25,'S']],
+ truck:[...whl(3.1,1.15,.48,.38,.95),...whl(-2.6,1.15,.48,.38,.95),[3.35,2.2,0,2.4,.4,1.25,'W'],[3.45,2,0,2.3,1.65,.75,'G','W'],[3.35,2.2,0,2.4,2.4,.14,'W'],[-1.1,6.4,0,2.5,.6,2.6,'B','L']],
+ cart:[[1,.6,.62,.25,0,.42,'K'],[1,.6,-.62,.25,0,.42,'K'],[-1,.6,.62,.25,0,.42,'K'],[-1,.6,-.62,.25,0,.42,'K'],[0,3,0,1.55,.3,.18,'D'],[0,2.6,0,1.5,.48,1.15,'B','S'],[1.75,.6,0,.15,.32,.08,'D']],
+ belt:[...whl(2.6,.85,.36,.3,.7),...whl(-2.6,.85,.36,.3,.7),[0,7.4,0,1.9,.3,.55,'B'],[-2.4,1.5,-.25,1.2,.85,.9,'G','B'],[-2.4,1.6,-.25,1.3,1.75,.1,'B'],[-.8,2.6,.25,.95,.95,.22,'D'],[1.2,2.6,.25,.95,1.75,.22,'D'],[3.2,2.6,.25,.95,2.55,.22,'D'],[3.3,2.5,.78,.1,2.75,.32,'B'],[1.2,2.6,.78,.1,1.95,.32,'B']]};
+function vModel(g,x,y,hx,hy,ty,col,z){const P=VM[ty];if(!P)return false;const nx=-hy,ny=hx,top=shade(col,1.12);
+ const L=P.map(q=>{const cx=x+hx*q[0]+nx*q[2],cy=y+hy*q[0]+ny*q[2];return[cx*CAM[0]+cy*CAM[1],q,cx,cy]}).sort((a,b)=>a[0]-b[0]||a[1][4]-b[1][4]);
+ for(const [,q,cx,cy] of L){const c=q[6]==='B'?col:q[6]==='L'?top:VC[q[6]],t=q[7]==null?null:q[7]==='B'?col:q[7]==='L'?top:q[7][0]==='#'?q[7]:VC[q[7]];box3(g,cx,cy,hx,hy,q[1],q[3],z+q[4],q[5],c,t)}return true}
+function drawVeh(g,q,S){const [x,y,dx,dy,z,c]=q,d=VT[c.ty]||VT.car,X=x+UP[0]*z,Y=y+UP[1]*z;if(S>.25){g.fillStyle='rgba(18,22,16,.25)';boxShadow(g,X,Y,dx,dy,d[0],d[1],d[2])}if(S>.55&&vModel(g,x,y,dx,dy,c.ty,c.col,z))return;box3(g,x,y,dx,dy,d[0],d[1],z,d[2],c.col);
  if(S>.9&&(c.ty==='bus'||c.ty==='taxi'||c.ty==='car')){const hz=z+d[2]+.01;g.fillStyle='rgba(30,44,56,.75)';const fx=x+dx*d[0]*.18,fy=y+dy*d[0]*.18;g.save();g.translate(fx+UP[0]*hz,fy+UP[1]*hz);g.transform(dx,dy,-dy,dx,0,0);g.fillRect(-d[0]*.12,-d[1]*.42,d[0]*.16,d[1]*.84);g.restore()}}
 
 // ---- static map render into a cached layer; redrawn sharper whenever the view settles ----
@@ -337,6 +357,8 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(s>.035){g.fillStyle='rgba(242,238,224,.93)';g.font='700 62px Galmuri14,sans-serif';g.textAlign='center';g.textBaseline='middle';
   for(const r of RW){const ax=r.a[0],ay=-r.a[1],bx=r.b[0],by=-r.b[1],ux=(bx-ax)/r.L,uy=(by-ay)/r.L,n=uy<0?1:-1,Ux=ux*n,Uy=uy*n;
    for(const [x0,y0,sg] of[[ax,ay,-1],[bx,by,1]]){const f=y0<(ay+by)/2?-1:1;g.save();g.transform(-Uy*f,Ux*f,-Ux*f,-Uy*f,x0+ux*sg*NAMED,y0+uy*sg*NAMED);g.fillText('INCHEON',0,0);g.restore()}}g.textBaseline='alphabetic'}
+ // apron service lanes: painted white edge lines on the concrete
+ if(s>.12&&M.saE.length){g.globalAlpha=Math.min(.75,fade(.12,.3)*.75);stroke(M.saE,'#f3f1e8',.32,.6,'butt');g.globalAlpha=1}
  // taxiway markings: double yellow edge lines, centre lines with a dark outline on concrete, runway-holding positions and location labels
  if(s>.35){g.globalAlpha=.45;stroke(M.tedge,K.yel,.3,.4,'butt');g.globalAlpha=1}
  if(s>.22){g.globalAlpha=.7;stroke(M.taxi,K.yel,.45,.7);g.globalAlpha=1}
@@ -473,8 +495,8 @@ function drawPlane(g,m,p,isSel){const s=view.s,md=MODEL[typeKey(p.t||'')],gnd=p.
  if(altm<4500){const hgt=altm+F*.5,ox=SHD[0]*hgt,oy=SHD[1]*hgt;g.setTransform(1,0,0,1,0,0);setM(g,m,DPR,0);g.translate(px+ox,py+oy);g.rotate(h);g.scale(k,k);g.fillStyle=`rgba(12,16,10,${gnd?.32:.24*(1-altm/4500)})`;g.fill(md.wing);g.fill(md.stab);g.fill(md.fus);g.fill(md.eng);
   if(gnd){g.setTransform(1,0,0,1,0,0);setM(g,m,DPR,0);g.beginPath();md.fin.forEach(([x,y,z],i)=>{const wx=px+(x*ca-y*sa)*k+SHD[0]*z*k,wy=py+(x*sa+y*ca)*k+SHD[1]*z*k;i?g.lineTo(wx,wy):g.moveTo(wx,wy)});g.fill()}}
  // ground equipment around parked aircraft, pushback tug while pushing back
- if(gnd&&s>.3){g.setTransform(1,0,0,1,0,0);setM(g,m,DPR,0);const list=p.ph==='park'?gseOf(p,md):(p.path&&p.path.i===0&&p.path.pts[0].rev?[[0,-md.L/2-4.2,0,'tug','#e3b62c']]:[]);
-  for(const [x,y,ang,ty,col] of list){const wx=px+(x*ca-y*sa)*k,wy=py+(x*sa+y*ca)*k,a=h+ang*Math.PI/180,hx=Math.sin(a),hy=-Math.cos(a),d=VT[ty];g.fillStyle='rgba(18,22,16,.25)';boxShadow(g,wx,wy,hx,hy,d[0],d[1],d[2]);box3(g,wx,wy,hx,hy,d[0],d[1],ty==='cat'?1.2:0,ty==='belt'?1:d[2],col)}}
+ if(gnd&&s>.3){g.setTransform(1,0,0,1,0,0);setM(g,m,DPR,0);const list=p.ph==='park'?gseOf(p,md):(p.path&&p.path.i===0&&p.path.pts[0].rev?[[0,-md.L/2-(md.L>55?5.2:4.2),0,md.L>55?'tbl':'tug','#e3b62c']]:[]);
+  for(const [x,y,ang,ty,col] of list){const wx=px+(x*ca-y*sa)*k,wy=py+(x*sa+y*ca)*k,a=h+ang*Math.PI/180,hx=Math.sin(a),hy=-Math.cos(a),d=VT[ty];g.fillStyle='rgba(18,22,16,.25)';boxShadow(g,wx,wy,hx,hy,d[0],d[1],d[2]);if(!(s>.55&&vModel(g,wx,wy,hx,hy,ty,col,0)))box3(g,wx,wy,hx,hy,d[0],d[1],ty==='cat'?1.2:0,ty==='belt'?1:d[2],col)}}
  // engines hang under the wing, the wing sits low on the fuselage, the fuselage is a stacked tube
  base(zE-F*.12);g.fillStyle=shade(engC,.62);g.fill(md.eng);base(zE);g.fillStyle=engC;g.fill(md.eng);if(big){g.fillStyle='rgba(255,255,255,.25)';g.save();g.clip(md.eng);g.fillRect(-md.S/2,-md.L/2,md.S,md.L*.2);g.restore();g.strokeStyle='rgba(30,34,38,.45)';g.lineWidth=.1;g.stroke(md.eng);g.fillStyle='#24282d';g.fill(md.intake);g.fillStyle='#6b6f73';g.fill(md.exh)}
  base(zW-.35);g.fillStyle='#8f969b';g.fill(md.wing);base(zW);g.fillStyle='#9aa0a5';g.fill(md.pyl);g.fillStyle='#c6cbcf';g.fill(md.wing);if(big){g.fillStyle='#d6d9db';g.fill(md.fair);g.strokeStyle='rgba(60,66,70,.5)';g.lineWidth=.12;g.stroke(md.flap);g.strokeStyle='rgba(40,44,48,.5)';g.lineWidth=.1;g.stroke(md.wing)}

@@ -59,7 +59,7 @@ function frame(now){const dt=Math.min((now-last)/1000,.5);last=now;
  if(mode==='sim')simStep(dt*speed);
  if(follow){const p=planes.get(sel);if(p&&p.ph!=='park'){focus(p,false);view.x+=(view.tx-view.x)*.5;view.y+=(view.ty-view.y)*.5}else follow=false}
  else if(mode==='live'){for(const p of planes.values()){if(p.ph==='park'||!p.gs)continue;const mv=p.gs*KT*dt,r=(p.trk||0)*Math.PI/180;if(Date.now()-p.t0<20000){p.x+=Math.sin(r)*mv;p.y+=Math.cos(r)*mv}}if(Date.now()-lastFetch>8000){lastFetch=Date.now();poll().then(ok=>{if(!ok)status(false,'실시간 데이터 갱신 실패 · 다시 시도 중')})}}
- trailT+=dt*(mode==='sim'?speed:1);if(trailT>1.2){trailT=0;for(const p of planes.values()){if(p.ph==='park'){p.trail=[];continue}p.trail.push([p.x,p.y,p.alt||0]);if(p.trail.length>55)p.trail.shift()}}
+ trailT+=dt*(mode==='sim'?speed:1);if(trailT>1.2){trailT=0;for(const p of planes.values()){if(p.ph==='park'){p.trail=[];continue}p.trail.push([p.x,p.y,p.alt||0]);while(p.trail.length>27)p.trail.shift()}}
  panelT+=dt;if(panelT>1){panelT=0;panel()}
  stepVeh(Math.min(dt*(mode==='sim'?speed:1),.5));tick(dt);render();requestAnimationFrame(frame)}
 async function loadMap(){const r=await fetch('map.json');if(!r.ok)throw new Error('map '+r.status);const rd=r.body.getReader(),chunks=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);n+=value.length;$('stTxt').textContent='정밀 지도 불러오는 중… '+(n/1048576).toFixed(1)+' MB'}

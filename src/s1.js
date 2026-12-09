@@ -71,7 +71,9 @@ function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux
  return Object.assign(f,{kind,h,z0,name,roof,sh:z0?null:sh,walls,fl,col,wc:[shade(col,.86),shade(col,.7),shade(col,.54)],hash,cx,cy,dp:depth(cx,cy),bx0:Math.min(f.x0,f.x0+ux),bx1:Math.max(f.x1,f.x1+ux),by0:Math.min(f.y0,f.y0+uy),by1:Math.max(f.y1,f.y1+uy)})}
 function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([w,l])=>Object.assign(feat([l],false),{w})),cover:{},infra:{},road:{},tc:[D.tc[0],-D.tc[1]]};
  for(const k in D.cover)M.cover[k]=polys(D.cover[k]);for(const k in D.infra)M.infra[k]=k==='prl'?lines(D.infra[k]):polys(D.infra[k]);for(const k in D.road)M.road[k]=lines(D.road[k]);M.rd={};for(const c of'mlpts')M.rd[c]=(M.road[c]||[]).concat(M.road['o'+c]||[]);{const T=D.road_tp||{};M.tpC=polys(T.c||[]);M.tpF=polys(T.f||[])};{const S=D.road_surf||{};M.rsF=polys(S.f||[]);M.rsC=polys(S.c||[]);M.rsI=polys(S.i||[])}
- const A=D.air;M.area=polys(A.area);M.apron=polys(A.apron);M.twp=polys(A.twp);M.conc=polys(A.conc||[]);M.heli=polys(A.heli);M.stop=lines(A.stop);M.tsh=polys(A.tsh||[]);M.tedge=lines(A.tedge||[]);M.twpA=polys(A.twpA||[]);M.twpC=polys(A.twpC||[]);M.tws=polys(A.tws||[]);M.brg=A.brg||[];M.hold=A.hold||[];M.tlab=A.tlab||[];
+ const A=D.air;M.area=polys(A.area);M.apron=polys(A.apron);M.twp=polys(A.twp);M.conc=polys(A.conc||[]);M.heli=polys(A.heli);M.stop=lines(A.stop);M.tsh=polys(A.tsh||[]);M.tedge=lines(A.tedge||[]);M.twpA=polys(A.twpA||[]);M.twpC=polys(A.twpC||[]);M.tws=polys(A.tws||[]);M.brg=A.brg||[];
+ // apron service lanes: two white edge lines 3.2 m either side of the mapped centre line
+ M.saE=(M.road.sa||[]).map(f=>{const p=new Path2D();for(const d of f.pts){const n=d.length/2;for(const sd of[-3.2,3.2]){for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=d[b*2]-d[a*2],dy=d[b*2+1]-d[a*2+1],l=Math.hypot(dx,dy)||1,x=d[i*2]-dy/l*sd,y=d[i*2+1]+dx/l*sd;i?p.lineTo(x,y):p.moveTo(x,y)}}}return{p,x0:f.x0-4,x1:f.x1+4,y0:f.y0-4,y1:f.y1+4,sz:f.sz}});M.hold=A.hold||[];M.tlab=A.tlab||[];
  M.taxi=A.taxi.map(([tw,ref,l])=>{const f=feat([l],false);f.tw=tw;f.ref=ref;addLine(f.pts[0],tw?1:1.15,0);return f});
  RW=A.rwy.map(r=>{const f=feat([r.l],false),d=f.pts[0],n=d.length,ids=addLine(d,6,1),a=[d[0],-d[1]],b=[d[n-2],-d[n-1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),brg=(Math.atan2(b[0]-a[0],b[1]-a[1])*180/Math.PI+360)%360,nm=r.ref.split('/'),df=s=>Math.abs(((parseInt(s)*10-brg+540)%360)-180),first=df(nm[0])<df(nm[1])?0:1;
   return Object.assign(f,{ref:r.ref,w:r.w,ce:r.ce||300,a,b,L,brg,ids,names:[nm[first],nm[1-first]]})});
@@ -95,7 +97,10 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
  M.forest=[...(M.cover.fo||[]),...(M.cover.lf||[])];
  const main=new Uint8Array(G.x.length),st=[RW[0].ids[0]];main[st[0]]=1;while(st.length){const u=st.pop();for(const [v] of G.adj[u])if(!main[v]){main[v]=1;st.push(v)}}
  gates=D.gates.map(g=>{let best=-1,bd=1e9;for(let i=0;i<G.x.length;i++){if(!main[i]||G.rw[i])continue;const dd=Math.hypot(G.x[i]-g.x,G.y[i]-g.y);if(dd<bd){bd=dd;best=i}}return{...g,node:best,occ:null,res:null}});
- {const TK={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcb:1};for(const g of gates){const fx=g.gx,fy=-g.gy,BS=M.bld.filter(b=>TK[b.kind]&&b.bx0<fx+15&&b.bx1>fx-15&&b.by0<fy+15&&b.by1>fy-15);if(!BS.length)continue;const behind=depth(g.x,-g.y)<depth(fx,fy);g.dpo=behind?Math.min(...BS.map(b=>b.dp))-.02:Math.max(...BS.map(b=>b.dp))+.02}}
+ {const TK={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcb:1};for(const g of gates){const fx=g.gx,fy=-g.gy,BS=M.bld.filter(b=>TK[b.kind]&&b.bx0<fx+15&&b.bx1>fx-15&&b.by0<fy+15&&b.by1>fy-15);if(!BS.length)continue;const behind=depth(g.x,-g.y)<depth(fx,fy);g.dpo=behind?Math.min(...BS.map(b=>b.dp))-.02:Math.max(...BS.map(b=>b.dp))+.02;
+  // on the far side of a terminal its roof hides a strip of apron next to the wall; measure how far it reaches so long aircraft park clear of it
+  g.D=Math.hypot(g.x-g.gx,g.y-g.gy);if(!behind)continue;const BW=M.bld.filter(b=>TK[b.kind]&&b.bx0<fx+90&&b.bx1>fx-90&&b.by0<fy+90&&b.by1>fy-90),a=g.hdg*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a);let r=0;
+  for(let d=0;d<=40;d+=1){const x=fx-ux*d+UP[0]*4.5,y=fy-uy*d+UP[1]*4.5;if(BW.some(b=>PIP.isPointInPath(b.roof,x,y)||b.walls.some(w=>PIP.isPointInPath(w,x,y))))r=d}g.reach=r}}
  for(const g of gates){g.blk=gates.filter(o=>o!==g&&Math.hypot(o.x-g.x,o.y-g.y)<44);g.nar=gates.some(o=>o!==g&&Math.hypot(o.x-g.x,o.y-g.y)<66)}}
 function treesOf(f){if(f.trees)return f.trees;const out=[],SP=11;let s=Math.floor(Math.abs(f.x0*7+f.y0*3))%2147483646+1;const r=()=>(s=s*16807%2147483647)/2147483647;
  const E=[];for(const d of f.pts)for(let i=0;i<d.length-2;i+=2)E.push(d[i],d[i+1],d[i+2],d[i+3]);
@@ -108,7 +113,10 @@ const isWide=t=>/^(B77|B78|B74|A33|A35|A38|B76|B772)/.test(t||'');
 function mkFlight(nar){const k=pick(alKeys),a=AL[k];let ty=pick(a[6]);if(nar&&isWide(ty))ty=pick(a[6].filter(t=>!isWide(t)).concat(['A321','B738']));return{cs:k+(100+Math.floor(rnd()*8800)),al:k,t:ty,reg:'HL'+(7000+Math.floor(rnd()*999)),liv:1,org:dstOf(k),dst:'ICN'}}
 const gFree=g=>!g.occ&&!g.res&&g.blk.every(o=>!o.occ&&!o.res);
 function freeGate(){const f=gates.filter(gFree);return f.length?pick(f):null}
-function park(p,g){Object.assign(p,{x:g.x,y:g.y,alt:0,gs:0,trk:g.hdg,ph:'park',gate:g.id,path:null,vr:0});g.occ=p.id;g.res=null}
+// where an aircraft stops at a gate: the stand, moved back along the lead-in line when its nose would sit under the terminal roof
+const PIP=document.createElement('canvas').getContext('2d');
+function standOf(g,p){const L=p&&typeof MODEL!=='undefined'?MODEL[typeKey(p.t||'')].L:40,off=g.reach!=null?Math.min(30,Math.max(0,g.reach+3+L/2-g.D)):0,a=g.hdg*Math.PI/180;return[g.x-Math.sin(a)*off,g.y-Math.cos(a)*off]}
+function park(p,g){const [sx,sy]=standOf(g,p);Object.assign(p,{x:sx,y:sy,alt:0,gs:0,trk:g.hdg,ph:'park',gate:g.id,path:null,vr:0});g.occ=p.id;g.res=null}
 const PT=(x,y,alt,spd,ph,rev)=>({x,y,alt,spd,ph,rev});
 function rwyUse(r){const wd=(typeof eff==='function'?eff().wdir:null)??315,fwd=Math.cos((wd-r.brg)*Math.PI/180)>=0;return fwd?{thr:r.a,end:r.b,ids:r.ids,brg:r.brg}:{thr:r.b,end:r.a,ids:[...r.ids].reverse(),brg:(r.brg+180)%360}}
 const byRef=s=>RW.find(r=>r.ref===s)||RW[0];
@@ -118,13 +126,13 @@ function arrival(prog){const g=freeGate();if(!g||g.node<0)return;const f=mkFligh
  const rt=route(ex[1],g.node);if(!rt)return;g.res=1;
  const bo=brg('ICN',f.org)+(rnd()-.5)*.3,fx=r.thr[0]-dx*18000,fy=r.thr[1]-dy*18000,ix=Math.sin(bo),iy=Math.cos(bo);
  const pts=[PT(fx+ix*42000,fy+iy*42000,11000,270,'arr'),PT(fx,fy,3200,180,'arr'),PT(r.thr[0],r.thr[1],50,140,'arr'),PT(r.thr[0]+dx*400,r.thr[1]+dy*400,0,132,'taxi'),PT(G.x[ex[0]],G.y[ex[0]],0,34,'taxi')];
- for(const n of rt)pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));pts.push(PT(g.x,g.y,0,5,'taxi'));
+ for(const n of rt)pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));pts.push(PT(...standOf(g,f),0,5,'taxi'));
  const p={id:'s'+f.cs,...f,gate:null,dest:g,path:{pts,i:0,d:0},trail:[]};set(p);planes.set(p.id,p);if(prog)adv(p,prog)}
 function departure(prog){const g=pick(gates.filter(x=>x.occ&&x.node>=0&&planes.get(x.occ)&&planes.get(x.occ).ph==='park'));if(!g)return;const p=planes.get(g.occ);
  const r=rwyUse(byRef(rnd()<.5?'15R/33L':'16L/34R')),ux=r.end[0]-r.thr[0],uy=r.end[1]-r.thr[1],L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L;
  let en=r.ids[0];for(const id of r.ids){const d=(G.x[id]-r.thr[0])*dx+(G.y[id]-r.thr[1])*dy;if(d<350&&G.adj[id].some(([v])=>!G.rw[v])){en=id;break}}
  const rt=route(g.node,en);if(!rt)return;g.occ=null;
- const pts=[PT(g.x,g.y,0,3,'taxi',1),PT(G.x[g.node],G.y[g.node],0,4,'taxi')];for(const n of rt.slice(1))pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));
+ const pts=[PT(p.x,p.y,0,3,'taxi',1),PT(G.x[g.node],G.y[g.node],0,4,'taxi')];for(const n of rt.slice(1))pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));
  p.org='ICN';p.dst=dstOf(p.al);const b=brg('ICN',p.dst)+(rnd()-.5)*.2,e0x=G.x[en],e0y=G.y[en];pts[pts.length-1].spd=6;pts[pts.length-1].ph='dep';
  pts.push(PT(e0x+dx*2300,e0y+dy*2300,0,160,'dep'),PT(r.end[0]+dx*7000,r.end[1]+dy*7000,4200,215,'dep'),PT(Math.sin(b)*75000,Math.cos(b)*75000,17000,300,'dep'));
  Object.assign(p,{gate:null,path:{pts,i:0,d:0},trail:[]});set(p);if(prog)adv(p,prog)}
