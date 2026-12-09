@@ -113,7 +113,7 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
 </main>
 <section class="foot">
   <div><h3>지도 데이터</h3><p>활주로, 유도로, 계류장, 게이트, 건물 1만 3천여 동, 해안선, 공항을 오가는 도로, 숲과 농지는 <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a> 2026년 11월판(© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자, ODbL)의 실제 좌표입니다. 산 음영은 Mapzen Terrain 고도 자료로 만들었고 바다와 공항에는 넣지 않았습니다. 반경 20km 밖은 구름으로 덮었고, 해안의 갯벌과 얕은 물은 해안선에서 거리로 그린 표현입니다. 제1터미널의 은색 분절 지붕과 청록 탑승동, 제2터미널의 흰 본관과 민트색 테두리는 항공사진을 참고해 직접 그렸고, 높이 자료가 없는 건물은 용도와 크기로 추정했습니다.</p></div>
-  <div><h3>항공 데이터</h3><p>실시간 모드는 공개 ADS-B 데이터(무료, 키 없음)를 8초마다 받습니다. <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>, <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> 순서로 시도하고 출발·도착 공항은 adsb.lol 노선 자료로 채웁니다. 주소에 ?api=프록시주소를 붙이면 그 프록시를 먼저 씁니다. 모두 안 되면 실제 유도로망을 따라 움직이는 시뮬레이션으로 바뀌고, 바람 방향에 맞춰 활주로 방향을 고릅니다. 기체는 기종별 실제 길이, 날개폭, 엔진 수, 날개 끝 모양(샤클렛, 윙렛, 레이크드 팁)으로 그렸고 항공사 색은 단순화한 표현입니다.</p>
+  <div><h3>항공 데이터</h3><p>실시간 모드는 공개 ADS-B 데이터(무료, 키 없음)를 8초마다 받습니다. <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>, <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>, <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> 순서로 시도하고 출발·도착 공항은 adsb.lol 노선 자료로 채웁니다. 주소에 ?api=프록시주소를 붙이면 그 프록시를 먼저 씁니다. 모두 안 되면 실제 유도로망을 따라 움직이는 시뮬레이션으로 바뀌고, 바람 방향에 맞춰 활주로 방향을 고릅니다. 기체는 기종별 실제 길이, 날개폭, 엔진 수, 날개 끝 모양(샤클렛, 윙렛, 레이크드 팁)으로 그렸고 항공사 색은 단순화한 표현입니다.</p>
     <div class="src"><button id="retry">실시간 다시 시도</button><button id="toSim">시뮬레이션 보기</button></div></div>
   <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다.</p></div>
   <p class="copy">© 2026 상호 (<a href="https://github.com/SGPP-235" target="_blank" rel="noopener">SGPP-235</a>). mini ICN의 디자인, 그림, 코드의 저작권은 상호에게 있으며 무단 복제와 재배포를 금합니다. 지도 데이터(map.json)는 OpenStreetMap 기여자와 Overture Maps의 ODbL 자료이고, 항공·날씨 자료는 각 제공처의 조건을 따릅니다.</p>
@@ -268,14 +268,22 @@ function startSim(){mode='sim';planes.clear();seed=Date.now()%2147483646+1;for(c
 // live sources, tried in order (the last one that worked goes first). A proxy can be given as ?api=https://… or window.MINI_ICN_API:
 // it must answer /v2/point/lat/lon/nm and /api/0/routeset like api.adsb.lol and add a CORS header (see proxy/worker.js)
 const API=(new URLSearchParams(location.search).get('api')||window.MINI_ICN_API||'').replace(/\/+$/,'');
-const SRC=[...(API?[['adsb.lol',API+'/v2/point/37.46/126.44/40','https://adsb.lol/']]:[]),['adsb.fi','https://opendata.adsb.fi/api/v3/lat/37.46/lon/126.44/dist/40','https://adsb.fi/'],['airplanes.live','https://api.airplanes.live/v2/point/37.46/126.44/40','https://airplanes.live/'],['adsb.lol','https://api.adsb.lol/v2/point/37.46/126.44/40','https://adsb.lol/']];
+const SRC=[...(API?[['adsb.lol',API+'/v2/point/37.46/126.44/40','https://adsb.lol/']]:[]),['adsb.fi','https://opendata.adsb.fi/api/v3/lat/37.46/lon/126.44/dist/40','https://adsb.fi/'],['airplanes.live','https://api.airplanes.live/v2/point/37.46/126.44/40','https://airplanes.live/'],['adsb.lol','https://api.adsb.lol/v2/point/37.46/126.44/40','https://adsb.lol/'],
+ // OpenSky allows anonymous use with a daily budget per visitor, so it is polled every 15 s and its rows are turned into the readsb shape
+ ['OpenSky','https://opensky-network.org/api/states/all?lamin=37.08&lomin=125.96&lamax=37.84&lomax=126.92','https://opensky-network.org/',15000]];
+const toAc=j=>Array.isArray(j.ac)?j.ac:Array.isArray(j.aircraft)?j.aircraft:Array.isArray(j.states)?j.states.map(a=>({hex:a[0],flight:a[1]||'',lon:a[5],lat:a[6],alt_baro:a[8]?"ground":a[7]!=null?Math.round(a[7]*3.28084/25)*25:a[13]!=null?Math.round(a[13]*3.28084/25)*25:null,gs:(a[9]||0)*1.94384,track:a[10],baro_rate:(a[11]||0)*196.85,squawk:a[14]||''})):j.states===null?[]:null;
+const SBAD=new Map(),SLAST=new Map(),SERR=new Map();
 async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 const RT=new Map();let rtBusy=false;
 async function routes(){if(rtBusy)return;const need=[...planes.values()].filter(p=>p.cs&&!RT.has(p.cs)&&/^[A-Z]{3}\d/.test(p.cs)).slice(0,60);if(!need.length)return;rtBusy=true;
  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);const r=await fetch((API||'https://api.adsb.lol')+'/api/0/routeset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planes:need.map(p=>{const la=LAT0+p.y/KY,lo=LON0+p.x/KX;return{callsign:p.cs,lat:la,lng:lo}})}),signal:c.signal});clearTimeout(t);
   const j=await r.json();for(const it of Array.isArray(j)?j:[]){const cs=(it.callsign||'').trim(),code=it._airport_codes_iata||it.airport_codes||'';const a=String(code).split('-');RT.set(cs,a.length>=2&&a[0]!=='unknown'?[a[0],a[a.length-1]]:null)}for(const p of need)if(!RT.has(p.cs))RT.set(p.cs,null)}catch(e){for(const p of need)RT.set(p.cs,null)}rtBusy=false;for(const p of planes.values()){const v=RT.get(p.cs);if(v){p.org=v[0];p.dst=v[1]}}}
-async function poll(){for(let i=0;i<SRC.length;i++){const [n,u,home]=SRC[i];try{const j=await getJSON(u),ac=Array.isArray(j.ac)?j.ac:Array.isArray(j.aircraft)?j.aircraft:null;if(!ac)throw new Error('format');
-  if(i){SRC.splice(i,1);SRC.unshift([n,u,home])}ingest(ac);routes();lastFetch=Date.now();mode='live';status(true,'실시간 · '+n,home);return true}catch(e){}}return false}
+async function poll(){const now=Date.now();for(let i=0;i<SRC.length;i++){const [n,u,home,gap]=SRC[i];if((SBAD.get(u)||0)>now)continue;
+  if(gap&&mode==='live'&&i===0&&now-(SLAST.get(u)||0)<gap){lastFetch=now;return true}
+  try{SLAST.set(u,now);const j=await getJSON(u),ac=toAc(j);if(!ac)throw new Error('format');
+  if(i){SRC.splice(i,1);SRC.unshift([n,u,home,gap])}SERR.delete(n);ingest(ac);routes();lastFetch=Date.now();mode='live';status(true,'실시간 · '+n,home);return true}
+  catch(e){SERR.set(n,String(e&&e.message||e).slice(0,60));SBAD.set(u,now+(/429/.test(String(e&&e.message))?600000:90000))}}
+ $('st').title='실시간 연결 실패: '+[...SERR].map(([k,v])=>k+' ('+v+')').join(', ');return false}
 function ingest(ac){const seen=new Set();for(const g of gates)g.occ=null;
  for(const a of ac){if(a.lat==null||a.lon==null)continue;const id=a.hex,[x,y]=ll2xy(a.lat,a.lon),gnd=a.alt_baro==='ground',cs=(a.flight||'').trim()||(a.r||a.hex).toUpperCase(),k=cs.slice(0,3);
   let p=planes.get(id);if(!p){p={id,trail:[],liv:1}; planes.set(id,p)}seen.add(id);
@@ -283,7 +291,7 @@ function ingest(ac){const seen=new Set();for(const g of gates)g.occ=null;
   const d=Math.hypot(x,y);p.ph=gnd?(p.gs<3?'park':'taxi'):(p.alt<12000&&d<45000)?(p.vr<-250?'arr':p.vr>250?'dep':(Math.cos((Math.atan2(-x,-y)*180/Math.PI-p.trk)*Math.PI/180)>0?'arr':'dep')):'cru';
   if(p.ph==='park'){let b=null,bd=70;for(const g of gates){const e=Math.hypot(g.x-x,g.y-y);if(e<bd&&!g.occ){bd=e;b=g}}if(b){b.occ=id;p.gate=b.id}}}
  for(const id of[...planes.keys()])if(!seen.has(id))planes.delete(id)}
-async function goLive(){status(false,'실시간 데이터 연결 중…');const ok=await poll();if(!ok){startSim();status(false,'시뮬레이션 항공편')}}
+async function goLive(){SBAD.clear();status(false,'실시간 데이터 연결 중…');const ok=await poll();if(!ok){startSim();status(false,'시뮬레이션 항공편')}}
 function status(live,t,href){$('st').classList.toggle('live',live);const e=$('stTxt');e.textContent='';if(href){const l=document.createElement('a');l.href=href;l.target='_blank';l.rel='noopener';l.textContent=t;l.title='항공기 위치 데이터 출처';e.appendChild(l)}else e.textContent=t;$('spd').hidden=live}
 // ---- season and palette ----
 const MON=new Date(Date.now()+9*3600e3).getUTCMonth(),WINTER=MON===11||MON<=1,AUTUMN=MON===9||MON===10;

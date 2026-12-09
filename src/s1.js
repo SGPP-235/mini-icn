@@ -146,14 +146,22 @@ function startSim(){mode='sim';planes.clear();seed=Date.now()%2147483646+1;for(c
 // live sources, tried in order (the last one that worked goes first). A proxy can be given as ?api=https://… or window.MINI_ICN_API:
 // it must answer /v2/point/lat/lon/nm and /api/0/routeset like api.adsb.lol and add a CORS header (see proxy/worker.js)
 const API=(new URLSearchParams(location.search).get('api')||window.MINI_ICN_API||'').replace(/\/+$/,'');
-const SRC=[...(API?[['adsb.lol',API+'/v2/point/37.46/126.44/40','https://adsb.lol/']]:[]),['adsb.fi','https://opendata.adsb.fi/api/v3/lat/37.46/lon/126.44/dist/40','https://adsb.fi/'],['airplanes.live','https://api.airplanes.live/v2/point/37.46/126.44/40','https://airplanes.live/'],['adsb.lol','https://api.adsb.lol/v2/point/37.46/126.44/40','https://adsb.lol/']];
+const SRC=[...(API?[['adsb.lol',API+'/v2/point/37.46/126.44/40','https://adsb.lol/']]:[]),['adsb.fi','https://opendata.adsb.fi/api/v3/lat/37.46/lon/126.44/dist/40','https://adsb.fi/'],['airplanes.live','https://api.airplanes.live/v2/point/37.46/126.44/40','https://airplanes.live/'],['adsb.lol','https://api.adsb.lol/v2/point/37.46/126.44/40','https://adsb.lol/'],
+ // OpenSky allows anonymous use with a daily budget per visitor, so it is polled every 15 s and its rows are turned into the readsb shape
+ ['OpenSky','https://opensky-network.org/api/states/all?lamin=37.08&lomin=125.96&lamax=37.84&lomax=126.92','https://opensky-network.org/',15000]];
+const toAc=j=>Array.isArray(j.ac)?j.ac:Array.isArray(j.aircraft)?j.aircraft:Array.isArray(j.states)?j.states.map(a=>({hex:a[0],flight:a[1]||'',lon:a[5],lat:a[6],alt_baro:a[8]?"ground":a[7]!=null?Math.round(a[7]*3.28084/25)*25:a[13]!=null?Math.round(a[13]*3.28084/25)*25:null,gs:(a[9]||0)*1.94384,track:a[10],baro_rate:(a[11]||0)*196.85,squawk:a[14]||''})):j.states===null?[]:null;
+const SBAD=new Map(),SLAST=new Map(),SERR=new Map();
 async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 const RT=new Map();let rtBusy=false;
 async function routes(){if(rtBusy)return;const need=[...planes.values()].filter(p=>p.cs&&!RT.has(p.cs)&&/^[A-Z]{3}\d/.test(p.cs)).slice(0,60);if(!need.length)return;rtBusy=true;
  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);const r=await fetch((API||'https://api.adsb.lol')+'/api/0/routeset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planes:need.map(p=>{const la=LAT0+p.y/KY,lo=LON0+p.x/KX;return{callsign:p.cs,lat:la,lng:lo}})}),signal:c.signal});clearTimeout(t);
   const j=await r.json();for(const it of Array.isArray(j)?j:[]){const cs=(it.callsign||'').trim(),code=it._airport_codes_iata||it.airport_codes||'';const a=String(code).split('-');RT.set(cs,a.length>=2&&a[0]!=='unknown'?[a[0],a[a.length-1]]:null)}for(const p of need)if(!RT.has(p.cs))RT.set(p.cs,null)}catch(e){for(const p of need)RT.set(p.cs,null)}rtBusy=false;for(const p of planes.values()){const v=RT.get(p.cs);if(v){p.org=v[0];p.dst=v[1]}}}
-async function poll(){for(let i=0;i<SRC.length;i++){const [n,u,home]=SRC[i];try{const j=await getJSON(u),ac=Array.isArray(j.ac)?j.ac:Array.isArray(j.aircraft)?j.aircraft:null;if(!ac)throw new Error('format');
-  if(i){SRC.splice(i,1);SRC.unshift([n,u,home])}ingest(ac);routes();lastFetch=Date.now();mode='live';status(true,'실시간 · '+n,home);return true}catch(e){}}return false}
+async function poll(){const now=Date.now();for(let i=0;i<SRC.length;i++){const [n,u,home,gap]=SRC[i];if((SBAD.get(u)||0)>now)continue;
+  if(gap&&mode==='live'&&i===0&&now-(SLAST.get(u)||0)<gap){lastFetch=now;return true}
+  try{SLAST.set(u,now);const j=await getJSON(u),ac=toAc(j);if(!ac)throw new Error('format');
+  if(i){SRC.splice(i,1);SRC.unshift([n,u,home,gap])}SERR.delete(n);ingest(ac);routes();lastFetch=Date.now();mode='live';status(true,'실시간 · '+n,home);return true}
+  catch(e){SERR.set(n,String(e&&e.message||e).slice(0,60));SBAD.set(u,now+(/429/.test(String(e&&e.message))?600000:90000))}}
+ $('st').title='실시간 연결 실패: '+[...SERR].map(([k,v])=>k+' ('+v+')').join(', ');return false}
 function ingest(ac){const seen=new Set();for(const g of gates)g.occ=null;
  for(const a of ac){if(a.lat==null||a.lon==null)continue;const id=a.hex,[x,y]=ll2xy(a.lat,a.lon),gnd=a.alt_baro==='ground',cs=(a.flight||'').trim()||(a.r||a.hex).toUpperCase(),k=cs.slice(0,3);
   let p=planes.get(id);if(!p){p={id,trail:[],liv:1}; planes.set(id,p)}seen.add(id);
@@ -161,5 +169,5 @@ function ingest(ac){const seen=new Set();for(const g of gates)g.occ=null;
   const d=Math.hypot(x,y);p.ph=gnd?(p.gs<3?'park':'taxi'):(p.alt<12000&&d<45000)?(p.vr<-250?'arr':p.vr>250?'dep':(Math.cos((Math.atan2(-x,-y)*180/Math.PI-p.trk)*Math.PI/180)>0?'arr':'dep')):'cru';
   if(p.ph==='park'){let b=null,bd=70;for(const g of gates){const e=Math.hypot(g.x-x,g.y-y);if(e<bd&&!g.occ){bd=e;b=g}}if(b){b.occ=id;p.gate=b.id}}}
  for(const id of[...planes.keys()])if(!seen.has(id))planes.delete(id)}
-async function goLive(){status(false,'실시간 데이터 연결 중…');const ok=await poll();if(!ok){startSim();status(false,'시뮬레이션 항공편')}}
+async function goLive(){SBAD.clear();status(false,'실시간 데이터 연결 중…');const ok=await poll();if(!ok){startSim();status(false,'시뮬레이션 항공편')}}
 function status(live,t,href){$('st').classList.toggle('live',live);const e=$('stTxt');e.textContent='';if(href){const l=document.createElement('a');l.href=href;l.target='_blank';l.rel='noopener';l.textContent=t;l.title='항공기 위치 데이터 출처';e.appendChild(l)}else e.textContent=t;$('spd').hidden=live}

@@ -19,7 +19,7 @@ It is a static page: `index.html` loads `map.json`, `hill.png` and `sea.png` fro
 
 | What | Source | Notes |
 |---|---|---|
-| Aircraft positions | [adsb.fi](https://adsb.fi/), [airplanes.live](https://airplanes.live/), [adsb.lol](https://adsb.lol/) | Tried in that order, every 8 s, within 40 NM of ICN. Free, non-commercial use. |
+| Aircraft positions | [adsb.fi](https://adsb.fi/), [airplanes.live](https://airplanes.live/), [adsb.lol](https://adsb.lol/), [OpenSky Network](https://opensky-network.org/) | Tried in that order, every 8 s (OpenSky every 15 s, anonymous daily budget per visitor), within about 40 NM of ICN. Free, non-commercial use. Hover the status chip to see why a source failed. |
 | Origin and destination | adsb.lol route set | Filled in per callsign. |
 | Weather, sunrise and sunset | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) | Refreshed every 10 min. |
 
