@@ -398,7 +398,7 @@ const fdNext=st=>{if(!FD.length)return null;const now=Date.now();let b=null;for(
 // one line for the card and the stand list: flight, time and state from the airport's list
 const fdLine=e=>`${e.f} · ${e.io==='A'?'도착':'출발'} ${kHM(e.ts)}${e.sch&&Math.abs(e.sch-e.ts)>60e3?' (예정 '+kHM(e.sch)+')':''}${e.rm?' · '+e.rm:''}`;
 function ingest(ac){const seen=new Set(),age=Math.min(ac.age||0,150);for(const g of gates)g.occ=null;fdSet(ac);
- for(const a of ac){if(a.lat==null||a.lon==null)continue;const id=a.hex,[x,y]=ll2xy(a.lat,a.lon),gnd=a.alt_baro==='ground',cs=(a.flight||'').trim()||(a.r||a.hex).toUpperCase(),k=cs.slice(0,3);
+ for(const a of ac){if(a.lat==null||a.lon==null||/^(TWR|GND)$/.test(a.t||'')||/^(TWR|GND)\b/.test((a.flight||'').trim()))continue;const id=a.hex,[x,y]=ll2xy(a.lat,a.lon),gnd=a.alt_baro==='ground',cs=(a.flight||'').trim()||(a.r||a.hex).toUpperCase(),k=cs.slice(0,3);
   if(a.org&&a.dst&&cs)RT.set(cs,[a.org,a.dst]);let p=planes.get(id);if(!p){p={id,trail:[],liv:1}; planes.set(id,p)}seen.add(id);
   Object.assign(p,{x,y,cs,al:AL[k]?k:null,t:a.t||'',reg:a.r||'',alt:gnd?0:(+a.alt_baro||+a.alt_geom||0),gs:Math.round(a.gs||0),trk:a.track??a.true_heading??p.trk??0,vr:a.baro_rate??a.geom_rate??0,sq:a.squawk||'',gate:null,t0:Date.now()-age*1000,lim:ac.age?200000:20000});if(age&&!gnd&&p.gs){const mv=p.gs*KT*age,r=p.trk*Math.PI/180;p.x+=Math.sin(r)*mv;p.y+=Math.cos(r)*mv}
   const d=Math.hypot(x,y);p.ph=gnd?(p.gs<3?'park':'taxi'):(p.alt<12000&&d<45000)?(p.vr<-250?'arr':p.vr>250?'dep':(Math.cos((Math.atan2(-x,-y)*180/Math.PI-p.trk)*Math.PI/180)>0?'arr':'dep')):'cru';
