@@ -13,7 +13,7 @@ const B0=289.66*Math.PI/180,CB=Math.cos(B0),SB=Math.sin(B0),KC=.85,HF=.53,HB=.85
 const UP=[HB*SB/KC,-HB*CB/KC],CAM=[-SB,CB],LIT=[Math.sin(LAZ),-Math.cos(LAZ)],SHD=[-LIT[0]*.75,-LIT[1]*.75];
 const R0=20000;
 // liveries: [name, body, fin, accent, accentType, engine, types]
-const AL={KAL:['대한항공','#5fa9dd','#5fa9dd','#14306b','kal','#d8dde2',['B77W','A333','B789','B78X','A388','B748','A21N','B38M','B739']],
+const AL={KAL:['대한항공','#84c4ee','#84c4ee','#061766','kal','#d8dde2',['B77W','A333','B789','B78X','A388','B748','A21N','B38M','B739']],
  AAR:['아시아나항공','#dcd8d2','#d9d5ce','','aar','#cfd2d4',['A359','A333','A388','B772','A321','A21N','B77W']],
  JJA:['제주항공','#ffffff','#ff6a00','#ffffff','dot','#ff6a00',['B738','B38M']],TWB:['티웨이항공','#ffffff','#d6004c','#ffffff','dot','#e7e9ea',['B738','A333']],
  JNA:['진에어','#ffffff','#9ccc3b','#2e2a5a','dot','#e7e9ea',['B738','B772']],ABL:['에어부산','#ffffff','#0072bc','#ffffff','dot','#0072bc',['A321','A21N']],
