@@ -162,6 +162,28 @@ function adv(p,m){const q=p.path;while(m>0&&q.i<q.pts.length-1){const a=q.pts[q.
 function simStep(dt){for(const p of[...planes.values()]){if(!p.path)continue;adv(p,Math.max(p.gs,3)*KT*dt)}
  simNext.arr-=dt;simNext.dep-=dt;if(simNext.arr<=0){arrival(0);simNext.arr=45+rnd()*35}if(simNext.dep<=0){departure(0);simNext.dep=50+rnd()*35}
  if([...planes.values()].filter(p=>p.ph==='cru').length<6)cruiser(0)}
+// ---- live motion between reports ----
+// Height above the field: geometric (GNSS) height minus the geoid (~26 m here) and the field elevation (23 ft), else
+// barometric height corrected with the sea-level pressure (standard 1013.25 hPa reads low on a high-pressure day).
+const ELEV=23,GEOID=85;
+function aglOf(a){if(a.alt_baro==='ground')return 0;const g=a.ag??a.alt_geom;if(g!=null&&isFinite(+g))return Math.max(0,+g-GEOID-ELEV);
+ const b=+a.alt_baro;if(!isFinite(b))return 0;const q=typeof wx!=='undefined'&&wx.ok&&wx.qnh>900?wx.qnh:1013.25;return Math.max(0,b+(q-1013.25)*27.3-ELEV)}
+// the runway an aircraft is lined up with (within a corridor that narrows towards the runway), in its direction of travel
+const TD=350,GS3=.0524*3.281;
+function rwyOf(p){if(p.alt>2500)return null;const tr=(p.trk||0)*Math.PI/180,sx=Math.sin(tr),sy=Math.cos(tr);let best=null;
+ for(const rw of RW)for(const [a,b] of[[rw.a,rw.b],[rw.b,rw.a]]){const ux=b[0]-a[0],uy=b[1]-a[1],L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L;if(sx*dx+sy*dy<.9)continue;
+  const s=(p.x-a[0])*dx+(p.y-a[1])*dy,o=(p.x-a[0])*dy-(p.y-a[1])*dx;if(s<-16000||s>L+6000)continue;const lim=p.alt>0?Math.max(90,Math.min(450,-s*.04)):40;
+  if(Math.abs(o)>lim)continue;if(!best||Math.abs(o)<Math.abs(best.o))best={a,dx,dy,L,s,o,brg:(Math.atan2(dx,dy)*180/Math.PI+360)%360}}return best}
+// one step of motion: lined-up arrivals follow the centre line down a 3° path, touch down 350 m in and roll out;
+// a take-off roll speeds up along the centre line and lifts off; anything else keeps its track and vertical rate
+function drStep(p,dt){const c=rwyOf(p),v=(p.gs||0)*KT*dt;
+ const put=(s,o)=>{p.x=c.a[0]+c.dx*s+c.dy*o;p.y=c.a[1]+c.dy*s-c.dx*o;p.trk=c.brg};
+ if(c&&p.alt>0&&p.ph!=='dep'&&(p.vr<-150||p.ph==='arr'||c.s<0&&p.vr<150)){const s=c.s+v,o=c.o*Math.max(0,1-dt/6);put(s,o);
+  if(s>=TD){p.alt=0;p.ph='taxi';p.roll=1;p.vr=0}else{const gl=(TD-s)*GS3,tg=Math.abs(p.alt-gl)<700?gl:Math.min(p.alt,gl);p.alt=Math.max(1,p.alt+(tg-p.alt)*Math.min(1,dt/3));p.ph='arr'}return}
+ if(c&&!p.alt&&p.roll){const s=c.s+v;put(s,c.o*Math.max(0,1-dt/2));p.gs=Math.max(26,p.gs-2.6*dt);if(p.gs<=30||s>c.L-250){p.roll=0;p.gs=24;p.t0=0}return}
+ if(c&&!p.alt&&p.gs>40){const s=c.s+v;put(s,c.o*Math.max(0,1-dt/2));p.gs=Math.min(165,p.gs+3*dt);p.ph='dep';if(p.gs>=150){p.alt=1;p.vr=Math.max(p.vr||0,1800)}return}
+ const r=(p.trk||0)*Math.PI/180;p.x+=Math.sin(r)*v;p.y+=Math.cos(r)*v;
+ if(p.alt>0&&p.vr){const na=p.alt+p.vr*dt/60;p.alt=Math.max(p.vr<0?Math.min(p.alt,1200):1,na)}}
 // ---- live → simulation: when live data stops, every aircraft carries on from its last report ----
 // airborne arrivals fly an approach to the nearest runway, land and taxi to their stand (from the flight list when known);
 // departures and overflights keep their track and climb out; taxiing aircraft go on to a runway or a stand.
@@ -212,7 +234,7 @@ const SRC=[...(API?[['adsb.lol',API+'/v2/point/37.46/126.44/40','https://adsb.lo
   const ag=u=>'https://api.allorigins.win/get?url='+encodeURIComponent(u),cl=u=>'https://api.cors.lol/?url='+encodeURIComponent(u),eo=u=>'https://everyorigin.jwvbremen.nl/api/get?url='+encodeURIComponent(u);
   return[['adsb.lol (중계)',ao(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 2)',ct(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 3)',ag(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 4)',cl(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 5)',eo(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 6)',cp(LOL),'https://adsb.lol/',10000],
    ['adsb.fi (중계)',ao(FI),'https://adsb.fi/',10000],['adsb.fi (중계 2)',ct(FI),'https://adsb.fi/',10000],['adsb.fi (중계 3)',cl(FI),'https://adsb.fi/',10000],['OpenSky (중계)',ao(OS),'https://opensky-network.org/',20000]]})()];
-const toAc=j=>Array.isArray(j.ac)?j.ac:Array.isArray(j.aircraft)?j.aircraft:Array.isArray(j.states)?j.states.map(a=>({hex:a[0],flight:a[1]||'',lon:a[5],lat:a[6],alt_baro:a[8]?"ground":a[7]!=null?Math.round(a[7]*3.28084/25)*25:a[13]!=null?Math.round(a[13]*3.28084/25)*25:null,gs:(a[9]||0)*1.94384,track:a[10],baro_rate:(a[11]||0)*196.85,squawk:a[14]||''})):j.states===null?[]:null;
+const toAc=j=>Array.isArray(j.ac)?j.ac:Array.isArray(j.aircraft)?j.aircraft:Array.isArray(j.states)?j.states.map(a=>({hex:a[0],flight:a[1]||'',lon:a[5],lat:a[6],alt_baro:a[8]?"ground":a[7]!=null?Math.round(a[7]*3.28084/25)*25:a[13]!=null?Math.round(a[13]*3.28084/25)*25:null,gs:(a[9]||0)*1.94384,track:a[10],baro_rate:(a[11]||0)*196.85,squawk:a[14]||'',ag:a[13]!=null?a[13]*3.28084:undefined})):j.states===null?[]:null;
 const SBAD=new Map(),SLAST=new Map(),SERR=new Map();
 async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),/allorigins|codetabs|corsproxy|cors\.lol|everyorigin/.test(u)?10000:7000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 const RT=new Map();let rtBusy=false;
@@ -268,9 +290,11 @@ const fdLine=e=>`${e.f} · ${e.io==='A'?'도착':'출발'} ${kHM(e.ts)}${e.sch&&
 let LAST={snap:-1,at:0};
 function ingest(ac){const seen=new Set(),age=Math.min(ac.age||0,150);for(const g of gates){g.occ=null;g.res=null}fdSet(ac);LAST={snap:ac.snap||0,at:ac.snap||Date.now()};
  for(const a of ac){if(a.lat==null||a.lon==null||/^(TWR|GND)$/.test(a.t||'')||/^(TWR|GND)\b/.test((a.flight||'').trim()))continue;const id=a.hex,[x,y]=ll2xy(a.lat,a.lon),gnd=a.alt_baro==='ground',cs=(a.flight||'').trim()||(a.r||a.hex).toUpperCase(),k=cs.slice(0,3);
-  if(a.org&&a.dst&&cs)RT.set(cs,[a.org,a.dst]);let p=planes.get(id);if(!p){p={id,trail:[],liv:1}; planes.set(id,p)}seen.add(id);
-  Object.assign(p,{x,y,cs,al:AL[k]?k:null,t:a.t||'',reg:a.r||'',alt:gnd?0:(+a.alt_baro||+a.alt_geom||0),gs:Math.round(a.gs||0),trk:a.track??a.true_heading??p.trk??0,vr:a.baro_rate??a.geom_rate??0,sq:a.squawk||'',gate:null,t0:Date.now()-age*1000,lim:ac.age?200000:30000,path:null,dest:null,cont:0});if(age&&!gnd&&p.gs){const mv=p.gs*KT*age,r=p.trk*Math.PI/180;p.x+=Math.sin(r)*mv;p.y+=Math.cos(r)*mv}
+  if(a.org&&a.dst&&cs)RT.set(cs,[a.org,a.dst]);let p=planes.get(id);if(!p){p={id,trail:[],liv:1}; planes.set(id,p)}seen.add(id);const prev=p.ph;
+  Object.assign(p,{x,y,cs,al:AL[k]?k:null,t:a.t||'',reg:a.r||'',alt:gnd?0:Math.round(aglOf(a)),gs:Math.round(a.gs||0),trk:a.track??a.true_heading??p.trk??0,vr:a.baro_rate??a.geom_rate??0,sq:a.squawk||'',gate:null,t0:Date.now()-age*1000,lim:ac.age?200000:30000,path:null,dest:null,cont:0});
   const d=Math.hypot(x,y);p.ph=gnd?(p.gs<3?'park':'taxi'):(p.alt<12000&&d<45000)?(p.vr<-250?'arr':p.vr>250?'dep':(Math.cos((Math.atan2(-x,-y)*180/Math.PI-p.trk)*Math.PI/180)>0?'arr':'dep')):'cru';
+  if(!gnd&&!p.alt)p.alt=1;p.roll=!p.alt&&p.gs>40&&(prev==='arr'||(prev==='taxi'&&p.roll)||(p.fd&&p.fd.io==='A'))?1:0;if(p.roll)p.ph='taxi';
+  for(let t=age;t>0;t-=1)drStep(p,Math.min(1,t));
   p.fd=fdFind(p);if(p.fd){const r=p.fd.io==='A'?[p.fd.ap,'ICN']:['ICN',p.fd.ap];if(p.fd.ap){RT.set(cs,r);p.org=r[0];p.dst=r[1]}}
   const sg=p.ph==='park'&&p.fd&&GBY.get(p.fd.st);if(sg&&!sg.occ&&Math.hypot(sg.x-x,sg.y-y)<160){sg.occ=id;p.gate=sg.id}else
   if(p.ph==='park'){let b=null,bd=70;for(const g of gates){const e=Math.hypot(g.x-x,g.y-y);if(e<bd&&!g.occ){bd=e;b=g}}if(b){b.occ=id;p.gate=b.id}}}

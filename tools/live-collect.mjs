@@ -23,8 +23,8 @@ async function getJSON(u, opt = {}) {
 }
 const num = v => (v == null || v === '' ? undefined : +v);
 function norm(j) {
-  if (Array.isArray(j.ac) || Array.isArray(j.aircraft)) return (j.ac || j.aircraft).map(a => ({ hex: a.hex, flight: (a.flight || '').trim(), lat: num(a.lat), lon: num(a.lon), alt_baro: a.alt_baro === 'ground' ? 'ground' : num(a.alt_baro ?? a.alt_geom), gs: num(a.gs), track: num(a.track ?? a.true_heading), baro_rate: num(a.baro_rate ?? a.geom_rate), squawk: a.squawk || '', t: a.t || '', r: a.r || '' }));
-  if (Array.isArray(j.states)) return j.states.map(a => ({ hex: a[0], flight: (a[1] || '').trim(), lon: a[5], lat: a[6], alt_baro: a[8] ? 'ground' : a[7] != null ? Math.round(a[7] * 3.28084 / 25) * 25 : a[13] != null ? Math.round(a[13] * 3.28084 / 25) * 25 : undefined, gs: (a[9] || 0) * 1.94384, track: a[10], baro_rate: (a[11] || 0) * 196.85, squawk: a[14] || '' }));
+  if (Array.isArray(j.ac) || Array.isArray(j.aircraft)) return (j.ac || j.aircraft).map(a => ({ hex: a.hex, flight: (a.flight || '').trim(), lat: num(a.lat), lon: num(a.lon), alt_baro: a.alt_baro === 'ground' ? 'ground' : num(a.alt_baro ?? a.alt_geom), ag: num(a.alt_geom), gs: num(a.gs), track: num(a.track ?? a.true_heading), baro_rate: num(a.baro_rate ?? a.geom_rate), squawk: a.squawk || '', t: a.t || '', r: a.r || '' }));
+  if (Array.isArray(j.states)) return j.states.map(a => ({ hex: a[0], flight: (a[1] || '').trim(), lon: a[5], lat: a[6], alt_baro: a[8] ? 'ground' : a[7] != null ? Math.round(a[7] * 3.28084 / 25) * 25 : a[13] != null ? Math.round(a[13] * 3.28084 / 25) * 25 : undefined, ag: a[13] != null ? Math.round(a[13] * 3.28084) : undefined, gs: (a[9] || 0) * 1.94384, track: a[10], baro_rate: (a[11] || 0) * 196.85, squawk: a[14] || '' }));
   if (j.states === null) return [];
   return null;
 }
