@@ -589,12 +589,14 @@ function render(){if(!W||!M)return;const S=view.s,E=eff(),h=kstHour(),tint=skyTi
    const w=Math.ceil(Math.max(...L.map(t=>g.measureText(t).width)))+9,h=L.length*11+4,x=Math.round(X+len*.5+8),y=Math.round(Y-h/2-4);g.strokeStyle='rgba(12,13,10,.7)';g.lineWidth=1;g.beginPath();g.moveTo(X+len*.3,Y);g.lineTo(x,y+h/2);g.stroke();
    g.fillStyle='rgba(14,15,12,.8)';g.fillRect(x,y,w,h);g.fillStyle=on?'#d23a2c':TAGC[p.ph]||'#a9a38d';g.fillRect(x,y,2,h);L.forEach((t,i)=>{g.fillStyle=i?(i===1?'#ffd28a':'#958f7b'):on?'#ff8a7a':'#e8e2cd';g.fillText(t,x+5,y+11+i*11-1)})}}
  drawScale(S);drawMini(m)}
-// scale bar just above the minimap: a round distance near 70 px wide, and the zoom against the whole-area view
-function drawScale(S){if(!mini.clientWidth)return;const g=cx;g.setTransform(DPR,0,0,DPR,0,0);const mpp=1/S;let L=10;for(const v of[10,20,50,100,200,500,1000,2000,5000,10000])if(v/mpp<=78)L=v;
- const bw=Math.round(L/mpp),t=L>=1000?(L/1000)+' km':L+' m',z='×'+(S/smin()).toFixed(S/smin()<10?1:0),r=W-8,y=H-8-mini.clientHeight-8;g.font='11px GalmuriMono11,monospace';
- const tw=Math.ceil(g.measureText(t).width),zw=Math.ceil(g.measureText(z).width),w=Math.max(bw,tw)+zw+22,x=r-w;g.fillStyle='rgba(14,15,12,.82)';g.fillRect(x,y-20,w,20);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x+.5,y-19.5,w-1,19);
- const bx=x+7;g.fillStyle='#ddd6c1';g.fillRect(bx,y-6,bw,2);g.fillRect(bx,y-9,1,5);g.fillRect(bx+bw-1,y-9,1,5);g.fillRect(bx+Math.round(bw/2),y-7,1,3);
- g.textAlign='left';g.fillText(t,bx,y-10);g.fillStyle='#ffd28a';g.textAlign='right';g.fillText(z,r-6,y-7);g.textAlign='left'}
+// map scale just above the minimap: a black-and-white bar of a round distance (40-110 px) and the ratio 1:N (CSS px taken as 0.2646 mm)
+function drawScale(S){if(!mini.clientWidth)return;const g=cx;g.setTransform(DPR,0,0,DPR,0,0);const mpp=1/S;let L=5;for(const v of[5,10,20,25,50,100,200,250,500,1000,2000,2500,5000,10000])if(v/mpp<=110)L=v;
+ const bw=Math.round(L/mpp),f=n=>n>=1000?(n/1000)+' km':n+' m',N=3780/S,k=Math.pow(10,Math.floor(Math.log10(N))-1),rt='1:'+(Math.round(N/k)*k).toLocaleString('en-US');g.font='11px GalmuriMono11,monospace';
+ const end=f(L),ew=Math.ceil(g.measureText(end).width),rw=Math.ceil(g.measureText(rt).width),w=Math.max(bw+ew/2+16,rw+16),h=34,r=W-8,y=H-8-mini.clientHeight-6,x=r-w;
+ g.fillStyle='rgba(14,15,12,.84)';g.fillRect(x,y-h,w,h);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x+.5,y-h+.5,w-1,h-1);
+ const bx=x+8,by=y-10;g.fillStyle='#000';g.fillRect(bx-1,by-1,bw+2,6);for(let q=0;q<4;q++){g.fillStyle=q%2?'#141512':'#ddd6c1';g.fillRect(bx+Math.round(bw*q/4),by,Math.round(bw*(q+1)/4)-Math.round(bw*q/4),4)}
+ g.fillStyle='#ddd6c1';g.textAlign='left';g.fillText('0',bx-2,by-3);g.textAlign='right';g.fillText(end,Math.min(r-4,bx+bw+ew/2),by-3);
+ g.fillStyle='#ffd28a';g.textAlign='right';g.fillText(rt,r-6,y-h+12);g.textAlign='left'}
 const TAGC={arr:'#e08a3c',dep:'#79a6cf',taxi:'#a9a38d',cru:'#7c7868'};
 // ---- minimap: the whole 20 km circle, aircraft as dots, the current view as a frame ----
 const mini=$('mini'),mg=mini.getContext('2d'),mb=document.createElement('canvas'),MS=132,miniMat=()=>mat({x:0,y:0,s:MS/(2*(R0+500))},MS,MS);
