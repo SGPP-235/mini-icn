@@ -32,11 +32,20 @@ const RT = new Map();
 async function routes(ac) {
   const need = ac.filter(a => a.flight && /^[A-Z]{3}\d/.test(a.flight) && !RT.has(a.flight)).slice(0, 80);
   if (!need.length) return;
-  try {
-    const j = await getJSON('https://api.adsb.lol/api/0/routeset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ planes: need.map(a => ({ callsign: a.flight, lat: a.lat, lng: a.lon })) }) });
-    for (const it of Array.isArray(j) ? j : []) { const cs = (it.callsign || '').trim(), code = String(it._airport_codes_iata || it.airport_codes || '').split('-'); RT.set(cs, code.length >= 2 && code[0] !== 'unknown' ? [code[0], code[code.length - 1]] : null); }
-  } catch (e) { console.log('routes failed', String(e.message || e)); }
-  for (const a of need) if (!RT.has(a.flight)) RT.set(a.flight, null);
+  const body = JSON.stringify({ planes: need.map(a => ({ callsign: a.flight, lat: a.lat, lng: a.lon })) });
+  let done = false;
+  for (const u of ['https://api.adsb.lol/api/0/routeset', 'https://adsb.im/api/0/routeset']) {
+    try {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
+      const r = await fetch(u, { method: 'POST', headers: { ...UA, 'content-type': 'application/json', accept: 'application/json' }, body, signal: c.signal }).finally(() => clearTimeout(t));
+      const txt = await r.text();
+      if (!r.ok || !txt.trim()) throw new Error('HTTP ' + r.status + ', ' + txt.length + ' bytes');
+      const j = JSON.parse(txt);
+      for (const it of Array.isArray(j) ? j : []) { const cs = (it.callsign || '').trim(), code = String(it._airport_codes_iata || it.airport_codes || '').split('-'); RT.set(cs, code.length >= 2 && code[0] !== 'unknown' ? [code[0], code[code.length - 1]] : null); }
+      done = true; break;
+    } catch (e) { console.log('routes failed', u, String(e.message || e)); }
+  }
+  if (done) for (const a of need) if (!RT.has(a.flight)) RT.set(a.flight, null);
 }
 const OUT = '/tmp/live-out';
 function publish(data) {
