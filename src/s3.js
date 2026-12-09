@@ -26,7 +26,7 @@ $('spd').onclick=e=>{speed=speed===1?4:1;e.currentTarget.setAttribute('aria-pres
 $('tFl').onclick=()=>{tab='fl';$('tFl').setAttribute('aria-pressed',true);$('tGt').setAttribute('aria-pressed',false);panel()};
 $('tGt').onclick=()=>{tab='gt';$('tGt').setAttribute('aria-pressed',true);$('tFl').setAttribute('aria-pressed',false);panel()};
 $('list').onclick=e=>{const r=e.target.closest('[data-id]');if(!r)return;sel=r.dataset.id;const p=planes.get(sel);if(p){focus(p,true);follow=p.ph!=='park'}if(PHONE.matches)sheet(false);panel()};
-$('retry').onclick=()=>{planes.clear();sel=null;goLive().then(panel)};$('toSim').onclick=()=>{sel=null;startSim();panel()};
+$('retry').onclick=()=>{sel=null;mode='retry';goLive();panel()};$('toSim').onclick=()=>{sel=null;startSim();panel()};
 $('selW').onchange=()=>{parts=[];dirty=true;wxUI()};$('selT').onchange=()=>panel();
 let moved=0,follow=false;const pts=new Map();
 function panBy(dX,dY){if(FS)return;follow=false;const m=mat(view,W,H),det=m[0]*m[3]-m[1]*m[2],dpx=(m[3]*dX-m[2]*dY)/det,dpy=(-m[1]*dX+m[0]*dY)/det;view.x-=dpx;view.y+=dpy;view.tx=view.x;view.ty=view.y;clampC();view.x=view.tx;view.y=view.ty}

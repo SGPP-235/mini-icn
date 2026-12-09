@@ -176,19 +176,25 @@ const SRC=[...(API?[['adsb.lol',API+'/v2/point/37.46/126.44/40','https://adsb.lo
  // none of the public ADS-B APIs sends CORS headers, so a page on GitHub Pages reads them through free public relays (GET only) unless ?api= names a proxy
  ...(()=>{const LOL='https://api.adsb.lol/v2/point/37.46/126.44/40',FI='https://opendata.adsb.fi/api/v3/lat/37.46/lon/126.44/dist/40',OS='https://opensky-network.org/api/states/all?lamin=37.08&lomin=125.96&lamax=37.84&lomax=126.92',
   ao=u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),ct=u=>'https://api.codetabs.com/v1/proxy/?quest='+u,cp=u=>'https://corsproxy.io/?url='+encodeURIComponent(u);
-  return[['adsb.lol (중계)',ao(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 2)',ct(LOL),'https://adsb.lol/',10000],['adsb.fi (중계)',ao(FI),'https://adsb.fi/',10000],['adsb.fi (중계 2)',ct(FI),'https://adsb.fi/',10000],['OpenSky (중계)',ao(OS),'https://opensky-network.org/',20000],['adsb.lol (중계 3)',cp(LOL),'https://adsb.lol/',10000]]})()];
+  const ag=u=>'https://api.allorigins.win/get?url='+encodeURIComponent(u),cl=u=>'https://api.cors.lol/?url='+encodeURIComponent(u),eo=u=>'https://everyorigin.jwvbremen.nl/api/get?url='+encodeURIComponent(u);
+  return[['adsb.lol (중계)',ao(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 2)',ct(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 3)',ag(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 4)',cl(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 5)',eo(LOL),'https://adsb.lol/',10000],['adsb.lol (중계 6)',cp(LOL),'https://adsb.lol/',10000],
+   ['adsb.fi (중계)',ao(FI),'https://adsb.fi/',10000],['adsb.fi (중계 2)',ct(FI),'https://adsb.fi/',10000],['adsb.fi (중계 3)',cl(FI),'https://adsb.fi/',10000],['OpenSky (중계)',ao(OS),'https://opensky-network.org/',20000]]})()];
 const toAc=j=>Array.isArray(j.ac)?j.ac:Array.isArray(j.aircraft)?j.aircraft:Array.isArray(j.states)?j.states.map(a=>({hex:a[0],flight:a[1]||'',lon:a[5],lat:a[6],alt_baro:a[8]?"ground":a[7]!=null?Math.round(a[7]*3.28084/25)*25:a[13]!=null?Math.round(a[13]*3.28084/25)*25:null,gs:(a[9]||0)*1.94384,track:a[10],baro_rate:(a[11]||0)*196.85,squawk:a[14]||''})):j.states===null?[]:null;
 const SBAD=new Map(),SLAST=new Map(),SERR=new Map();
-async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),/allorigins|codetabs|corsproxy/.test(u)?9000:7000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),/allorigins|codetabs|corsproxy|cors\.lol|everyorigin/.test(u)?10000:7000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 const RT=new Map();let rtBusy=false;
 async function routes(){if(rtBusy)return;const need=[...planes.values()].filter(p=>p.cs&&!RT.has(p.cs)&&/^[A-Z]{3}\d/.test(p.cs)).slice(0,60);if(!need.length)return;rtBusy=true;
  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);const r=await fetch((API||'https://api.adsb.lol')+'/api/0/routeset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planes:need.map(p=>{const la=LAT0+p.y/KY,lo=LON0+p.x/KX;return{callsign:p.cs,lat:la,lng:lo}})}),signal:c.signal});clearTimeout(t);
   const j=await r.json();for(const it of Array.isArray(j)?j:[]){const cs=(it.callsign||'').trim(),code=it._airport_codes_iata||it.airport_codes||'';const a=String(code).split('-');RT.set(cs,a.length>=2&&a[0]!=='unknown'?[a[0],a[a.length-1]]:null)}for(const p of need)if(!RT.has(p.cs))RT.set(p.cs,null)}catch(e){for(const p of need)RT.set(p.cs,null)}rtBusy=false;for(const p of planes.values()){const v=RT.get(p.cs);if(v){p.org=v[0];p.dst=v[1]}}}
-async function poll(){const now=Date.now();for(let i=0;i<SRC.length;i++){const [n,u,home,gap]=SRC[i];if((SBAD.get(u)||0)>now)continue;
-  if(gap&&mode==='live'&&i===0&&now-(SLAST.get(u)||0)<gap){lastFetch=now;return true}
-  try{SLAST.set(u,now);const j=await getJSON(u),ac=toAc(j);if(!ac)throw new Error('format');
-  if(i){SRC.splice(i,1);SRC.unshift([n,u,home,gap])}SERR.delete(n);ingest(ac);routes();lastFetch=Date.now();mode='live';status(true,'실시간 · '+n,home);return true}
-  catch(e){SERR.set(n,String(e&&e.message||e).slice(0,60));SBAD.set(u,now+(/429/.test(String(e&&e.message))?600000:90000))}}
+// relays that wrap the body in JSON ({contents} or {html}) are unwrapped
+const unwrap=j=>j&&typeof j.contents==='string'?JSON.parse(j.contents):j&&typeof j.html==='string'?JSON.parse(j.html):j;
+async function trySrc(i){const [n,u]=SRC[i];SLAST.set(u,Date.now());try{const ac=toAc(unwrap(await getJSON(u)));if(!ac)throw new Error('format');SERR.delete(n);return[i,ac]}catch(e){SERR.set(n,String(e&&e.message||e).slice(0,60));SBAD.set(u,Date.now()+(/429/.test(String(e&&e.message))?600000:90000));throw e}}
+// the source that worked last is asked first; otherwise every source is tried at once and the fastest answer wins
+async function poll(){const now=Date.now();
+ if(mode==='live'){const [,u,,gap]=SRC[0];if(gap&&now-(SLAST.get(u)||0)<gap){lastFetch=now;return true}
+  if((SBAD.get(u)||0)<=now)try{const [,ac]=await trySrc(0);ingest(ac);routes();lastFetch=Date.now();return true}catch(e){}}
+ const idx=SRC.map((_,i)=>i).filter(i=>(SBAD.get(SRC[i][1])||0)<=now);
+ if(idx.length)try{const [i,ac]=await Promise.any(idx.map(trySrc)),s=SRC.splice(i,1)[0];SRC.unshift(s);ingest(ac);routes();lastFetch=Date.now();mode='live';status(true,'실시간 · '+s[0],s[2]);return true}catch(e){}
  $('st').title='실시간 연결 실패: '+[...SERR].map(([k,v])=>k+' ('+v+')').join(', ');return false}
 function ingest(ac){const seen=new Set();for(const g of gates)g.occ=null;
  for(const a of ac){if(a.lat==null||a.lon==null)continue;const id=a.hex,[x,y]=ll2xy(a.lat,a.lon),gnd=a.alt_baro==='ground',cs=(a.flight||'').trim()||(a.r||a.hex).toUpperCase(),k=cs.slice(0,3);
@@ -197,6 +203,7 @@ function ingest(ac){const seen=new Set();for(const g of gates)g.occ=null;
   const d=Math.hypot(x,y);p.ph=gnd?(p.gs<3?'park':'taxi'):(p.alt<12000&&d<45000)?(p.vr<-250?'arr':p.vr>250?'dep':(Math.cos((Math.atan2(-x,-y)*180/Math.PI-p.trk)*Math.PI/180)>0?'arr':'dep')):'cru';
   if(p.ph==='park'){let b=null,bd=70;for(const g of gates){const e=Math.hypot(g.x-x,g.y-y);if(e<bd&&!g.occ){bd=e;b=g}}if(b){b.occ=id;p.gate=b.id}}}
  for(const id of[...planes.keys()])if(!seen.has(id))planes.delete(id)}
-async function goLive(){SBAD.clear();status(false,'실시간 데이터 연결 중…');const ok=await poll();if(!ok){startSim();status(false,'시뮬레이션 항공편')}}
+// the simulation starts at once; live data takes over in the background as soon as any source answers
+async function goLive(){SBAD.clear();if(mode!=='live'){startSim();status(false,'시뮬레이션 · 실시간 연결 중…')}poll().then(ok=>{if(ok){sel=null;panel()}else if(mode!=='live')status(false,'시뮬레이션 항공편')})}
 setInterval(async()=>{if(mode!=='sim'||document.hidden||!navigator.onLine)return;SBAD.clear();if(await poll()){sel=null;panel()}},120000);
 function status(live,t,href){$('st').classList.toggle('live',live);const e=$('stTxt');e.textContent='';if(href){const l=document.createElement('a');l.href=href;l.target='_blank';l.rel='noopener';l.textContent=t;l.title='항공기 위치 데이터 출처';e.appendChild(l)}else e.textContent=t;$('spd').hidden=live}
