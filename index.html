@@ -330,9 +330,13 @@ function startSim(){mode='sim';planes.clear();seed=Date.now()%2147483646+1;for(c
 // live sources, tried in order (the last one that worked goes first). A proxy can be given as ?api=https://… or window.MINI_ICN_API:
 // it must answer /v2/point/lat/lon/nm and /api/0/routeset like api.adsb.lol and add a CORS header (see proxy/worker.js)
 const API=(()=>{const q=new URLSearchParams(location.search).get('api');let v=q||window.MINI_ICN_API||'';try{if(q)localStorage.setItem('miniicn.api',q);if(!v)v=localStorage.getItem('miniicn.api')||''}catch(e){}return v.replace(/\/+$/,'')})();
+// snapshots a scheduled GitHub Actions job collects every 30 s (tools/live-collect.mjs) on the repo's `live` branch: raw file first, the contents API as a second route
+const GHR=(()=>{const h=location.hostname,m=h.match(/^([\w-]+)\.github\.io$/);return m?[m[1],location.pathname.split('/')[1]||'mini-icn']:['SGPP-235','mini-icn']})();
 const SRC=[...(API?[['adsb.lol',API+'/v2/point/37.46/126.44/40','https://adsb.lol/']]:[]),['adsb.fi','https://opendata.adsb.fi/api/v3/lat/37.46/lon/126.44/dist/40','https://adsb.fi/'],['airplanes.live','https://api.airplanes.live/v2/point/37.46/126.44/40','https://airplanes.live/'],['adsb.lol','https://api.adsb.lol/v2/point/37.46/126.44/40','https://adsb.lol/'],
  // OpenSky allows anonymous use with a daily budget per visitor, so it is polled every 15 s and its rows are turned into the readsb shape
  ['OpenSky','https://opensky-network.org/api/states/all?lamin=37.08&lomin=125.96&lamax=37.84&lomax=126.92','https://opensky-network.org/',15000],
+ ['GitHub 수집','https://raw.githubusercontent.com/'+GHR[0]+'/'+GHR[1]+'/live/live.json','https://github.com/'+GHR[0]+'/'+GHR[1]+'/tree/live',25000],
+ ['GitHub 수집 (API)','https://api.github.com/repos/'+GHR[0]+'/'+GHR[1]+'/contents/live.json?ref=live','https://github.com/'+GHR[0]+'/'+GHR[1]+'/tree/live',75000],
  // none of the public ADS-B APIs sends CORS headers, so a page on GitHub Pages reads them through free public relays (GET only) unless ?api= names a proxy
  ...(()=>{const LOL='https://api.adsb.lol/v2/point/37.46/126.44/40',FI='https://opendata.adsb.fi/api/v3/lat/37.46/lon/126.44/dist/40',OS='https://opensky-network.org/api/states/all?lamin=37.08&lomin=125.96&lamax=37.84&lomax=126.92',
   ao=u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),ct=u=>'https://api.codetabs.com/v1/proxy/?quest='+u,cp=u=>'https://corsproxy.io/?url='+encodeURIComponent(u);
@@ -347,19 +351,20 @@ async function routes(){if(rtBusy)return;const need=[...planes.values()].filter(
  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);const r=await fetch((API||'https://api.adsb.lol')+'/api/0/routeset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({planes:need.map(p=>{const la=LAT0+p.y/KY,lo=LON0+p.x/KX;return{callsign:p.cs,lat:la,lng:lo}})}),signal:c.signal});clearTimeout(t);
   const j=await r.json();for(const it of Array.isArray(j)?j:[]){const cs=(it.callsign||'').trim(),code=it._airport_codes_iata||it.airport_codes||'';const a=String(code).split('-');RT.set(cs,a.length>=2&&a[0]!=='unknown'?[a[0],a[a.length-1]]:null)}for(const p of need)if(!RT.has(p.cs))RT.set(p.cs,null)}catch(e){for(const p of need)RT.set(p.cs,null)}rtBusy=false;for(const p of planes.values()){const v=RT.get(p.cs);if(v){p.org=v[0];p.dst=v[1]}}}
 // relays that wrap the body in JSON ({contents} or {html}) are unwrapped
-const unwrap=j=>j&&typeof j.contents==='string'?JSON.parse(j.contents):j&&typeof j.html==='string'?JSON.parse(j.html):j;
-async function trySrc(i){const [n,u]=SRC[i];SLAST.set(u,Date.now());try{const ac=toAc(unwrap(await getJSON(u)));if(!ac)throw new Error('format');SERR.delete(n);return[i,ac]}catch(e){SERR.set(n,String(e&&e.message||e).slice(0,60));SBAD.set(u,Date.now()+(/429/.test(String(e&&e.message))?600000:90000));throw e}}
+const unwrap=j=>{if(j&&j.encoding==='base64'&&typeof j.content==='string')j=JSON.parse(atob(j.content.replace(/\s/g,'')));else if(j&&typeof j.contents==='string')j=JSON.parse(j.contents);else if(j&&typeof j.html==='string')j=JSON.parse(j.html);if(j&&j.now&&Date.now()-j.now>12*60000)throw new Error('old snapshot');return j};
+async function trySrc(i){const [n,u]=SRC[i];SLAST.set(u,Date.now());try{const j=unwrap(await getJSON(/raw\.githubusercontent/.test(u)?u+'?t='+Math.floor(Date.now()/15000):u)),ac=toAc(j);if(!ac)throw new Error('format');ac.age=j.now?Math.max(0,(Date.now()-j.now)/1000):0;SERR.delete(n);return[i,ac]}catch(e){SERR.set(n,String(e&&e.message||e).slice(0,60));SBAD.set(u,Date.now()+(/429/.test(String(e&&e.message))?600000:90000));throw e}}
+const liveTag=(s,ac)=>status(true,(ac.age>45?'실시간('+Math.round(ac.age/60)+'분 전 수집) · ':'실시간 · ')+s[0],s[2]);
 // the source that worked last is asked first; otherwise every source is tried at once and the fastest answer wins
 async function poll(){const now=Date.now();
  if(mode==='live'){const [,u,,gap]=SRC[0];if(gap&&now-(SLAST.get(u)||0)<gap){lastFetch=now;return true}
-  if((SBAD.get(u)||0)<=now)try{const [,ac]=await trySrc(0);ingest(ac);routes();lastFetch=Date.now();return true}catch(e){}}
+  if((SBAD.get(u)||0)<=now)try{const [,ac]=await trySrc(0);ingest(ac);routes();lastFetch=Date.now();liveTag(SRC[0],ac);return true}catch(e){}}
  const idx=SRC.map((_,i)=>i).filter(i=>(SBAD.get(SRC[i][1])||0)<=now);
- if(idx.length)try{const [i,ac]=await Promise.any(idx.map(trySrc)),s=SRC.splice(i,1)[0];SRC.unshift(s);ingest(ac);routes();lastFetch=Date.now();mode='live';status(true,'실시간 · '+s[0],s[2]);return true}catch(e){}
+ if(idx.length)try{const [i,ac]=await Promise.any(idx.map(trySrc)),s=SRC.splice(i,1)[0];SRC.unshift(s);ingest(ac);routes();lastFetch=Date.now();mode='live';liveTag(s,ac);return true}catch(e){}
  $('st').title='실시간 연결 실패: '+[...SERR].map(([k,v])=>k+' ('+v+')').join(', ');return false}
-function ingest(ac){const seen=new Set();for(const g of gates)g.occ=null;
+function ingest(ac){const seen=new Set(),age=Math.min(ac.age||0,150);for(const g of gates)g.occ=null;
  for(const a of ac){if(a.lat==null||a.lon==null)continue;const id=a.hex,[x,y]=ll2xy(a.lat,a.lon),gnd=a.alt_baro==='ground',cs=(a.flight||'').trim()||(a.r||a.hex).toUpperCase(),k=cs.slice(0,3);
-  let p=planes.get(id);if(!p){p={id,trail:[],liv:1}; planes.set(id,p)}seen.add(id);
-  Object.assign(p,{x,y,cs,al:AL[k]?k:null,t:a.t||'',reg:a.r||'',alt:gnd?0:(+a.alt_baro||+a.alt_geom||0),gs:Math.round(a.gs||0),trk:a.track??a.true_heading??p.trk??0,vr:a.baro_rate??a.geom_rate??0,sq:a.squawk||'',gate:null,t0:Date.now()});
+  if(a.org&&a.dst&&cs)RT.set(cs,[a.org,a.dst]);let p=planes.get(id);if(!p){p={id,trail:[],liv:1}; planes.set(id,p)}seen.add(id);
+  Object.assign(p,{x,y,cs,al:AL[k]?k:null,t:a.t||'',reg:a.r||'',alt:gnd?0:(+a.alt_baro||+a.alt_geom||0),gs:Math.round(a.gs||0),trk:a.track??a.true_heading??p.trk??0,vr:a.baro_rate??a.geom_rate??0,sq:a.squawk||'',gate:null,t0:Date.now()-age*1000,lim:ac.age?200000:20000});if(age&&!gnd&&p.gs){const mv=p.gs*KT*age,r=p.trk*Math.PI/180;p.x+=Math.sin(r)*mv;p.y+=Math.cos(r)*mv}
   const d=Math.hypot(x,y);p.ph=gnd?(p.gs<3?'park':'taxi'):(p.alt<12000&&d<45000)?(p.vr<-250?'arr':p.vr>250?'dep':(Math.cos((Math.atan2(-x,-y)*180/Math.PI-p.trk)*Math.PI/180)>0?'arr':'dep')):'cru';
   if(p.ph==='park'){let b=null,bd=70;for(const g of gates){const e=Math.hypot(g.x-x,g.y-y);if(e<bd&&!g.occ){bd=e;b=g}}if(b){b.occ=id;p.gate=b.id}}}
  for(const id of[...planes.keys()])if(!seen.has(id))planes.delete(id)}
@@ -1187,7 +1192,7 @@ function frame(now){if(Q.fps<60&&now-last<28){requestAnimationFrame(frame);retur
  const k=reduce?1:1-Math.exp(-dt*6);view.x+=(view.tx-view.x)*k;view.y+=(view.ty-view.y)*k;view.s*=Math.pow(view.ts/view.s,k);
  if(mode==='sim')simStep(dt*speed);
  if(follow){const p=planes.get(sel);if(p&&p.ph!=='park'){focus(p,false);view.x+=(view.tx-view.x)*.5;view.y+=(view.ty-view.y)*.5}else follow=false}
- else if(mode==='live'){for(const p of planes.values()){if(p.ph==='park'||!p.gs)continue;const mv=p.gs*KT*dt,r=(p.trk||0)*Math.PI/180;if(Date.now()-p.t0<20000){p.x+=Math.sin(r)*mv;p.y+=Math.cos(r)*mv}}if(Date.now()-lastFetch>8000){lastFetch=Date.now();poll().then(ok=>{if(!ok)status(false,'실시간 데이터 갱신 실패 · 다시 시도 중')})}}
+ else if(mode==='live'){for(const p of planes.values()){if(p.ph==='park'||!p.gs)continue;const mv=p.gs*KT*dt,r=(p.trk||0)*Math.PI/180;if(Date.now()-p.t0<(p.lim||20000)){p.x+=Math.sin(r)*mv;p.y+=Math.cos(r)*mv}}if(Date.now()-lastFetch>8000){lastFetch=Date.now();poll().then(ok=>{if(!ok)status(false,'실시간 데이터 갱신 실패 · 다시 시도 중')})}}
  trailT+=dt*(mode==='sim'?speed:1);if(trailT>1.2){trailT=0;for(const p of planes.values()){if(p.ph==='park'){p.trail=[];continue}p.trail.push([p.x,p.y,p.alt||0]);while(p.trail.length>27)p.trail.shift()}}
  panelT+=dt;if(panelT>1){panelT=0;panel()}
  stepVeh(Math.min(dt*(mode==='sim'?speed:1),.5));tick(dt);render();requestAnimationFrame(frame)}
