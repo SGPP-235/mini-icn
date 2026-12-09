@@ -109,7 +109,7 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
           <label><input type="checkbox" data-k="twy" checked>유도로 표지판</label>
           <div class="all"><button data-all="1">모두 켜기</button><button data-all="0">모두 끄기</button></div>
         </div></div>
-      <button id="fsB" aria-pressed="false" title="전체화면 (15km 고정)">전체화면</button>
+      <button id="fsB" aria-pressed="false" title="전체화면 (10km 고정)">전체화면</button>
       <span class="sp"></span>
       <select id="selT" aria-label="시각 미리보기"><option value="auto">시각: 실시간</option><option value="6.2">새벽</option><option value="9">아침</option><option value="13">한낮</option><option value="17.1">노을</option><option value="18">해 진 직후</option><option value="22">밤</option></select>
       <select id="selW" aria-label="날씨 미리보기"><option value="auto">날씨: 실시간</option><option value="clear">맑음</option><option value="cloudy">구름 조금</option><option value="overcast">흐림</option><option value="rain">비</option><option value="storm">뇌우</option><option value="snow">눈</option><option value="fog">안개</option></select>
@@ -130,7 +130,7 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
   <div><h3>지도 데이터</h3><p>활주로, 유도로, 계류장, 게이트, 건물 1만 3천여 동, 해안선, 공항을 오가는 도로, 숲과 농지는 <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a> 2026년 11월판(© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자, ODbL)의 실제 좌표입니다. 산 음영은 Mapzen Terrain 고도 자료로 만들었고 바다와 공항에는 넣지 않았습니다. 반경 20km 밖은 구름으로 덮었고, 해안의 갯벌과 얕은 물은 해안선에서 거리로 그린 표현입니다. 제1터미널의 은색 분절 지붕과 청록 탑승동, 제2터미널의 흰 본관과 민트색 테두리는 항공사진을 참고해 직접 그렸고, 높이 자료가 없는 건물은 용도와 크기로 추정했습니다.</p></div>
   <div><h3>항공 데이터</h3><p>실시간 모드는 공개 ADS-B 데이터(무료, 키 없음)를 8초마다 받습니다. <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>, <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>, <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> 순서로 시도하고 출발·도착 공항은 adsb.lol 노선 자료로 채웁니다. 주소에 ?api=프록시주소를 붙이면 그 프록시를 먼저 씁니다. 모두 안 되면 실제 유도로망을 따라 움직이는 시뮬레이션으로 바뀌고, 바람 방향에 맞춰 활주로 방향을 고릅니다. 기체는 기종별 실제 길이, 날개폭, 엔진 수, 날개 끝 모양(샤클렛, 윙렛, 레이크드 팁)으로 그렸고 항공사 색은 단순화한 표현입니다.</p>
     <div class="src"><button id="retry">실시간 다시 시도</button><button id="toSim">시뮬레이션 보기</button></div></div>
-  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다. 위쪽 '글자' 메뉴로 항공기 정보, 건물 이름, 게이트 번호 같은 글자를 따로 끌 수 있고, '전체화면'은 공항 반경 15km를 고정된 화면으로 보여 줍니다(Esc로 나가기). 미니맵 위 막대와 1:N 숫자는 지금 화면의 축척입니다(화면 1픽셀을 0.26mm로 본 값).</p></div>
+  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다. 위쪽 '글자' 메뉴로 항공기 정보, 건물 이름, 게이트 번호 같은 글자를 따로 끌 수 있고, '전체화면'은 공항 중심 10km 폭을 고정된 화면으로 보여 줍니다(Esc로 나가기). 미니맵 위 막대와 1:N 숫자는 지금 화면의 축척입니다(화면 1픽셀을 0.26mm로 본 값).</p></div>
   <p class="copy">© 2026 상호 (<a href="https://github.com/SGPP-235" target="_blank" rel="noopener">SGPP-235</a>). mini ICN의 디자인, 그림, 코드의 저작권은 상호에게 있으며 무단 복제와 재배포를 금합니다. 지도 데이터(map.json)는 OpenStreetMap 기여자와 Overture Maps의 ODbL 자료이고, 항공·날씨 자료는 각 제공처의 조건을 따릅니다.</p>
 </section>
 <script>
@@ -964,8 +964,8 @@ fig.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
 fig.addEventListener('wheel',e=>{if(e.target!==cv)return;e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
 {const jump=e=>{if(FS)return;const k=MS/mini.clientWidth,q=unpj(miniMat(),e.offsetX*k,e.offsetY*k);follow=false;view.tx=q[0];view.ty=-q[1];clampC()};mini.addEventListener('pointerdown',e=>{mini.setPointerCapture(e.pointerId);jump(e)});mini.addEventListener('pointermove',e=>{if(e.buttons)jump(e)})}
 $('zIn').onclick=()=>{view.ts=clampS(view.ts*1.8)};$('zOut').onclick=()=>{view.ts=clampS(view.ts/1.8)};
-// fullscreen: the map alone, fixed on the 15 km around the airport (no pan or zoom; aircraft can still be picked)
-let FS=false;const fsView=()=>{view.tx=420;view.ty=-520;view.ts=Math.min(W,H/KC)/30000};
+// fullscreen: the map alone, fixed so the screen's shorter side spans 10 km around the airport (no pan or zoom; aircraft can still be picked)
+let FS=false;const fsView=()=>{view.tx=420;view.ty=-520;view.ts=Math.min(W,H/KC)/10000};
 function setFS(on){FS=on;follow=false;fig.classList.toggle('fsOn',on);const b=$('fsB');b.setAttribute('aria-pressed',on);b.textContent=on?'전체화면 끝':'전체화면';if(on)fsView();else setView('air')}
 const fsPseudo=()=>{fig.classList.add('fsx');setFS(true)},fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 $('fsB').onclick=()=>{if(FS){if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{fig.classList.remove('fsx');setFS(false)}return}

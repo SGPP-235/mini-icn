@@ -38,8 +38,8 @@ fig.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
 fig.addEventListener('wheel',e=>{if(e.target!==cv)return;e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
 {const jump=e=>{if(FS)return;const k=MS/mini.clientWidth,q=unpj(miniMat(),e.offsetX*k,e.offsetY*k);follow=false;view.tx=q[0];view.ty=-q[1];clampC()};mini.addEventListener('pointerdown',e=>{mini.setPointerCapture(e.pointerId);jump(e)});mini.addEventListener('pointermove',e=>{if(e.buttons)jump(e)})}
 $('zIn').onclick=()=>{view.ts=clampS(view.ts*1.8)};$('zOut').onclick=()=>{view.ts=clampS(view.ts/1.8)};
-// fullscreen: the map alone, fixed on the 15 km around the airport (no pan or zoom; aircraft can still be picked)
-let FS=false;const fsView=()=>{view.tx=420;view.ty=-520;view.ts=Math.min(W,H/KC)/30000};
+// fullscreen: the map alone, fixed so the screen's shorter side spans 10 km around the airport (no pan or zoom; aircraft can still be picked)
+let FS=false;const fsView=()=>{view.tx=420;view.ty=-520;view.ts=Math.min(W,H/KC)/10000};
 function setFS(on){FS=on;follow=false;fig.classList.toggle('fsOn',on);const b=$('fsB');b.setAttribute('aria-pressed',on);b.textContent=on?'전체화면 끝':'전체화면';if(on)fsView();else setView('air')}
 const fsPseudo=()=>{fig.classList.add('fsx');setFS(true)},fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 $('fsB').onclick=()=>{if(FS){if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{fig.classList.remove('fsx');setFS(false)}return}
