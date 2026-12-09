@@ -23,6 +23,7 @@ jobs:
         run: node tools/live-collect.mjs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ICN_API_KEY: ${{ secrets.ICN_API_KEY }}
           REPO: ${{ github.repository }}
           RUN_SECONDS: '285'
           EVERY: '30'

@@ -192,7 +192,7 @@ async function routes(){if(rtBusy)return;const need=[...planes.values()].filter(
   const j=await r.json();for(const it of Array.isArray(j)?j:[]){const cs=(it.callsign||'').trim(),code=it._airport_codes_iata||it.airport_codes||'';const a=String(code).split('-');RT.set(cs,a.length>=2&&a[0]!=='unknown'?[a[0],a[a.length-1]]:null)}for(const p of need)if(!RT.has(p.cs))RT.set(p.cs,null)}catch(e){for(const p of need)RT.set(p.cs,null)}rtBusy=false;for(const p of planes.values()){const v=RT.get(p.cs);if(v){p.org=v[0];p.dst=v[1]}}}
 // relays that wrap the body in JSON ({contents} or {html}) are unwrapped
 const unwrap=j=>{if(j&&j.encoding==='base64'&&typeof j.content==='string')j=JSON.parse(atob(j.content.replace(/\s/g,'')));else if(j&&typeof j.contents==='string')j=JSON.parse(j.contents);else if(j&&typeof j.html==='string')j=JSON.parse(j.html);if(j&&j.now&&Date.now()-j.now>12*60000)throw new Error('old snapshot');return j};
-async function trySrc(i){const [n,u]=SRC[i];SLAST.set(u,Date.now());try{const j=unwrap(await getJSON(/raw\.githubusercontent/.test(u)?u+'?t='+Math.floor(Date.now()/15000):u)),ac=toAc(j);if(!ac)throw new Error('format');ac.age=j.now?Math.max(0,(Date.now()-j.now)/1000):0;SERR.delete(n);return[i,ac]}catch(e){SERR.set(n,String(e&&e.message||e).slice(0,60));SBAD.set(u,Date.now()+(/429/.test(String(e&&e.message))?600000:90000));throw e}}
+async function trySrc(i){const [n,u]=SRC[i];SLAST.set(u,Date.now());try{const j=unwrap(await getJSON(/raw\.githubusercontent/.test(u)?u+'?t='+Math.floor(Date.now()/15000):u)),ac=toAc(j);if(!ac)throw new Error('format');ac.age=j.now?Math.max(0,(Date.now()-j.now)/1000):0;ac.fids=j.fids;ac.fidsAt=j.fidsAt;SERR.delete(n);return[i,ac]}catch(e){SERR.set(n,String(e&&e.message||e).slice(0,60));SBAD.set(u,Date.now()+(/429/.test(String(e&&e.message))?600000:90000));throw e}}
 const liveTag=(s,ac)=>status(true,(ac.age>45?'실시간('+Math.round(ac.age/60)+'분 전 수집) · ':'실시간 · ')+s[0],s[2]);
 // the source that worked last is asked first; otherwise every source is tried at once and the fastest answer wins
 async function poll(){const now=Date.now();
@@ -201,13 +201,50 @@ async function poll(){const now=Date.now();
  const idx=SRC.map((_,i)=>i).filter(i=>(SBAD.get(SRC[i][1])||0)<=now);
  if(idx.length)try{const [i,ac]=await Promise.any(idx.map(trySrc)),s=SRC.splice(i,1)[0];SRC.unshift(s);ingest(ac);routes();lastFetch=Date.now();mode='live';liveTag(s,ac);return true}catch(e){}
  $('st').title='실시간 연결 실패: '+[...SERR].map(([k,v])=>k+' ('+v+')').join(', ');return false}
-function ingest(ac){const seen=new Set(),age=Math.min(ac.age||0,150);for(const g of gates)g.occ=null;
+// ---- stands (주기장) from the airport's own flight list, collected together with the live snapshot ----
+// IATA airline codes for matching ADS-B callsigns (ICAO) to flight numbers
+const IA={KAL:'KE',AAR:'OZ',JJA:'7C',JNA:'LJ',ASV:'RS',APZ:'YP',ABL:'BX',TWB:'TW',ESR:'ZE',EOK:'RF',AIH:'KJ',JAL:'JL',ANA:'NH',APJ:'MM',JJP:'GK',SJO:'IJ',TZP:'ZG',CES:'MU',CSN:'CZ',CCA:'CA',CHH:'HU',CXA:'MF',CSZ:'ZH',CQH:'9C',CDG:'SC',CSC:'3U',DKH:'HO',CPA:'CX',HKE:'UO',CRK:'HX',AMU:'NX',EVA:'BR',CAL:'CI',TTW:'IT',SJX:'JX',HVN:'VN',VJC:'VJ',PAL:'PR',CEB:'5J',TGW:'TR',SIA:'SQ',MAS:'MH',AXM:'AK',THA:'TG',AIQ:'FD',GIA:'GA',UAE:'EK',QTR:'QR',ETD:'EY',THY:'TK',DLH:'LH',AFR:'AF',KLM:'KL',BAW:'BA',FIN:'AY',UAL:'UA',DAL:'DL',AAL:'AA',ACA:'AC',QFA:'QF',ANZ:'NZ',ETH:'ET',UZB:'HY',MGL:'OM',KZR:'KC',LOT:'LO',AIC:'AI',ALK:'UL',RBA:'BI',FDX:'FX',UPS:'5X',PAC:'PO',GTI:'5Y',CKS:'K4',CLX:'CV',ABW:'RU',NCA:'KZ',HAL:'HA',SVA:'SV',ELY:'LY',VIR:'VS',SWR:'LX',AUA:'OS',ITY:'AZ',IBE:'IB',TAP:'TP'};
+const AI=Object.fromEntries(Object.entries(IA).map(([k,v])=>[v,k]));
+let FD=[];const GBY=new Map(),FBR=new Map(),FBF=new Map();
+const fdNo=f=>{const m=/^([A-Z0-9]{2})0*(\d+)([A-Z]?)$/.exec(f||'');return m?m[1]+m[2]+m[3]:f||''};
+const flNo=cs=>{const m=/^([A-Z]{3})0*(\d{1,4})([A-Z]?)$/.exec(cs||'');return m&&IA[m[1]]?IA[m[1]]+m[2]+m[3]:''};
+const fdT=x=>{x=String(x||'');return x.length<12?NaN:Date.UTC(+x.slice(0,4),+x.slice(4,6)-1,+x.slice(6,8),+x.slice(8,10)-9,+x.slice(10,12))};
+const kHM=t=>isFinite(t)?new Date(t+9*3600e3).toISOString().slice(11,16):'';
+// the list is used while it is under 45 minutes old
+function fdSet(ac){if(!Array.isArray(ac.fids))return;if(!GBY.size)for(const g of gates)GBY.set(g.id,g);
+ FD=Date.now()-(ac.fidsAt||0)<45*60000?ac.fids.map(e=>({...e,fn:fdNo(e.f),ts:fdT(e.e)||fdT(e.s),sch:fdT(e.s)})).filter(e=>isFinite(e.ts)):[];
+ FBR.clear();FBF.clear();for(const e of FD){if(e.r){if(!FBR.has(e.r))FBR.set(e.r,[]);FBR.get(e.r).push(e)}if(!FBF.has(e.fn))FBF.set(e.fn,[]);FBF.get(e.fn).push(e)}}
+// the flight-list entry for a live aircraft: by registration, then by flight number; the phase picks arrival or departure
+function fdFind(p){if(!FD.length)return null;const now=Date.now(),reg=(p.reg||'').replace(/[^A-Z0-9]/gi,'').toUpperCase();
+ let c=(reg&&FBR.get(reg))||[];const fn=flNo(p.cs);if(!c.length&&fn)c=FBF.get(fn)||[];if(!c.length)return null;
+ let want=p.ph==='arr'?'A':p.ph==='dep'?'D':null;if(want&&!c.some(e=>e.io===want))want=null;let b=null,bd=1e15;
+ for(const e of c){if(want&&e.io!==want)continue;let d=Math.abs(e.ts-now);if(!want&&p.ph==='park'&&e.io==='D'&&e.ts>now-1800e3&&!/출발/.test(e.rm))d*=.5;if(d<bd){bd=d;b=e}}return bd<10*3600e3?b:null}
+// which flight-list aircraft stands at each stand now: a departure not yet gone (from 40 min late to 2.5 h ahead), else an arrival that landed in the last 100 min
+let FDX=[];
+function fdNow(){const now=Date.now(),by=new Map();
+ for(const e of FD){if(!e.st)continue;let k=-1;
+  if(e.io==='D'&&!/출발|결항|회항/.test(e.rm)&&e.ts>now-40*60e3&&e.ts<now+150*60e3)k=(e.ts-now<90*60e3?0:2)*1e9+Math.abs(e.ts-now);
+  else if(e.io==='A'&&/도착|착륙/.test(e.rm)&&e.ts<=now+5*60e3&&e.ts>now-100*60e3)k=1e9+(now-e.ts);
+  if(k<0)continue;const o=by.get(e.st);if(!o||k<o[0])by.set(e.st,[k,e])}
+ return by}
+function fillStands(){FDX=[];if(!FD.length)return;const by=fdNow(),live=new Set();
+ for(const p of planes.values()){if(p.fd&&p.fd.r)live.add(p.fd.r);if(p.reg)live.add(p.reg.replace(/[^A-Z0-9]/gi,'').toUpperCase())}
+ for(const [st,[,e]] of by){if(e.r&&live.has(e.r))continue;const g=GBY.get(st);if(!g){FDX.push(e);continue}if(g.occ)continue;
+  const k=AI[e.fn.slice(0,2)],id='fd'+st+e.fn,p={id,trail:[],liv:1,cs:k?k+e.fn.slice(2):e.fn,fl:e.fn,al:AL[k]?k:null,t:e.t||'',reg:e.r||'',sq:'',fd:e,fids:1,
+   org:e.io==='A'?e.ap:'ICN',dst:e.io==='A'?'ICN':e.ap};planes.set(id,p);park(p,g)}}
+// next flight due at a free stand (within 3 h)
+const fdNext=st=>{if(!FD.length)return null;const now=Date.now();let b=null;for(const e of FD)if(e.st===st&&e.ts>now&&e.ts<now+3*3600e3&&!/출발|결항|도착/.test(e.rm)&&(!b||e.ts<b.ts))b=e;return b};
+// one line for the card and the stand list: flight, time and state from the airport's list
+const fdLine=e=>`${e.f} · ${e.io==='A'?'도착':'출발'} ${kHM(e.ts)}${e.sch&&Math.abs(e.sch-e.ts)>60e3?' (예정 '+kHM(e.sch)+')':''}${e.rm?' · '+e.rm:''}`;
+function ingest(ac){const seen=new Set(),age=Math.min(ac.age||0,150);for(const g of gates)g.occ=null;fdSet(ac);
  for(const a of ac){if(a.lat==null||a.lon==null)continue;const id=a.hex,[x,y]=ll2xy(a.lat,a.lon),gnd=a.alt_baro==='ground',cs=(a.flight||'').trim()||(a.r||a.hex).toUpperCase(),k=cs.slice(0,3);
   if(a.org&&a.dst&&cs)RT.set(cs,[a.org,a.dst]);let p=planes.get(id);if(!p){p={id,trail:[],liv:1}; planes.set(id,p)}seen.add(id);
   Object.assign(p,{x,y,cs,al:AL[k]?k:null,t:a.t||'',reg:a.r||'',alt:gnd?0:(+a.alt_baro||+a.alt_geom||0),gs:Math.round(a.gs||0),trk:a.track??a.true_heading??p.trk??0,vr:a.baro_rate??a.geom_rate??0,sq:a.squawk||'',gate:null,t0:Date.now()-age*1000,lim:ac.age?200000:20000});if(age&&!gnd&&p.gs){const mv=p.gs*KT*age,r=p.trk*Math.PI/180;p.x+=Math.sin(r)*mv;p.y+=Math.cos(r)*mv}
   const d=Math.hypot(x,y);p.ph=gnd?(p.gs<3?'park':'taxi'):(p.alt<12000&&d<45000)?(p.vr<-250?'arr':p.vr>250?'dep':(Math.cos((Math.atan2(-x,-y)*180/Math.PI-p.trk)*Math.PI/180)>0?'arr':'dep')):'cru';
+  p.fd=fdFind(p);if(p.fd){const r=p.fd.io==='A'?[p.fd.ap,'ICN']:['ICN',p.fd.ap];if(p.fd.ap){RT.set(cs,r);p.org=r[0];p.dst=r[1]}}
+  const sg=p.ph==='park'&&p.fd&&GBY.get(p.fd.st);if(sg&&!sg.occ&&Math.hypot(sg.x-x,sg.y-y)<160){sg.occ=id;p.gate=sg.id}else
   if(p.ph==='park'){let b=null,bd=70;for(const g of gates){const e=Math.hypot(g.x-x,g.y-y);if(e<bd&&!g.occ){bd=e;b=g}}if(b){b.occ=id;p.gate=b.id}}}
- for(const id of[...planes.keys()])if(!seen.has(id))planes.delete(id)}
+ for(const id of[...planes.keys()])if(!seen.has(id))planes.delete(id);fillStands()}
 // the simulation starts at once; live data takes over in the background as soon as any source answers
 async function goLive(){SBAD.clear();if(mode!=='live'){startSim();status(false,'시뮬레이션 · 실시간 연결 중…')}poll().then(ok=>{if(ok){sel=null;panel()}else if(mode!=='live')status(false,'시뮬레이션 항공편')})}
 setInterval(async()=>{if(mode!=='sim'||document.hidden||!navigator.onLine)return;SBAD.clear();if(await poll()){sel=null;panel()}},120000);

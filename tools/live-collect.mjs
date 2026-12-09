@@ -47,6 +47,49 @@ async function routes(ac) {
   }
   if (done) for (const a of need) if (!RT.has(a.flight)) RT.set(a.flight, null);
 }
+
+// ---- stands (주기장) from the Incheon Airport open API (data.go.kr, 항공기 운항 현황 상세 조회) ----
+// Needs the repository secret ICN_API_KEY. Asked at most every 9.5 minutes (2 calls), well inside the 500 calls a day
+// of a development key; in between, the last answer is carried over from the live branch.
+const KEY = (k => k && k.includes('%') ? decodeURIComponent(k) : k)((process.env.ICN_API_KEY || '').trim());
+const TYP = { '77W': 'B77W', '77L': 'B77L', '77X': 'B77W', '773': 'B773', '772': 'B772', '779': 'B779', '744': 'B744', '74F': 'B744', '74Y': 'B744', '74H': 'B748', '74N': 'B748', '748': 'B748', '788': 'B788', '789': 'B789', '78X': 'B78X', '78J': 'B78X', '781': 'B78X', '738': 'B738', '739': 'B739', '73H': 'B738', '73J': 'B739', '737': 'B737', '7M8': 'B38M', '7M9': 'B39M', '7M7': 'B37M', '763': 'B763', '76W': 'B763', '76F': 'B763', '767': 'B763', '332': 'A332', '333': 'A333', '330': 'A333', '339': 'A339', '359': 'A359', '351': 'A35K', '35K': 'A35K', '350': 'A359', '388': 'A388', '380': 'A388', '320': 'A320', '32A': 'A320', '32S': 'A320', '32N': 'A20N', '321': 'A321', '32B': 'A321', '32Q': 'A21N', '319': 'A319', '223': 'BCS3', '221': 'BCS1', 'E90': 'E190', 'E95': 'E195', 'AT7': 'AT76' };
+const kst = (d = new Date()) => new Date(d.getTime() + 9 * 3600e3);
+const hhmm = d => String(d.getUTCHours()).padStart(2, '0') + String(d.getUTCMinutes()).padStart(2, '0');
+async function icnFlights(op, io) {
+  const now = kst(), from = kst(new Date(Date.now() - 3 * 3600e3)), to = kst(new Date(Date.now() + 3 * 3600e3));
+  const day = now.toISOString().slice(0, 10).replace(/-/g, '');
+  const q = new URLSearchParams({ serviceKey: KEY, pageNo: '1', numOfRows: '1000', type: 'json', searchdtCode: 'E', searchDate: day,
+    searchFrom: from.getUTCDate() === now.getUTCDate() ? hhmm(from) : '0000', searchTo: to.getUTCDate() === now.getUTCDate() ? hhmm(to) : '2359', passengerOrCargo: 'P' });
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+  const r = await fetch('https://apis.data.go.kr/B551177/statusOfAllFltDeOdp/' + op + '?' + q, { headers: { ...UA, accept: 'application/json' }, signal: c.signal }).finally(() => clearTimeout(t));
+  const txt = await r.text();
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + txt.replace(/\s+/g, ' ').slice(0, 160));
+  let j; try { j = JSON.parse(txt); } catch (e) { throw new Error('not JSON: ' + txt.replace(/\s+/g, ' ').slice(0, 160)); }
+  const b = j?.response?.body, h = j?.response?.header;
+  if (h && h.resultCode && h.resultCode !== '00') throw new Error('result ' + h.resultCode + ' ' + (h.resultMsg || ''));
+  let it = b?.items; if (it && !Array.isArray(it)) it = it.item ? [].concat(it.item) : [];
+  const out = [];
+  for (const a of it || []) {
+    if (/slave/i.test(a.codeshare || '')) continue;
+    const ty = String(a.aircraftSubtype || '').trim().toUpperCase();
+    out.push({ f: String(a.flightId || '').trim(), io, st: String(a.fstandPosition ?? '').trim(), g: String(a.gateNumber ?? '').trim(), r: String(a.aircraftRegNo || '').replace(/[^A-Z0-9]/gi, '').toUpperCase(),
+      t: TYP[ty] || (/^[A-Z]/.test(ty) ? ty : ''), s: String(a.scheduleDatetime || ''), e: String(a.estimatedDatetime || ''), ap: String(a.airportCode || ''), rm: String(a.remark || '').trim(), tm: String(a.terminalId || '') });
+  }
+  if (it && it.length && !out.some(x => x.st)) console.log('stands: no fstandPosition in', Object.keys(it[0]).join(','));
+  return out;
+}
+let FIDS = null, FIDS_AT = 0;
+async function loadFids() {
+  if (FIDS === null) { // carry over the last answer from the live branch
+    try { const j = await getJSON('https://raw.githubusercontent.com/' + REPO + '/live/live.json?t=' + Date.now()); if (Array.isArray(j.fids)) { FIDS = j.fids; FIDS_AT = j.fidsAt || 0; } } catch (e) {}
+    if (FIDS === null) FIDS = [];
+  }
+  if (!KEY || Date.now() - FIDS_AT < 570e3) return;
+  try {
+    const [a, d] = await Promise.all([icnFlights('getFltArrivalsDeOdp', 'A'), icnFlights('getFltDeparturesDeOdp', 'D')]);
+    FIDS = a.concat(d); FIDS_AT = Date.now(); console.log('stands:', a.length, 'arrivals,', d.length, 'departures,', FIDS.filter(x => x.st).length, 'with a stand');
+  } catch (e) { console.log('stands failed:', String(e.message || e)); FIDS_AT = Date.now() - 300e3; }
+}
 const OUT = '/tmp/live-out';
 function publish(data) {
   rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
@@ -64,9 +107,9 @@ while (Date.now() < end) {
     try {
       const ac = norm(await getJSON(url)), at = Date.now(); if (!ac) throw new Error('format');
       const list = ac.filter(a => a.lat != null && a.lon != null);
-      await routes(list);
+      await routes(list); await loadFids();
       for (const a of list) { const r = RT.get(a.flight); if (r) { a.org = r[0]; a.dst = r[1]; } }
-      publish({ now: at, src: name, n: list.length, ac: list });
+      publish({ now: at, src: name, n: list.length, ac: list, fids: FIDS, fidsAt: FIDS_AT });
       ok++; console.log(new Date().toISOString(), name, list.length, 'aircraft');
       break;
     } catch (e) { console.log(name, 'failed:', String(e.message || e)); }

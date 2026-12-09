@@ -25,6 +25,8 @@ It is a static page: `index.html` loads `map.json`, `hill.png` and `sea.png` fro
 
 None of the public ADS-B APIs (adsb.lol, adsb.fi, airplanes.live, OpenSky) sends CORS headers, so a browser page on another site cannot read them directly.
 
+**Stands (v38).** If the repository secret `ICN_API_KEY` holds a data.go.kr key for [인천국제공항공사_항공기 운항 현황 상세 조회](https://www.data.go.kr/data/15140153/openapi.do), the collector also asks that API every ~10 minutes (2 calls) for arrivals and departures with stand, gate, registration and type, and adds them to `live.json`. The page matches them to live aircraft and parks the rest at their stands.
+
 **GitHub Actions collection (v37).** The workflow `.github/workflows/live.yml` runs `tools/live-collect.mjs` every 5 minutes. Each run lasts about 5 minutes and saves a snapshot of the aircraft around ICN every 30 s as `live.json` on the `live` branch (one commit, force-pushed, so the branch stays small). The page reads it from `raw.githubusercontent.com` (CORS allowed), falling back to the GitHub contents API. Snapshots arrive 1–5 minutes late (GitHub's scheduler and the raw file cache), so the page moves each airborne plane on by its speed and track for the age of the snapshot. No account or secret is needed: the workflow uses the built-in `GITHUB_TOKEN`. See runs in the repository's **Actions** tab. GitHub pauses scheduled workflows after 60 days without repository activity; re-enable it there (or push any commit).
 
 As a further fallback, since v35 the page falls back to free public relays (allorigins, codetabs, corsproxy.io) automatically, and keeps retrying live data every 2 minutes while it shows the simulation. Public relays can be slow or go down, so for a dependable feed (or if the status chip at the bottom left still shows "시뮬레이션 항공편"), deploy the small proxy in `proxy/worker.js` (Cloudflare Workers, free plan). Then open the page as:
@@ -56,6 +58,7 @@ You can also set `window.MINI_ICN_API` in a script before the page's own script 
 
 | 버전 | 날짜 | 내용 |
 |---|---|---|
+| v38 | 2026-12-09 | 주기장을 인천공항 운항정보(공공데이터포털 항공기 운항 현황 상세 조회)로 채움: 수집 작업이 10분마다 도착·출발편의 주기장·탑승구·등록번호·기종을 받아 실시간 항공기와 맞추고, 비어 보이는 주기장에는 운항정보 기준으로 항공기를 세움. 빈 주기장에 다음 도착·출발 예정편, 원격 주기장 목록, 항공기 정보에 편명·시각·상태 표시. 키는 저장소 비밀값 ICN_API_KEY. |
 | v37 | 2026-12-09 | GitHub Actions 자동 수집: 5분마다 도는 작업이 30초 간격으로 ICN 주변 항공기를 받아 live 브랜치에 저장하고, 페이지가 이를 읽어 실시간 표시. 수집 지연(1~5분)만큼 위치를 속도와 방향으로 이어서 이동. 출발지·도착지도 함께 수집. |
 | v36 | 2026-12-09 | 첫 화면을 바로 시뮬레이션으로 띄우고 실시간 데이터는 뒤에서 연결되는 즉시 전환. 실시간 소스를 하나씩 기다리지 않고 한꺼번에 시도해 가장 빠른 응답을 사용. 공개 중계 후보 추가(allorigins JSON, cors.lol, everyorigin). |
 | v35 | 2026-12-09 | GitHub Pages에서 실시간 항공기 추적: 공개 ADS-B API가 CORS를 막아 브라우저가 직접 읽지 못하던 문제를 무료 공개 중계(allorigins, codetabs, corsproxy.io)로 우회. 시뮬레이션 중에도 2분마다 실시간 연결을 다시 시도. ?api=로 준 프록시 주소를 기억. |
