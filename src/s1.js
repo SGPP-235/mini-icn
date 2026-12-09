@@ -1,6 +1,10 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// quality tiers: render resolution, cached margin, cars, trees, 3D sprite budget per frame, rain/snow amount, grain, frame cap
+const QL={high:{dpr:9,mg:1.5,veh:1,tree:5000,ts:.42,p3:24,wx:1,grain:1,fps:60},mid:{dpr:1,mg:1.35,veh:.55,tree:2200,ts:.6,p3:12,wx:.6,grain:1,fps:60},low:{dpr:.75,mg:1.2,veh:.25,tree:900,ts:.95,p3:6,wx:.3,grain:0,fps:30}};
+const PHONE=matchMedia('(max-width:700px)'),WEAK=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
+let QM='auto';try{QM=localStorage.getItem('miniicn.q')||'auto'}catch(e){}let QK=QM==='auto'?(WEAK?'mid':'high'):QM,Q=QL[QK]||QL.high;
 // ---- geometry: metres, x east, y north; drawing uses path coords (x,-y) ----
 const LAT0=37.4628,LON0=126.4388,KX=111320*Math.cos(LAT0*Math.PI/180),KY=110570;
 const ll2xy=(la,lo)=>[(lo-LON0)*KX,(la-LAT0)*KY];

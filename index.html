@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#131411">
 <title>mini ICN</title>
 <meta name="claude:search" content="인천국제공항과 반경 20km를 살짝 비스듬한 시점에서 내려다보는 정밀 미니어처 지도. 실제 지도 데이터로 그린 활주로, 유도로, 계류장, 항공사진을 참고해 색과 지붕을 입힌 제1·제2여객터미널과 탑승동, 관제탑, 입체 건물, 나무와 지형이 있고, 20km 밖은 구름으로 덮여 있다. 실제 기종 치수와 항공사 리버리를 단순화한 비행기가 실제 유도로를 따라 접근하고 이륙하고 게이트로 들어가며, 항적은 꼬리 쪽으로 갈수록 흐려진다. 인천의 현지 시각과 날씨에 따라 낮과 밤, 노을, 비, 눈, 안개가 바뀌고, 항공편 목록과 게이트별 주기 현황판이 옆에 있다. 실시간 데이터를 쓸 수 없으면 시뮬레이션으로 동작한다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
@@ -37,7 +38,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;border-top:2px solid
 button,select{font:12px Galmuri11,sans-serif;min-height:28px;padding:0 8px;border:1px solid #000;border-radius:0;background:var(--panel2);color:var(--ink);cursor:pointer;box-shadow:inset 1px 1px 0 #3c3d35,inset -1px -1px 0 #0d0e0b}
 button[aria-pressed=true]{background:var(--ink);color:#111;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #8d8672}
 button:active{box-shadow:inset -1px -1px 0 #3c3d35,inset 1px 1px 0 #0d0e0b}
-select{padding:0 4px;max-width:112px}
+select{padding:0 4px;max-width:112px}#selQ{max-width:136px}
 button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .status{position:absolute;left:8px;bottom:8px;right:150px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
 .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(14,15,12,.82);border:1px solid #000;padding:0 7px;max-width:100%;font-size:11px;line-height:20px;white-space:nowrap}
@@ -77,8 +78,24 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
 .txtw{position:relative}.txtm{position:absolute;top:31px;left:0;z-index:5;min-width:168px;background:var(--panel2);border:1px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.5);padding:6px 8px;font-size:12px;line-height:1.9}
 .txtm[hidden]{display:none}.txtm label{display:flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap}.txtm input{accent-color:#ffd28a;margin:0}.txtm .all{display:flex;gap:4px;margin-top:4px}.txtm .all button{min-height:22px;font-size:11px;flex:1}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{border-left:0;height:auto;min-height:0}.list{max-height:460px}.fig{height:62vh;min-height:380px}}
-@media(max-width:600px){#mini{width:96px;height:96px}.status{right:112px}select{max-width:92px}}
-@media(pointer:coarse){button,select{min-height:34px}}
+@media(max-width:600px) and (min-width:701px){#mini{width:96px;height:96px}.status{right:112px}select{max-width:92px}}
+.opts{display:contents}.optB,.infoB,.sheetH{display:none}
+@media(max-width:700px){
+header{flex-wrap:nowrap;height:40px;padding:0 10px;gap:10px;overflow:hidden}h1{font-size:18px}.stats{flex-wrap:nowrap;gap:12px}.stat:nth-child(2),.stat:nth-child(3),#dayTxt,#wxTxt{display:none}
+main{display:block;position:relative;overflow:hidden}
+.fig{height:calc(100vh - 42px);height:calc(100dvh - 42px);min-height:320px}
+.ctl{gap:6px}.optB{display:block}
+.opts{display:none;position:absolute;top:44px;left:0;z-index:9;flex-direction:column;align-items:stretch;gap:6px;min-width:200px;max-height:calc(100vh - 200px);max-height:calc(100dvh - 200px);overflow:auto;background:var(--panel2);border:1px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.5);padding:8px}
+.opts.open{display:flex}.opts .sp{display:none}.opts select{max-width:none}.opts .txtm{position:static;box-shadow:none;margin-top:4px}.opts .txtw>button{width:100%}.infoB{display:block}
+aside{position:absolute;left:0;right:0;bottom:0;z-index:8;height:min(72%,560px);min-height:0;border-left:0;border-top:2px solid #000;transform:translateY(calc(100% - 50px));transition:transform .22s ease;box-shadow:0 -3px 0 rgba(0,0,0,.35)}
+aside.open{transform:none}.list{max-height:none}
+.sheetH{display:flex;flex:none;width:100%;min-height:48px;height:48px;align-items:center;gap:10px;padding:0 12px;border:0;border-bottom:2px solid #000;background:var(--panel2);text-align:left;box-shadow:none;font-size:13px}
+.sheetH .grab{flex:none;width:22px;height:4px;background:var(--mute)}#sheetTxt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sheetH .chev{flex:none;color:var(--mute);transition:transform .2s}aside.open .chev{transform:rotate(180deg)}
+#mini{width:88px;height:88px;bottom:58px}.status{bottom:58px;right:104px}#wxPill{display:none}
+.row{padding:7px 6px}.g{min-height:48px}
+}
+@media(max-width:700px) and (prefers-reduced-motion:reduce){aside,.sheetH .chev{transition:none}}
+@media(pointer:coarse){button,select{min-height:38px}.txtm label{line-height:2.4}}
 </style>
 </head>
 <body>
@@ -98,6 +115,8 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
     <div class="ctl">
       <div class="seg nav"><button id="vAirport" aria-pressed="true">공항</button><button id="vArea" aria-pressed="false">20km</button></div>
       <div class="seg nav"><button id="zIn" aria-label="확대" title="확대">＋</button><button id="zOut" aria-label="축소" title="축소">－</button></div>
+      <button id="optB" class="optB" aria-expanded="false" aria-controls="opts">설정</button>
+      <div class="opts" id="opts">
       <button id="spd" aria-pressed="false" title="시뮬레이션 4배속">×4</button>
       <div class="txtw"><button id="txtB" aria-expanded="false" aria-controls="txtM" title="지도 글자 켜고 끄기">글자</button>
         <div class="txtm" id="txtM" hidden>
@@ -113,11 +132,15 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
       <span class="sp"></span>
       <select id="selT" aria-label="시각 미리보기"><option value="auto">시각: 실시간</option><option value="6.2">새벽</option><option value="9">아침</option><option value="13">한낮</option><option value="17.1">노을</option><option value="18">해 진 직후</option><option value="22">밤</option></select>
       <select id="selW" aria-label="날씨 미리보기"><option value="auto">날씨: 실시간</option><option value="clear">맑음</option><option value="cloudy">구름 조금</option><option value="overcast">흐림</option><option value="rain">비</option><option value="storm">뇌우</option><option value="snow">눈</option><option value="fog">안개</option></select>
+      <select id="selQ" aria-label="화질" title="화질: 휴대폰이나 느린 컴퓨터에서는 낮추면 부드러워집니다"><option value="auto">화질: 자동</option><option value="high">화질: 높음</option><option value="mid">화질: 보통</option><option value="low">화질: 낮음</option></select>
+      <button id="infoB" class="infoB">정보·출처 보기</button>
+      </div>
     </div>
     <div class="status"><span class="pill" id="st"><span class="dot"></span><span id="stTxt">데이터 연결 중…</span></span><span class="pill" id="wxPill"><span class="dot"></span><span id="wxSt">날씨 연결 중…</span></span></div>
     <canvas id="mini" width="132" height="132" aria-label="미니맵"></canvas>
   </div>
-  <aside>
+  <aside id="side">
+    <button class="sheetH" id="sheetH" aria-expanded="false" aria-controls="side"><span class="grab"></span><span id="sheetTxt">항공편 목록</span><span class="chev">▲</span></button>
     <div class="card" id="card"><p class="empty">지도나 목록에서 항공기를 누르면 자세한 정보가 여기에 나옵니다.</p></div>
     <div class="tabs">
       <button id="tFl" aria-pressed="true">항공편</button>
@@ -130,7 +153,7 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
   <div><h3>지도 데이터</h3><p>활주로, 유도로, 계류장, 게이트, 건물 1만 3천여 동, 해안선, 공항을 오가는 도로, 숲과 농지는 <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a> 2026년 11월판(© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자, ODbL)의 실제 좌표입니다. 산 음영은 Mapzen Terrain 고도 자료로 만들었고 바다와 공항에는 넣지 않았습니다. 반경 20km 밖은 구름으로 덮었고, 해안의 갯벌과 얕은 물은 해안선에서 거리로 그린 표현입니다. 제1터미널의 은색 분절 지붕과 청록 탑승동, 제2터미널의 흰 본관과 민트색 테두리는 항공사진을 참고해 직접 그렸고, 높이 자료가 없는 건물은 용도와 크기로 추정했습니다.</p></div>
   <div><h3>항공 데이터</h3><p>실시간 모드는 공개 ADS-B 데이터(무료, 키 없음)를 8초마다 받습니다. <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>, <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>, <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> 순서로 시도하고 출발·도착 공항은 adsb.lol 노선 자료로 채웁니다. 주소에 ?api=프록시주소를 붙이면 그 프록시를 먼저 씁니다. 모두 안 되면 실제 유도로망을 따라 움직이는 시뮬레이션으로 바뀌고, 바람 방향에 맞춰 활주로 방향을 고릅니다. 기체는 기종별 실제 길이, 날개폭, 엔진 수, 날개 끝 모양(샤클렛, 윙렛, 레이크드 팁)으로 그렸고 항공사 색은 단순화한 표현입니다.</p>
     <div class="src"><button id="retry">실시간 다시 시도</button><button id="toSim">시뮬레이션 보기</button></div></div>
-  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다. 위쪽 '글자' 메뉴로 항공기 정보, 건물 이름, 게이트 번호 같은 글자를 따로 끌 수 있고, '전체화면'은 공항 중심 10km 폭을 고정된 화면으로 보여 줍니다(Esc로 나가기). 미니맵 위 막대와 1:N 숫자는 지금 화면의 축척입니다(화면 1픽셀을 0.26mm로 본 값).</p></div>
+  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다. 위쪽 '글자' 메뉴로 항공기 정보, 건물 이름, 게이트 번호 같은 글자를 따로 끌 수 있고, '전체화면'은 공항 중심 10km 폭을 고정된 화면으로 보여 줍니다(Esc로 나가기). 미니맵 위 막대와 1:N 숫자는 지금 화면의 축척입니다(화면 1픽셀을 0.26mm로 본 값). '화질'은 휴대폰이나 느린 컴퓨터에서 낮추면 부드러워지고, 자동으로 두면 화면이 버벅일 때 스스로 한 단계씩 낮춥니다. 휴대폰에서는 지도를 두 번 두드려 확대하고, 아래쪽 막대를 눌러 항공편 목록을 엽니다.</p></div>
   <p class="copy">© 2026 상호 (<a href="https://github.com/SGPP-235" target="_blank" rel="noopener">SGPP-235</a>). mini ICN의 디자인, 그림, 코드의 저작권은 상호에게 있으며 무단 복제와 재배포를 금합니다. 지도 데이터(map.json)는 OpenStreetMap 기여자와 Overture Maps의 ODbL 자료이고, 항공·날씨 자료는 각 제공처의 조건을 따릅니다.</p>
 </section>
 <script>
@@ -138,6 +161,10 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// quality tiers: render resolution, cached margin, cars, trees, 3D sprite budget per frame, rain/snow amount, grain, frame cap
+const QL={high:{dpr:9,mg:1.5,veh:1,tree:5000,ts:.42,p3:24,wx:1,grain:1,fps:60},mid:{dpr:1,mg:1.35,veh:.55,tree:2200,ts:.6,p3:12,wx:.6,grain:1,fps:60},low:{dpr:.75,mg:1.2,veh:.25,tree:900,ts:.95,p3:6,wx:.3,grain:0,fps:30}};
+const PHONE=matchMedia('(max-width:700px)'),WEAK=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
+let QM='auto';try{QM=localStorage.getItem('miniicn.q')||'auto'}catch(e){}let QK=QM==='auto'?(WEAK?'mid':'high'):QM,Q=QL[QK]||QL.high;
 // ---- geometry: metres, x east, y north; drawing uses path coords (x,-y) ----
 const LAT0=37.4628,LON0=126.4388,KX=111320*Math.cos(LAT0*Math.PI/180),KY=110570;
 const ll2xy=(la,lo)=>[(lo-LON0)*KX,(la-LAT0)*KY];
@@ -373,8 +400,8 @@ function unpj(m,X,Y){const det=m[0]*m[3]-m[1]*m[2],dx=X-m[4],dy=Y-m[5];return[(m
 const setM=(g,m,k=DPR,lift=0)=>g.setTransform(k*m[0],k*m[1],k*m[2],k*m[3],k*m[4],k*(m[5]-lift));
 // ---- canvases ----
 const cv=$('cv'),fig=$('fig'),cx=cv.getContext('2d'),bc=document.createElement('canvas'),bx=bc.getContext('2d'),lc=document.createElement('canvas'),lx=lc.getContext('2d');
-let lastMove=0;let W=0,H=0,DPR=1,dirty=true,bv=null,lastBase=0,parts=[];const MARGIN=1.5;
-function resize(){const dp=devicePixelRatio||1;DPR=dp>=2?dp/2:Math.min(dp,1.5);cv.style.imageRendering=dp>=2?'pixelated':'auto';W=fig.clientWidth;H=fig.clientHeight;cv.width=W*DPR;cv.height=H*DPR;bc.width=lc.width=Math.round(W*MARGIN*DPR);bc.height=lc.height=Math.round(H*MARGIN*DPR);parts=[];dirty=true}
+let lastMove=0;let W=0,H=0,DPR=1,dirty=true,bv=null,lastBase=0,parts=[];let MARGIN=1.5;
+function resize(){const dp=devicePixelRatio||1;DPR=Math.min(Q.dpr,dp>=2?dp/2:Math.min(dp,1.5));MARGIN=Q.mg;cv.style.imageRendering=dp>=2?'pixelated':'auto';W=fig.clientWidth;H=fig.clientHeight;cv.width=W*DPR;cv.height=H*DPR;bc.width=lc.width=Math.round(W*MARGIN*DPR);bc.height=lc.height=Math.round(H*MARGIN*DPR);parts=[];dirty=true}
 const smin=()=>Math.min(W,H/KC)/(2*(R0+1500));
 function txt(g,t,x,y,col,align='left',font='12px Galmuri11,sans-serif'){g.font=font;g.textAlign=align;x=Math.round(x);y=Math.round(y);g.fillStyle=K.halo;for(const [a,b] of[[-1,0],[1,0],[0,-1],[0,1],[1,1]])g.fillText(t,x+a,y+b);g.fillStyle=col;g.fillText(t,x,y)}
 // ---- buildings ----
@@ -622,7 +649,7 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(s>.03&&RW[0]){const r=RW[0],ang=Math.atan2(-(r.b[1]-r.a[1]),r.b[0]-r.a[0]),p=g.createPattern(TX.mow,'repeat');p.setTransform(new DOMMatrix().translate(r.a[0],-r.a[1]).rotate(ang*180/Math.PI).scale(26/16));g.fillStyle=p;g.globalAlpha=fade(.03,.08);for(const f of M.area)if(vis(f))g.fill(f.p,'evenodd');g.globalAlpha=1}
  if(s>.012)texFill(M.area,TX.patch,6,.9*fade(.012,.03),0);
  fill(M.cover.lf||[],K.lf);fill(M.cover.fo||[],K.fo);
- const treesOn=s>=.42;if(!treesOn)texFill(M.forest,TX.canopy,s>.06?.12:.5,s>.03?.95:.6,3);else texFill(M.forest,TX.canopy,.12,.55,3);
+ const treesOn=s>=Q.ts;if(!treesOn)texFill(M.forest,TX.canopy,s>.06?.12:.5,s>.03?.95:.6,3);else texFill(M.forest,TX.canopy,.12,.55,3);
  if(M.cover.fa&&s>.1){g.strokeStyle='rgba(60,60,35,.22)';g.lineWidth=px(1);for(const f of M.cover.fa)if(vis(f)&&f.sz*s>30)g.stroke(f.p)}
  fill(M.water,K.water);for(const f of M.wline)if(vis(f)&&f.sz*s>3){g.strokeStyle=K.water;g.lineWidth=Math.max(f.w,px(.8));g.stroke(f.p)}
  if(hill.complete&&hill.naturalWidth)g.drawImage(hill,-21500,-21500,43000,43000);
@@ -704,7 +731,7 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  // jet bridges
  drawStands(g,s,X0,X1,Y0,Y1);
  // individual trees when close enough
- if(treesOn){const list=[];for(const f of M.forest)if(vis(f))for(const t of treesOf(f))if(t[0]>X0&&t[0]<X1&&t[1]>Y0&&t[1]<Y1)list.push(t);if(list.length>5000){const st=Math.ceil(list.length/5000);let i=0;const l2=list.filter(()=>i++%st===0);list.length=0;list.push(...l2)}list.sort((a,b)=>a[4]-b[4]);
+ if(treesOn){const list=[];for(const f of M.forest)if(vis(f))for(const t of treesOf(f))if(t[0]>X0&&t[0]<X1&&t[1]>Y0&&t[1]<Y1)list.push(t);if(list.length>Q.tree){const st=Math.ceil(list.length/Q.tree);let i=0;const l2=list.filter(()=>i++%st===0);list.length=0;list.push(...l2)}list.sort((a,b)=>a[4]-b[4]);
   g.setTransform(DPR,0,0,DPR,0,0);for(const t of list){const [X,Y]=pj(m,t[0],t[1]),d=t[2]*s*1.6;g.drawImage(TREES[t[3]],X-d*.5,Y-d*.83,d,d)}T()}
  // buildings: shadows, then each one from back to front
  const B=[];for(const b of M.bld)if(b.sz*s>=1.2&&b.bx1>=X0&&b.bx0<=X1&&b.by1>=Y0&&b.by0<=Y1)B.push(b);
@@ -904,7 +931,7 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
  // ground traffic interleaved with the buildings in front of it, then aircraft in the air
  hits=[];const ground=[],air=[];for(const p of list){const c=pj(m,p.x,-p.y),lf=Math.max(0,(p.alt||0)*.3048*HF*S),pr=Math.max(200,90*S);if(c[0]<-pr||c[0]>W+pr||c[1]-lf<-pr*2||c[1]>H+lf+pr*1.5)continue;(p.alt>200?air:ground).push(p)}
  const GD=new Map(gates.map(q=>[q.id,q])),pdp=p=>{const q=p.ph==='park'&&p.gate!=null?GD.get(p.gate):null;return q&&q.dpo!=null?q.dpo:depth(p.x,-p.y)},items=ground.filter(p=>p.id!==sel).map(p=>({dp:pdp(p),p})),occP=ground.map(p=>[p.x,-p.y,pdp(p),80]);VDOT=[];VSH=[];
- if(S>.04&&VEH.length){const big=S>.2;for(const c of VEH){if(c.l.tun)continue;const q=vpos(c);if(q[0]*q[0]+q[1]*q[1]>3.8e8)continue;const sc=pj(m,q[0]+UP[0]*q[4],q[1]+UP[1]*q[4]);if(sc[0]<-30||sc[0]>W+30||sc[1]<-30||sc[1]>H+30)continue;q.push(c);
+ if(S>.04&&VEH.length){const big=S>.2;for(const c of VEH){if(c.l.tun||(c.q??(c.q=Math.random()))>Q.veh)continue;const q=vpos(c);if(q[0]*q[0]+q[1]*q[1]>3.8e8)continue;const sc=pj(m,q[0]+UP[0]*q[4],q[1]+UP[1]*q[4]);if(sc[0]<-30||sc[0]>W+30||sc[1]<-30||sc[1]>H+30)continue;q.push(c);
    if(!big){VDOT.push([sc[0],sc[1],c.col,q[2],q[3],c]);continue}let dp=depth(q[0],q[1]);if(c.l.dk)dp=Math.max(dp,c.l.dk.dp+.001);else if(q[4]>2)dp=1e12;items.push({dp,v:q});VSH.push(q);if(q[4]<2)occP.push([q[0],q[1],dp,12])}}
  if(S>.22)for(const q of gates){const c=pj(m,q.x,-q.y);if(c[0]<-120||c[0]>W+120||c[1]<-120||c[1]>H+120)continue;const pp=q.occ&&planes.get(q.occ),a_=q.hdg*Math.PI/180,back=pp&&pp.ph==='park'&&Math.cos(a_)*SB-Math.sin(a_)*CB<0,dp=back?(q.dpo!=null?q.dpo:depth(pp.x,-pp.y))-.0005:q.dpo!=null?q.dpo+.001:depth(q.x,-q.y)+3;items.push({dp,j:q});occP.push([q.gx,-q.gy,dp,30])}
  if(S>.12){const occ=new Set();for(const [x,y,dp,R] of occP){const gx=Math.floor(x/250),gy=Math.floor(y/250);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const cell=M.grid.get((gx+i)+','+(gy+j));if(!cell)continue;for(const b of cell)if(b.dp>dp&&b.bx0<x+R&&b.bx1>x-R&&b.by0<y+R&&b.by1>y-R)occ.add(b)}}{const st=[...occ];while(st.length){const b=st.pop();if(b.fr)for(const c of b.fr)if(!occ.has(c)){occ.add(c);st.push(c)}}}for(const b of occ)items.push({dp:b.dp,b})}
@@ -945,10 +972,10 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
   for(const [X,Y,col,dx,dy,c] of VDOT){const tw=dx*SB+dy*CB;g.fillStyle=tw<0?'#fff0c0':'#ff4a30';g.fillRect(X-.6,Y-.6,1.2,1.2)}}
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
  // precipitation
- const want=Math.round((E.rain?240*E.rain:E.snow?190*E.snow:0)*W*H/700000);while(parts.length<want)parts.push({x:Math.random()*W,y:Math.random()*H,z:.5+Math.random()*.8});if(parts.length>want)parts.length=want;
+ const want=Math.round((E.rain?240*E.rain:E.snow?190*E.snow:0)*W*H/700000*Q.wx);while(parts.length<want)parts.push({x:Math.random()*W,y:Math.random()*H,z:.5+Math.random()*.8});if(parts.length>want)parts.length=want;
  if(want){const to=((E.wdir||0)+180)*Math.PI/180,wdx=Math.sin(to)*(E.wind||10)/12;if(E.rain){g.strokeStyle='rgba(190,205,214,.5)';g.lineWidth=1.2;g.beginPath();for(const q of parts){g.moveTo(q.x,q.y);g.lineTo(q.x+wdx*q.z*2.2,q.y+9+q.z*9)}g.stroke()}else{g.fillStyle='rgba(244,247,249,.9)';for(const q of parts){const s2=q.z>1?3:2;g.fillRect(q.x,q.y,s2,s2)}}}
  if(flash>0){g.fillStyle=`rgba(230,235,255,${flash})`;g.fillRect(0,0,W,H)}
- g.fillStyle=g.createPattern(TX.grain,'repeat');g.fillRect(0,0,W,H);
+ if(Q.grain){g.fillStyle=g.createPattern(TX.grain,'repeat');g.fillRect(0,0,W,H)}
  // labels on top of everything on the ground; one that would overlap a label already placed is left out
  {const RS=[],fits=(X,Y,w)=>{const r=[X-w/2-5,Y-12,X+w/2+5,Y+4];for(const q of RS)if(r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])return false;RS.push(r);return true};
   if(S>.18&&TXT.floor)for(const [x,y,z,t] of M.flabels||[]){const dep=t[0]==='출',zz=dep?z+6:0,[X,Y]=pj(m,x+UP[0]*zz,y+UP[1]*zz),Y2=Y+(dep?-6:14);g.font='11px Galmuri11,sans-serif';if(fits(X,Y2,g.measureText(t).width))txt(g,t,X,Y2,dep?'#ffd28a':'#bfe3ff','center','11px Galmuri11,sans-serif')}
@@ -961,7 +988,7 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
 // map scale just above the minimap: a black-and-white bar of a round distance (40-110 px) and the ratio 1:N (CSS px taken as 0.2646 mm)
 function drawScale(S){if(!mini.clientWidth)return;const g=cx;g.setTransform(DPR,0,0,DPR,0,0);const mpp=1/S;let L=5;for(const v of[5,10,20,25,50,100,200,250,500,1000,2000,2500,5000,10000])if(v/mpp<=110)L=v;
  const bw=Math.round(L/mpp),f=n=>n>=1000?(n/1000)+' km':n+' m',N=3780/S,k=Math.pow(10,Math.floor(Math.log10(N))-1),rt='1:'+(Math.round(N/k)*k).toLocaleString('en-US');g.font='11px GalmuriMono11,monospace';
- const end=f(L),ew=Math.ceil(g.measureText(end).width),rw=Math.ceil(g.measureText(rt).width),w=Math.max(bw+ew/2+16,rw+16),h=34,r=W-8,y=H-8-mini.clientHeight-6,x=r-w;
+ const end=f(L),ew=Math.ceil(g.measureText(end).width),rw=Math.ceil(g.measureText(rt).width),w=Math.max(bw+ew/2+16,rw+16),h=34,r=W-8,y=mini.offsetTop-6,x=r-w;
  g.fillStyle='rgba(14,15,12,.84)';g.fillRect(x,y-h,w,h);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x+.5,y-h+.5,w-1,h-1);
  const bx=x+8,by=y-10;g.fillStyle='#000';g.fillRect(bx-1,by-1,bw+2,6);for(let q=0;q<4;q++){g.fillStyle=q%2?'#141512':'#ddd6c1';g.fillRect(bx+Math.round(bw*q/4),by,Math.round(bw*(q+1)/4)-Math.round(bw*q/4),4)}
  g.fillStyle='#ddd6c1';g.textAlign='left';g.fillText('0',bx-2,by-3);g.textAlign='right';g.fillText(end,Math.min(r-4,bx+bw+ew/2),by-3);
@@ -1074,7 +1101,7 @@ function p3render(k,lv,gear,h,ppm,dpr){const ms=p3mesh(k),ca=Math.cos(h),sa=Math
  g.putImageData(im,0,0);return{c:cv,ox:-ox/SS,oy:-oy/SS,w,h:hh,dpr,pb:ppm}}
 // cached sprite for a plane: heading and scale snap to buckets; a frame spends at most ~24 ms making new ones
 function p3sprite(p,k,lv,gear,h,ppm){const sz=ppm*MODEL[k].L,st=sz<70?6:sz<220?3:2,hd=(Math.round(((h*180/Math.PI)%360+360)%360/st)*st)%360,pb=Math.pow(2,Math.round(Math.log2(ppm)*4)/4),key=k+'|'+lv.key+'|'+(gear?1:0)+'|'+hd+'|'+pb.toFixed(5)+'|'+DPR;
- let s=P3C.get(key);if(s){P3C.delete(key);P3C.set(key,s);return s}if(P3T>24)return null;const t=performance.now();s=p3render(k,lv,gear,hd*Math.PI/180,pb,DPR);P3T+=performance.now()-t;P3C.set(key,s);if(P3C.size>500)P3C.delete(P3C.keys().next().value);return s}
+ let s=P3C.get(key);if(s){P3C.delete(key);P3C.set(key,s);return s}if(P3T>Q.p3)return null;const t=performance.now();s=p3render(k,lv,gear,hd*Math.PI/180,pb,DPR);P3T+=performance.now()-t;P3C.set(key,s);if(P3C.size>500)P3C.delete(P3C.keys().next().value);return s}
 // ---- panel ----
 function fmt(p){const d=Math.hypot(p.x,p.y)/1000;return{alt:p.ph==='park'||p.ph==='taxi'?'지상':p.alt.toLocaleString('ko-KR')+' ft',d:d.toFixed(d<10?1:0)+' km'}}
 function alName(p){return p.al?AL[p.al][0]:'항공사 미확인'}
@@ -1082,8 +1109,10 @@ const swc=p=>{if(!p.al)return'var(--mute)';const a=AL[p.al];return FINSTRIPES[a[
 function card(){const p=planes.get(sel),el=$('card');if(!p){el.innerHTML='<p class="empty">지도나 목록에서 항공기를 누르면 자세한 정보가 여기에 나옵니다.</p>';return}const f=fmt(p),ph=PH[p.ph];
  el.innerHTML=`<h2><span class="sw" style="background:${swc(p)}"></span><span class="mono">${esc(p.cs)}</span><span class="ph" style="color:${ph[1]}">${ph[0]}</span></h2>${p.org&&p.dst?`<p class="rt mono">${esc(p.org)} → ${esc(p.dst)}</p>`:''}<p class="al">${esc(alName(p))}${p.t?' · '+esc(p.t):''}${p.reg?' · '+esc(p.reg):''}</p>
  <div class="kv"><div>고도<b>${f.alt}</b></div><div>속도<b>${p.gs} kt</b></div><div>방위<b>${Math.round(p.trk||0)}°</b></div><div>공항까지<b>${f.d}</b></div><div>게이트<b>${esc(p.gate||(p.dest&&mode==='sim'?p.dest.id+' 예정':'–'))}</b></div><div>스쿽<b>${esc(p.sq||'–')}</b></div></div>`}
+function sheetSum(all){const p=planes.get(sel),t=$('sheetTxt');if(p){const f=fmt(p);t.textContent=`${p.cs} · ${PH[p.ph][0]}${p.org&&p.dst?' · '+p.org+'→'+p.dst:''} · ${f.alt}`}else t.textContent=`항공편 ${all.filter(p=>p.ph!=='park').length}대 · 주기 ${all.filter(p=>p.ph==='park').length}대 · 눌러서 목록 보기`}
 function panel(){const all=[...planes.values()];$('nAir').textContent=all.filter(p=>p.ph==='arr'||p.ph==='dep'||p.ph==='cru').length;$('nTaxi').textContent=all.filter(p=>p.ph==='taxi').length;$('nPark').textContent=all.filter(p=>p.ph==='park').length;
  {const h=kstHour(),[sr,ss]=sunTimes();$('clock').textContent=ft(h);$('dayTxt').textContent=($('selT').value==='auto'?'인천 ':'미리보기 · ')+dayName(h)+' · 일출 '+ft(sr)+' 일몰 '+ft(ss)}card();
+ sheetSum(all);if(PHONE.matches&&!$('side').classList.contains('open'))return;
  const L=$('list');if(tab==='fl'){const ord={arr:0,dep:1,taxi:2,cru:3,park:4};const rows=all.filter(p=>p.ph!=='park').sort((a,b)=>ord[a.ph]-ord[b.ph]||Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));
   L.innerHTML=rows.length?rows.map(p=>{const f=fmt(p),ph=PH[p.ph];return`<div class="row${p.id===sel?' on':''}" data-id="${esc(p.id)}"><span class="sw" style="background:${swc(p)}"></span><div><span class="cs">${esc(p.cs)}</span> <span class="ph" style="color:${ph[1]}">${ph[0]}</span>${p.org&&p.dst?` <span class="rt">${esc(p.org)}→${esc(p.dst)}</span>`:''}<small>${esc(alName(p))}${p.t?' · '+esc(p.t):''}</small></div><div class="num">${f.alt}<br>${f.d}</div></div>`}).join(''):'<p class="empty" style="padding:8px">움직이는 항공기가 없습니다.</p>'}
  else{const extra=all.filter(p=>p.ph==='park'&&!p.gate);L.innerHTML=AREAS.map(a=>{const gs=gates.filter(g=>g.area===a),n=gs.filter(g=>g.occ).length;return`<div class="grp">${a}<span>${n}/${gs.length} 사용 중</span></div><div class="gates">${gs.map(g=>{const p=g.occ&&planes.get(g.occ);return p?`<div class="g${p.id===sel?' on':''}" data-id="${esc(p.id)}"><b>${esc(g.id)}</b><i><span class="sw" style="width:10px;height:10px;background:${swc(p)}"></span>${esc(p.cs)}</i>${esc(p.t||'')}</div>`:`<div class="g free" data-gate="${esc(g.id)}"><b>${esc(g.id)}</b><i>비어 있음</i></div>`}).join('')}</div>`}).join('')+(extra.length?`<div class="grp">게이트 밖 주기 · 화물 구역<span>${extra.length}대</span></div><div class="gates">${extra.map(p=>`<div class="g${p.id===sel?' on':''}" data-id="${esc(p.id)}"><b>–</b><i>${esc(p.cs)}</i>${esc(p.t||'')}</div>`).join('')}</div>`:'')}}
@@ -1100,7 +1129,7 @@ $('vAirport').onclick=()=>{follow=false;setView('air')};$('vArea').onclick=()=>{
 $('spd').onclick=e=>{speed=speed===1?4:1;e.currentTarget.setAttribute('aria-pressed',speed===4)};
 $('tFl').onclick=()=>{tab='fl';$('tFl').setAttribute('aria-pressed',true);$('tGt').setAttribute('aria-pressed',false);panel()};
 $('tGt').onclick=()=>{tab='gt';$('tGt').setAttribute('aria-pressed',true);$('tFl').setAttribute('aria-pressed',false);panel()};
-$('list').onclick=e=>{const r=e.target.closest('[data-id]');if(!r)return;sel=r.dataset.id;const p=planes.get(sel);if(p){focus(p,true);follow=p.ph!=='park'}panel()};
+$('list').onclick=e=>{const r=e.target.closest('[data-id]');if(!r)return;sel=r.dataset.id;const p=planes.get(sel);if(p){focus(p,true);follow=p.ph!=='park'}if(PHONE.matches)sheet(false);panel()};
 $('retry').onclick=()=>{planes.clear();sel=null;goLive().then(panel)};$('toSim').onclick=()=>{sel=null;startSim();panel()};
 $('selW').onchange=()=>{parts=[];dirty=true;wxUI()};$('selT').onchange=()=>panel();
 let moved=0,follow=false;const pts=new Map();
@@ -1110,7 +1139,7 @@ fig.addEventListener('pointerdown',e=>{if(e.target!==cv)return;fig.setPointerCap
 fig.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(pts.size===2){const [a,b]=[...pts.values()],o=[...pts.entries()].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(prev[0]-o[0],prev[1]-o[1]),d1=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d0>0)zoom(d1/d0,(a[0]+b[0])/2,(a[1]+b[1])/2);moved=9;return}
  const dx=e.offsetX-prev[0],dy=e.offsetY-prev[1];moved+=Math.abs(dx)+Math.abs(dy);panBy(dx,dy)});
-fig.addEventListener('pointerup',e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(moved<6&&!pts.size){let best=null,bd=1e9;for(const [p,X,Y,len] of hits){const d=Math.hypot(X-e.offsetX,Y-e.offsetY),lim=Math.max(22,len*.6);if(d<lim&&d<bd){bd=d;best=p}}sel=best?best.id:null;panel()}});
+let tap0=0,tapX=0,tapY=0;fig.addEventListener('pointerup',e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);const touch=e.pointerType!=='mouse';if(moved<(touch?10:6)&&!pts.size){const now=performance.now();if(touch&&now-tap0<320&&Math.hypot(e.offsetX-tapX,e.offsetY-tapY)<36){tap0=0;zoom(1.9,e.offsetX,e.offsetY);return}tap0=now;tapX=e.offsetX;tapY=e.offsetY;let best=null,bd=1e9;for(const [p,X,Y,len] of hits){const d=Math.hypot(X-e.offsetX,Y-e.offsetY),lim=Math.max(touch?32:22,len*.6);if(d<lim&&d<bd){bd=d;best=p}}sel=best?best.id:null;panel()}});
 fig.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
 fig.addEventListener('wheel',e=>{if(e.target!==cv)return;e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
 {const jump=e=>{if(FS)return;const k=MS/mini.clientWidth,q=unpj(miniMat(),e.offsetX*k,e.offsetY*k);follow=false;view.tx=q[0];view.ty=-q[1];clampC()};mini.addEventListener('pointerdown',e=>{mini.setPointerCapture(e.pointerId);jump(e)});mini.addEventListener('pointermove',e=>{if(e.buttons)jump(e)})}
@@ -1123,6 +1152,15 @@ $('fsB').onclick=()=>{if(FS){if(fsEl())(document.exitFullscreen||document.webkit
  try{if(fig.requestFullscreen)fig.requestFullscreen().catch(fsPseudo);else if(fig.webkitRequestFullscreen)fig.webkitRequestFullscreen();else fsPseudo()}catch(e){fsPseudo()}};
 for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{const on=fsEl()===fig;if(on!==FS&&!fig.classList.contains('fsx'))setFS(on)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&fig.classList.contains('fsx')){fig.classList.remove('fsx');setFS(false)}});
+// settings menu on phones, quality, bottom sheet
+function qUI(){const o=$('selQ').options[0];o.textContent='화질: 자동'+(QM==='auto'?' ('+{high:'높음',mid:'보통',low:'낮음'}[QK]+')':'');$('selQ').value=QM}
+function setQ(k){QK=k;Q=QL[k];resize();P3C.clear();qUI()}
+$('selQ').onchange=e=>{QM=e.target.value;try{localStorage.setItem('miniicn.q',QM)}catch(err){}setQ(QM==='auto'?(WEAK?'mid':'high'):QM)};qUI();
+{const oB=$('optB'),oM=$('opts'),set=o=>{oM.classList.toggle('open',o);oB.setAttribute('aria-expanded',o)};oB.onclick=()=>set(!oM.classList.contains('open'));
+ document.addEventListener('pointerdown',e=>{if(oM.classList.contains('open')&&!e.target.closest('.ctl'))set(false)});
+ $('infoB').onclick=()=>{set(false);document.querySelector('.foot').scrollIntoView({behavior:reduce?'auto':'smooth'})}}
+function sheet(o){const a=$('side');a.classList.toggle('open',o);$('sheetH').setAttribute('aria-expanded',o)}
+$('sheetH').onclick=()=>{sheet(!$('side').classList.contains('open'));panel()};
 // the 글자 menu
 {const mB=$('txtB'),mM=$('txtM'),boxes=[...mM.querySelectorAll('input[data-k]')],save=()=>{try{localStorage.setItem('miniicn.txt',JSON.stringify(TXT))}catch(e){}dirty=true},sync=()=>boxes.forEach(c=>c.checked=!!TXT[c.dataset.k]);sync();
  mB.onclick=()=>{const o=mM.hidden;mM.hidden=!o;mB.setAttribute('aria-expanded',o)};
@@ -1131,7 +1169,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&fig.classList.contains('fsx'
  document.addEventListener('pointerdown',e=>{if(!mM.hidden&&!e.target.closest('.txtw')){mM.hidden=true;mB.setAttribute('aria-expanded',false)}})}
 // ---- loop ----
 let last=performance.now(),trailT=0,panelT=0;
-function frame(now){const dt=Math.min((now-last)/1000,.5);last=now;
+let fW=0,fN=0,fSlow=0,fT0=0;
+function frame(now){if(Q.fps<60&&now-last<28){requestAnimationFrame(frame);return}const dt=Math.min((now-last)/1000,.5);last=now;
+ if(!fT0)fT0=now;if(now-fT0>6000&&!document.hidden){fW+=dt;fN++;if(fW>4){const slow=fW/fN>1/23;fSlow=slow?fSlow+1:0;fW=fN=0;if(fSlow>=2&&QM==='auto'&&QK!=='low'){fSlow=0;setQ(QK==='high'?'mid':'low')}}}
  const k=reduce?1:1-Math.exp(-dt*6);view.x+=(view.tx-view.x)*k;view.y+=(view.ty-view.y)*k;view.s*=Math.pow(view.ts/view.s,k);
  if(mode==='sim')simStep(dt*speed);
  if(follow){const p=planes.get(sel);if(p&&p.ph!=='park'){focus(p,false);view.x+=(view.tx-view.x)*.5;view.y+=(view.ty-view.y)*.5}else follow=false}

@@ -43,8 +43,8 @@ function unpj(m,X,Y){const det=m[0]*m[3]-m[1]*m[2],dx=X-m[4],dy=Y-m[5];return[(m
 const setM=(g,m,k=DPR,lift=0)=>g.setTransform(k*m[0],k*m[1],k*m[2],k*m[3],k*m[4],k*(m[5]-lift));
 // ---- canvases ----
 const cv=$('cv'),fig=$('fig'),cx=cv.getContext('2d'),bc=document.createElement('canvas'),bx=bc.getContext('2d'),lc=document.createElement('canvas'),lx=lc.getContext('2d');
-let lastMove=0;let W=0,H=0,DPR=1,dirty=true,bv=null,lastBase=0,parts=[];const MARGIN=1.5;
-function resize(){const dp=devicePixelRatio||1;DPR=dp>=2?dp/2:Math.min(dp,1.5);cv.style.imageRendering=dp>=2?'pixelated':'auto';W=fig.clientWidth;H=fig.clientHeight;cv.width=W*DPR;cv.height=H*DPR;bc.width=lc.width=Math.round(W*MARGIN*DPR);bc.height=lc.height=Math.round(H*MARGIN*DPR);parts=[];dirty=true}
+let lastMove=0;let W=0,H=0,DPR=1,dirty=true,bv=null,lastBase=0,parts=[];let MARGIN=1.5;
+function resize(){const dp=devicePixelRatio||1;DPR=Math.min(Q.dpr,dp>=2?dp/2:Math.min(dp,1.5));MARGIN=Q.mg;cv.style.imageRendering=dp>=2?'pixelated':'auto';W=fig.clientWidth;H=fig.clientHeight;cv.width=W*DPR;cv.height=H*DPR;bc.width=lc.width=Math.round(W*MARGIN*DPR);bc.height=lc.height=Math.round(H*MARGIN*DPR);parts=[];dirty=true}
 const smin=()=>Math.min(W,H/KC)/(2*(R0+1500));
 function txt(g,t,x,y,col,align='left',font='12px Galmuri11,sans-serif'){g.font=font;g.textAlign=align;x=Math.round(x);y=Math.round(y);g.fillStyle=K.halo;for(const [a,b] of[[-1,0],[1,0],[0,-1],[0,1],[1,1]])g.fillText(t,x+a,y+b);g.fillStyle=col;g.fillText(t,x,y)}
 // ---- buildings ----
@@ -292,7 +292,7 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(s>.03&&RW[0]){const r=RW[0],ang=Math.atan2(-(r.b[1]-r.a[1]),r.b[0]-r.a[0]),p=g.createPattern(TX.mow,'repeat');p.setTransform(new DOMMatrix().translate(r.a[0],-r.a[1]).rotate(ang*180/Math.PI).scale(26/16));g.fillStyle=p;g.globalAlpha=fade(.03,.08);for(const f of M.area)if(vis(f))g.fill(f.p,'evenodd');g.globalAlpha=1}
  if(s>.012)texFill(M.area,TX.patch,6,.9*fade(.012,.03),0);
  fill(M.cover.lf||[],K.lf);fill(M.cover.fo||[],K.fo);
- const treesOn=s>=.42;if(!treesOn)texFill(M.forest,TX.canopy,s>.06?.12:.5,s>.03?.95:.6,3);else texFill(M.forest,TX.canopy,.12,.55,3);
+ const treesOn=s>=Q.ts;if(!treesOn)texFill(M.forest,TX.canopy,s>.06?.12:.5,s>.03?.95:.6,3);else texFill(M.forest,TX.canopy,.12,.55,3);
  if(M.cover.fa&&s>.1){g.strokeStyle='rgba(60,60,35,.22)';g.lineWidth=px(1);for(const f of M.cover.fa)if(vis(f)&&f.sz*s>30)g.stroke(f.p)}
  fill(M.water,K.water);for(const f of M.wline)if(vis(f)&&f.sz*s>3){g.strokeStyle=K.water;g.lineWidth=Math.max(f.w,px(.8));g.stroke(f.p)}
  if(hill.complete&&hill.naturalWidth)g.drawImage(hill,-21500,-21500,43000,43000);
@@ -374,7 +374,7 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  // jet bridges
  drawStands(g,s,X0,X1,Y0,Y1);
  // individual trees when close enough
- if(treesOn){const list=[];for(const f of M.forest)if(vis(f))for(const t of treesOf(f))if(t[0]>X0&&t[0]<X1&&t[1]>Y0&&t[1]<Y1)list.push(t);if(list.length>5000){const st=Math.ceil(list.length/5000);let i=0;const l2=list.filter(()=>i++%st===0);list.length=0;list.push(...l2)}list.sort((a,b)=>a[4]-b[4]);
+ if(treesOn){const list=[];for(const f of M.forest)if(vis(f))for(const t of treesOf(f))if(t[0]>X0&&t[0]<X1&&t[1]>Y0&&t[1]<Y1)list.push(t);if(list.length>Q.tree){const st=Math.ceil(list.length/Q.tree);let i=0;const l2=list.filter(()=>i++%st===0);list.length=0;list.push(...l2)}list.sort((a,b)=>a[4]-b[4]);
   g.setTransform(DPR,0,0,DPR,0,0);for(const t of list){const [X,Y]=pj(m,t[0],t[1]),d=t[2]*s*1.6;g.drawImage(TREES[t[3]],X-d*.5,Y-d*.83,d,d)}T()}
  // buildings: shadows, then each one from back to front
  const B=[];for(const b of M.bld)if(b.sz*s>=1.2&&b.bx1>=X0&&b.bx0<=X1&&b.by1>=Y0&&b.by0<=Y1)B.push(b);
@@ -574,7 +574,7 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
  // ground traffic interleaved with the buildings in front of it, then aircraft in the air
  hits=[];const ground=[],air=[];for(const p of list){const c=pj(m,p.x,-p.y),lf=Math.max(0,(p.alt||0)*.3048*HF*S),pr=Math.max(200,90*S);if(c[0]<-pr||c[0]>W+pr||c[1]-lf<-pr*2||c[1]>H+lf+pr*1.5)continue;(p.alt>200?air:ground).push(p)}
  const GD=new Map(gates.map(q=>[q.id,q])),pdp=p=>{const q=p.ph==='park'&&p.gate!=null?GD.get(p.gate):null;return q&&q.dpo!=null?q.dpo:depth(p.x,-p.y)},items=ground.filter(p=>p.id!==sel).map(p=>({dp:pdp(p),p})),occP=ground.map(p=>[p.x,-p.y,pdp(p),80]);VDOT=[];VSH=[];
- if(S>.04&&VEH.length){const big=S>.2;for(const c of VEH){if(c.l.tun)continue;const q=vpos(c);if(q[0]*q[0]+q[1]*q[1]>3.8e8)continue;const sc=pj(m,q[0]+UP[0]*q[4],q[1]+UP[1]*q[4]);if(sc[0]<-30||sc[0]>W+30||sc[1]<-30||sc[1]>H+30)continue;q.push(c);
+ if(S>.04&&VEH.length){const big=S>.2;for(const c of VEH){if(c.l.tun||(c.q??(c.q=Math.random()))>Q.veh)continue;const q=vpos(c);if(q[0]*q[0]+q[1]*q[1]>3.8e8)continue;const sc=pj(m,q[0]+UP[0]*q[4],q[1]+UP[1]*q[4]);if(sc[0]<-30||sc[0]>W+30||sc[1]<-30||sc[1]>H+30)continue;q.push(c);
    if(!big){VDOT.push([sc[0],sc[1],c.col,q[2],q[3],c]);continue}let dp=depth(q[0],q[1]);if(c.l.dk)dp=Math.max(dp,c.l.dk.dp+.001);else if(q[4]>2)dp=1e12;items.push({dp,v:q});VSH.push(q);if(q[4]<2)occP.push([q[0],q[1],dp,12])}}
  if(S>.22)for(const q of gates){const c=pj(m,q.x,-q.y);if(c[0]<-120||c[0]>W+120||c[1]<-120||c[1]>H+120)continue;const pp=q.occ&&planes.get(q.occ),a_=q.hdg*Math.PI/180,back=pp&&pp.ph==='park'&&Math.cos(a_)*SB-Math.sin(a_)*CB<0,dp=back?(q.dpo!=null?q.dpo:depth(pp.x,-pp.y))-.0005:q.dpo!=null?q.dpo+.001:depth(q.x,-q.y)+3;items.push({dp,j:q});occP.push([q.gx,-q.gy,dp,30])}
  if(S>.12){const occ=new Set();for(const [x,y,dp,R] of occP){const gx=Math.floor(x/250),gy=Math.floor(y/250);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const cell=M.grid.get((gx+i)+','+(gy+j));if(!cell)continue;for(const b of cell)if(b.dp>dp&&b.bx0<x+R&&b.bx1>x-R&&b.by0<y+R&&b.by1>y-R)occ.add(b)}}{const st=[...occ];while(st.length){const b=st.pop();if(b.fr)for(const c of b.fr)if(!occ.has(c)){occ.add(c);st.push(c)}}}for(const b of occ)items.push({dp:b.dp,b})}
@@ -615,10 +615,10 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
   for(const [X,Y,col,dx,dy,c] of VDOT){const tw=dx*SB+dy*CB;g.fillStyle=tw<0?'#fff0c0':'#ff4a30';g.fillRect(X-.6,Y-.6,1.2,1.2)}}
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
  // precipitation
- const want=Math.round((E.rain?240*E.rain:E.snow?190*E.snow:0)*W*H/700000);while(parts.length<want)parts.push({x:Math.random()*W,y:Math.random()*H,z:.5+Math.random()*.8});if(parts.length>want)parts.length=want;
+ const want=Math.round((E.rain?240*E.rain:E.snow?190*E.snow:0)*W*H/700000*Q.wx);while(parts.length<want)parts.push({x:Math.random()*W,y:Math.random()*H,z:.5+Math.random()*.8});if(parts.length>want)parts.length=want;
  if(want){const to=((E.wdir||0)+180)*Math.PI/180,wdx=Math.sin(to)*(E.wind||10)/12;if(E.rain){g.strokeStyle='rgba(190,205,214,.5)';g.lineWidth=1.2;g.beginPath();for(const q of parts){g.moveTo(q.x,q.y);g.lineTo(q.x+wdx*q.z*2.2,q.y+9+q.z*9)}g.stroke()}else{g.fillStyle='rgba(244,247,249,.9)';for(const q of parts){const s2=q.z>1?3:2;g.fillRect(q.x,q.y,s2,s2)}}}
  if(flash>0){g.fillStyle=`rgba(230,235,255,${flash})`;g.fillRect(0,0,W,H)}
- g.fillStyle=g.createPattern(TX.grain,'repeat');g.fillRect(0,0,W,H);
+ if(Q.grain){g.fillStyle=g.createPattern(TX.grain,'repeat');g.fillRect(0,0,W,H)}
  // labels on top of everything on the ground; one that would overlap a label already placed is left out
  {const RS=[],fits=(X,Y,w)=>{const r=[X-w/2-5,Y-12,X+w/2+5,Y+4];for(const q of RS)if(r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])return false;RS.push(r);return true};
   if(S>.18&&TXT.floor)for(const [x,y,z,t] of M.flabels||[]){const dep=t[0]==='출',zz=dep?z+6:0,[X,Y]=pj(m,x+UP[0]*zz,y+UP[1]*zz),Y2=Y+(dep?-6:14);g.font='11px Galmuri11,sans-serif';if(fits(X,Y2,g.measureText(t).width))txt(g,t,X,Y2,dep?'#ffd28a':'#bfe3ff','center','11px Galmuri11,sans-serif')}
@@ -631,7 +631,7 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
 // map scale just above the minimap: a black-and-white bar of a round distance (40-110 px) and the ratio 1:N (CSS px taken as 0.2646 mm)
 function drawScale(S){if(!mini.clientWidth)return;const g=cx;g.setTransform(DPR,0,0,DPR,0,0);const mpp=1/S;let L=5;for(const v of[5,10,20,25,50,100,200,250,500,1000,2000,2500,5000,10000])if(v/mpp<=110)L=v;
  const bw=Math.round(L/mpp),f=n=>n>=1000?(n/1000)+' km':n+' m',N=3780/S,k=Math.pow(10,Math.floor(Math.log10(N))-1),rt='1:'+(Math.round(N/k)*k).toLocaleString('en-US');g.font='11px GalmuriMono11,monospace';
- const end=f(L),ew=Math.ceil(g.measureText(end).width),rw=Math.ceil(g.measureText(rt).width),w=Math.max(bw+ew/2+16,rw+16),h=34,r=W-8,y=H-8-mini.clientHeight-6,x=r-w;
+ const end=f(L),ew=Math.ceil(g.measureText(end).width),rw=Math.ceil(g.measureText(rt).width),w=Math.max(bw+ew/2+16,rw+16),h=34,r=W-8,y=mini.offsetTop-6,x=r-w;
  g.fillStyle='rgba(14,15,12,.84)';g.fillRect(x,y-h,w,h);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x+.5,y-h+.5,w-1,h-1);
  const bx=x+8,by=y-10;g.fillStyle='#000';g.fillRect(bx-1,by-1,bw+2,6);for(let q=0;q<4;q++){g.fillStyle=q%2?'#141512':'#ddd6c1';g.fillRect(bx+Math.round(bw*q/4),by,Math.round(bw*(q+1)/4)-Math.round(bw*q/4),4)}
  g.fillStyle='#ddd6c1';g.textAlign='left';g.fillText('0',bx-2,by-3);g.textAlign='right';g.fillText(end,Math.min(r-4,bx+bw+ew/2),by-3);
@@ -744,4 +744,4 @@ function p3render(k,lv,gear,h,ppm,dpr){const ms=p3mesh(k),ca=Math.cos(h),sa=Math
  g.putImageData(im,0,0);return{c:cv,ox:-ox/SS,oy:-oy/SS,w,h:hh,dpr,pb:ppm}}
 // cached sprite for a plane: heading and scale snap to buckets; a frame spends at most ~24 ms making new ones
 function p3sprite(p,k,lv,gear,h,ppm){const sz=ppm*MODEL[k].L,st=sz<70?6:sz<220?3:2,hd=(Math.round(((h*180/Math.PI)%360+360)%360/st)*st)%360,pb=Math.pow(2,Math.round(Math.log2(ppm)*4)/4),key=k+'|'+lv.key+'|'+(gear?1:0)+'|'+hd+'|'+pb.toFixed(5)+'|'+DPR;
- let s=P3C.get(key);if(s){P3C.delete(key);P3C.set(key,s);return s}if(P3T>24)return null;const t=performance.now();s=p3render(k,lv,gear,hd*Math.PI/180,pb,DPR);P3T+=performance.now()-t;P3C.set(key,s);if(P3C.size>500)P3C.delete(P3C.keys().next().value);return s}
+ let s=P3C.get(key);if(s){P3C.delete(key);P3C.set(key,s);return s}if(P3T>Q.p3)return null;const t=performance.now();s=p3render(k,lv,gear,hd*Math.PI/180,pb,DPR);P3T+=performance.now()-t;P3C.set(key,s);if(P3C.size>500)P3C.delete(P3C.keys().next().value);return s}
