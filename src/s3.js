@@ -68,6 +68,7 @@ const ro=new ResizeObserver(()=>{const first=!W;resize();if(first){setView('air'
 ro.observe(fig);document.fonts?.ready.then(()=>{dirty=true});
 getWx();setInterval(getWx,600000);
 loadMap().then(()=>goLive()).then(()=>{panel();requestAnimationFrame(frame)}).catch(e=>{console.error(e);$('stTxt').textContent='지도 데이터를 불러오지 못했습니다. 새로 고침해 주세요.'});
+$('p3B').onclick=()=>{P3D=!P3D;$('p3B').setAttribute('aria-pressed',P3D);$('p3B').textContent=P3D?'3D 항공기':'2D 항공기'};
 }
 </script>
 </body>
