@@ -1,19 +1,22 @@
 # Collects live aircraft around Incheon for the GitHub Pages site (the ADS-B APIs block browsers with CORS).
-# Runs every 5 minutes; each run reads the APIs every 30 seconds for about 5 minutes and force-pushes live.json to the `live` branch.
+# GitHub runs scheduled workflows late or skips them, so one run collects for about 5 h 40 min (every 30 s it
+# force-pushes live.json to the `live` branch) and then starts the next run itself. The schedule only restarts
+# the chain if it ever breaks; while a run is going, a new one waits in the concurrency group.
 name: live aircraft
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: live-collect
   cancel-in-progress: false
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,5 +28,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ICN_API_KEY: ${{ secrets.ICN_API_KEY }}
           REPO: ${{ github.repository }}
-          RUN_SECONDS: '285'
+          RUN_SECONDS: '20400'
           EVERY: '30'
+      - name: start the next run
+        if: ${{ !cancelled() }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/live.yml/dispatches" -f ref="${{ github.ref_name }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

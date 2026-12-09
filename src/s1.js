@@ -162,6 +162,35 @@ function adv(p,m){const q=p.path;while(m>0&&q.i<q.pts.length-1){const a=q.pts[q.
 function simStep(dt){for(const p of[...planes.values()]){if(!p.path)continue;adv(p,Math.max(p.gs,3)*KT*dt)}
  simNext.arr-=dt;simNext.dep-=dt;if(simNext.arr<=0){arrival(0);simNext.arr=45+rnd()*35}if(simNext.dep<=0){departure(0);simNext.dep=50+rnd()*35}
  if([...planes.values()].filter(p=>p.ph==='cru').length<6)cruiser(0)}
+// ---- live → simulation: when live data stops, every aircraft carries on from its last report ----
+// airborne arrivals fly an approach to the nearest runway, land and taxi to their stand (from the flight list when known);
+// departures and overflights keep their track and climb out; taxiing aircraft go on to a runway or a stand.
+function nearNode(x,y){let b=-1,bd=1e18;for(let i=0;i<G.x.length;i++){if(G.rw[i]||!G.adj[i].length)continue;const d=(G.x[i]-x)**2+(G.y[i]-y)**2;if(d<bd){bd=d;b=i}}return b}
+function standFor(p){const g=p.fd&&p.fd.io==='A'&&GBY.get(p.fd.st);if(g&&g.node>=0&&gFree(g))return g;const f=gates.filter(x=>gFree(x)&&x.node>=0&&(!isWide(p.t)||!x.nar));return f.length?pick(f):null}
+function landPts(p,r,g){const ux=r.end[0]-r.thr[0],uy=r.end[1]-r.thr[1],L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L,pts=[PT(r.thr[0],r.thr[1],50,140,'arr'),PT(r.thr[0]+dx*400,r.thr[1]+dy*400,0,132,'taxi')];
+ if(!g){pts.push(PT(r.thr[0]+dx*2200,r.thr[1]+dy*2200,0,30,'taxi'));return pts}
+ const cand=[];for(const id of r.ids){const d=(G.x[id]-r.thr[0])*dx+(G.y[id]-r.thr[1])*dy;if(d<1500||d>2900)continue;for(const [v] of G.adj[id]){if(G.rw[v])continue;const ex=G.x[v]-G.x[id],ey=G.y[v]-G.y[id],el=Math.hypot(ex,ey)||1;if((ex*dx+ey*dy)/el>.25)cand.push([id,v])}}
+ const ex=cand.length?pick(cand):null,rt=ex&&route(ex[1],g.node);if(!rt){pts.push(PT(r.thr[0]+dx*2200,r.thr[1]+dy*2200,0,30,'taxi'));return pts}
+ pts.push(PT(G.x[ex[0]],G.y[ex[0]],0,34,'taxi'));for(const n of rt)pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));pts.push(PT(...standOf(g,p),0,5,'taxi'));g.res=1;p.dest=g;return pts}
+function cont(p){p.cont=1;if(p.ph==='park'||p.path)return;const d=Math.hypot(p.x,p.y),here=PT(p.x,p.y,p.alt||0,Math.max(p.gs||0,p.alt>0?140:8),p.ph);
+ const arr=p.ph==='arr'||(p.alt>0&&p.ph!=='dep'&&p.ph!=='cru'&&p.fd&&p.fd.io==='A');let pts;
+ if(p.alt>0&&arr&&d<120000){// the runway whose final approach is the shortest way in
+  let best=null,bc=1e18;const tr=(p.trk||0)*Math.PI/180;for(const rw of RW)for(const r of[{thr:rw.a,end:rw.b,ids:rw.ids,brg:rw.brg},{thr:rw.b,end:rw.a,ids:[...rw.ids].reverse(),brg:(rw.brg+180)%360}]){const ux=r.end[0]-r.thr[0],uy=r.end[1]-r.thr[1],L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L,s0=-((p.x-r.thr[0])*dx+(p.y-r.thr[1])*dy),o0=Math.abs((p.x-r.thr[0])*dy-(p.y-r.thr[1])*dx),al=Math.sin(tr)*dx+Math.cos(tr)*dy;
+   const c=s0>1200&&o0<Math.max(1200,s0*.3)&&al>.6?s0:Math.hypot(r.thr[0]-dx*14000-p.x,r.thr[1]-dy*14000-p.y)+14000+(1-al)*15000;if(c<bc){bc=c;best=[r,dx,dy]}}
+  const [r,dx,dy]=best,s=-((p.x-r.thr[0])*dx+(p.y-r.thr[1])*dy),off=Math.abs((p.x-r.thr[0])*dy-(p.y-r.thr[1])*dx);
+  pts=[here];if(!(s>1200&&off<Math.max(1200,s*.3))){const D=Math.min(14000,Math.max(9000,s*.6));pts.push(PT(r.thr[0]-dx*D,r.thr[1]-dy*D,Math.min(p.alt,Math.round(D*.0524*3.28/100)*100),170,'arr'))}
+  pts.push(...landPts(p,r,standFor(p)))}
+ else if(p.alt>0){const a=(p.trk||0)*Math.PI/180,climb=p.ph==='dep'||p.vr>300;pts=[here,PT(p.x+Math.sin(a)*90000,p.y+Math.cos(a)*90000,climb?Math.max(p.alt,17000):p.alt,climb?Math.max(p.gs,300):p.gs,p.ph==='arr'?'cru':p.ph)]}
+ else{if(d>9000)return;const n0=nearNode(p.x,p.y);if(n0<0)return;const dep=p.fd?p.fd.io==='D':Math.hypot(p.x,p.y)>0&&p.gs>40;
+  if(dep){const r=rwyUse(byRef(rnd()<.5?'15R/33L':'16L/34R')),ux=r.end[0]-r.thr[0],uy=r.end[1]-r.thr[1],L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L;let en=r.ids[0];
+   for(const id of r.ids){const q=(G.x[id]-r.thr[0])*dx+(G.y[id]-r.thr[1])*dy;if(q<350&&G.adj[id].some(([v])=>!G.rw[v])){en=id;break}}const rt=route(n0,en);if(!rt)return;
+   pts=[here];for(const n of rt)pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));pts[pts.length-1].spd=6;pts[pts.length-1].ph='dep';if(!p.dst||p.dst==='ICN'){p.org='ICN';p.dst=dstOf(p.al)}
+   const b=(AP[p.dst]?brg('ICN',p.dst):Math.atan2(dx,dy))+(rnd()-.5)*.2;pts.push(PT(G.x[en]+dx*2300,G.y[en]+dy*2300,0,160,'dep'),PT(r.end[0]+dx*7000,r.end[1]+dy*7000,4200,215,'dep'),PT(Math.sin(b)*75000,Math.cos(b)*75000,17000,300,'dep'))}
+  else{const g=standFor(p);if(!g)return;const rt=route(n0,g.node);if(!rt)return;pts=[here];for(const n of rt)pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));pts.push(PT(...standOf(g,p),0,5,'taxi'));g.res=1;p.dest=g}}
+ p.path={pts,i:0,d:0};set(p)}
+// the last live picture becomes the simulation's starting point; live data is tried again every 2 minutes
+function liveToSim(){mode='sim';for(const p of planes.values()){p.t0=0;if(!p.org&&p.ph!=='cru')p.org=p.ph==='dep'?'ICN':p.org;cont(p)}
+ simNext={arr:40,dep:45};status(false,'시뮬레이션 · 마지막 실시간 데이터에서 이어짐')}
 function startSim(){mode='sim';planes.clear();seed=Date.now()%2147483646+1;for(const g of gates){g.occ=null;g.res=null}
  for(const g of gates)if(rnd()<.62&&gFree(g)){const f=mkFlight(g.nar),p={id:'s'+f.cs+g.id,...f,trail:[]};p.dst=dstOf(p.al);p.org='ICN';planes.set(p.id,p);park(p,g)}
  for(let i=0;i<8;i++)arrival(rnd()*62000);for(let i=0;i<6;i++)departure(rnd()*5200);for(let i=0;i<6;i++)cruiser(rnd()*140000);
@@ -192,14 +221,14 @@ async function routes(){if(rtBusy)return;const need=[...planes.values()].filter(
   const j=await r.json();for(const it of Array.isArray(j)?j:[]){const cs=(it.callsign||'').trim(),code=it._airport_codes_iata||it.airport_codes||'';const a=String(code).split('-');RT.set(cs,a.length>=2&&a[0]!=='unknown'?[a[0],a[a.length-1]]:null)}for(const p of need)if(!RT.has(p.cs))RT.set(p.cs,null)}catch(e){for(const p of need)RT.set(p.cs,null)}rtBusy=false;for(const p of planes.values()){const v=RT.get(p.cs);if(v){p.org=v[0];p.dst=v[1]}}}
 // relays that wrap the body in JSON ({contents} or {html}) are unwrapped
 const unwrap=j=>{if(j&&j.encoding==='base64'&&typeof j.content==='string')j=JSON.parse(atob(j.content.replace(/\s/g,'')));else if(j&&typeof j.contents==='string')j=JSON.parse(j.contents);else if(j&&typeof j.html==='string')j=JSON.parse(j.html);if(j&&j.now&&Date.now()-j.now>12*60000)throw new Error('old snapshot');return j};
-async function trySrc(i){const [n,u]=SRC[i];SLAST.set(u,Date.now());try{const j=unwrap(await getJSON(/raw\.githubusercontent/.test(u)?u+'?t='+Math.floor(Date.now()/15000):u)),ac=toAc(j);if(!ac)throw new Error('format');ac.age=j.now?Math.max(0,(Date.now()-j.now)/1000):0;ac.fids=j.fids;ac.fidsAt=j.fidsAt;SERR.delete(n);return[i,ac]}catch(e){SERR.set(n,String(e&&e.message||e).slice(0,60));SBAD.set(u,Date.now()+(/429/.test(String(e&&e.message))?600000:90000));throw e}}
+async function trySrc(i){const [n,u]=SRC[i];SLAST.set(u,Date.now());try{const j=unwrap(await getJSON(/raw\.githubusercontent/.test(u)?u+'?t='+Math.floor(Date.now()/15000):u)),ac=toAc(j);if(!ac)throw new Error('format');ac.age=j.now?Math.max(0,(Date.now()-j.now)/1000):0;ac.fids=j.fids;ac.fidsAt=j.fidsAt;ac.snap=j.now||0;SERR.delete(n);return[i,ac]}catch(e){SERR.set(n,String(e&&e.message||e).slice(0,60));SBAD.set(u,Date.now()+(/429/.test(String(e&&e.message))?600000:90000));throw e}}
 const liveTag=(s,ac)=>status(true,(ac.age>45?'실시간('+Math.round(ac.age/60)+'분 전 수집) · ':'실시간 · ')+s[0],s[2]);
 // the source that worked last is asked first; otherwise every source is tried at once and the fastest answer wins
 async function poll(){const now=Date.now();
  if(mode==='live'){const [,u,,gap]=SRC[0];if(gap&&now-(SLAST.get(u)||0)<gap){lastFetch=now;return true}
-  if((SBAD.get(u)||0)<=now)try{const [,ac]=await trySrc(0);ingest(ac);routes();lastFetch=Date.now();liveTag(SRC[0],ac);return true}catch(e){}}
+  if((SBAD.get(u)||0)<=now)try{const [,ac]=await trySrc(0);if(ac.snap&&ac.snap===LAST.snap){lastFetch=Date.now();liveTag(SRC[0],ac);return true}ingest(ac);routes();lastFetch=Date.now();liveTag(SRC[0],ac);return true}catch(e){}}
  const idx=SRC.map((_,i)=>i).filter(i=>(SBAD.get(SRC[i][1])||0)<=now);
- if(idx.length)try{const [i,ac]=await Promise.any(idx.map(trySrc)),s=SRC.splice(i,1)[0];SRC.unshift(s);ingest(ac);routes();lastFetch=Date.now();mode='live';liveTag(s,ac);return true}catch(e){}
+ if(idx.length)try{const [i,ac]=await Promise.any(idx.map(i=>trySrc(i).then(r=>{if(r[1].snap&&r[1].snap===LAST.snap&&mode!=='live')throw new Error('same');return r}))),s=SRC.splice(i,1)[0];SRC.unshift(s);ingest(ac);routes();lastFetch=Date.now();mode='live';liveTag(s,ac);return true}catch(e){}
  $('st').title='실시간 연결 실패: '+[...SERR].map(([k,v])=>k+' ('+v+')').join(', ');return false}
 // ---- stands (주기장) from the airport's own flight list, collected together with the live snapshot ----
 // IATA airline codes for matching ADS-B callsigns (ICAO) to flight numbers
@@ -236,15 +265,16 @@ function fillStands(){FDX=[];if(!FD.length)return;const by=fdNow(),live=new Set(
 const fdNext=st=>{if(!FD.length)return null;const now=Date.now();let b=null;for(const e of FD)if(e.st===st&&e.ts>now&&e.ts<now+3*3600e3&&!/출발|결항|도착/.test(e.rm)&&(!b||e.ts<b.ts))b=e;return b};
 // one line for the card and the stand list: flight, time and state from the airport's list
 const fdLine=e=>`${e.f} · ${e.io==='A'?'도착':'출발'} ${kHM(e.ts)}${e.sch&&Math.abs(e.sch-e.ts)>60e3?' (예정 '+kHM(e.sch)+')':''}${e.rm?' · '+e.rm:''}`;
-function ingest(ac){const seen=new Set(),age=Math.min(ac.age||0,150);for(const g of gates)g.occ=null;fdSet(ac);
+let LAST={snap:-1,at:0};
+function ingest(ac){const seen=new Set(),age=Math.min(ac.age||0,150);for(const g of gates){g.occ=null;g.res=null}fdSet(ac);LAST={snap:ac.snap||0,at:ac.snap||Date.now()};
  for(const a of ac){if(a.lat==null||a.lon==null||/^(TWR|GND)$/.test(a.t||'')||/^(TWR|GND)\b/.test((a.flight||'').trim()))continue;const id=a.hex,[x,y]=ll2xy(a.lat,a.lon),gnd=a.alt_baro==='ground',cs=(a.flight||'').trim()||(a.r||a.hex).toUpperCase(),k=cs.slice(0,3);
   if(a.org&&a.dst&&cs)RT.set(cs,[a.org,a.dst]);let p=planes.get(id);if(!p){p={id,trail:[],liv:1}; planes.set(id,p)}seen.add(id);
-  Object.assign(p,{x,y,cs,al:AL[k]?k:null,t:a.t||'',reg:a.r||'',alt:gnd?0:(+a.alt_baro||+a.alt_geom||0),gs:Math.round(a.gs||0),trk:a.track??a.true_heading??p.trk??0,vr:a.baro_rate??a.geom_rate??0,sq:a.squawk||'',gate:null,t0:Date.now()-age*1000,lim:ac.age?200000:20000});if(age&&!gnd&&p.gs){const mv=p.gs*KT*age,r=p.trk*Math.PI/180;p.x+=Math.sin(r)*mv;p.y+=Math.cos(r)*mv}
+  Object.assign(p,{x,y,cs,al:AL[k]?k:null,t:a.t||'',reg:a.r||'',alt:gnd?0:(+a.alt_baro||+a.alt_geom||0),gs:Math.round(a.gs||0),trk:a.track??a.true_heading??p.trk??0,vr:a.baro_rate??a.geom_rate??0,sq:a.squawk||'',gate:null,t0:Date.now()-age*1000,lim:ac.age?200000:30000,path:null,dest:null,cont:0});if(age&&!gnd&&p.gs){const mv=p.gs*KT*age,r=p.trk*Math.PI/180;p.x+=Math.sin(r)*mv;p.y+=Math.cos(r)*mv}
   const d=Math.hypot(x,y);p.ph=gnd?(p.gs<3?'park':'taxi'):(p.alt<12000&&d<45000)?(p.vr<-250?'arr':p.vr>250?'dep':(Math.cos((Math.atan2(-x,-y)*180/Math.PI-p.trk)*Math.PI/180)>0?'arr':'dep')):'cru';
   p.fd=fdFind(p);if(p.fd){const r=p.fd.io==='A'?[p.fd.ap,'ICN']:['ICN',p.fd.ap];if(p.fd.ap){RT.set(cs,r);p.org=r[0];p.dst=r[1]}}
   const sg=p.ph==='park'&&p.fd&&GBY.get(p.fd.st);if(sg&&!sg.occ&&Math.hypot(sg.x-x,sg.y-y)<160){sg.occ=id;p.gate=sg.id}else
   if(p.ph==='park'){let b=null,bd=70;for(const g of gates){const e=Math.hypot(g.x-x,g.y-y);if(e<bd&&!g.occ){bd=e;b=g}}if(b){b.occ=id;p.gate=b.id}}}
- for(const id of[...planes.keys()])if(!seen.has(id))planes.delete(id);fillStands()}
+ for(const [id,p] of[...planes])if(!seen.has(id)&&!(p.path&&p.cont))planes.delete(id);fillStands()}
 // the simulation starts at once; live data takes over in the background as soon as any source answers
 async function goLive(){SBAD.clear();if(mode!=='live'){startSim();status(false,'시뮬레이션 · 실시간 연결 중…')}poll().then(ok=>{if(ok){sel=null;panel()}else if(mode!=='live')status(false,'시뮬레이션 항공편')})}
 setInterval(async()=>{if(mode!=='sim'||document.hidden||!navigator.onLine)return;SBAD.clear();if(await poll()){sel=null;panel()}},120000);
