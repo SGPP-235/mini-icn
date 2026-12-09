@@ -34,7 +34,7 @@ async function routes(ac) {
   if (!need.length) return;
   const body = JSON.stringify({ planes: need.map(a => ({ callsign: a.flight, lat: a.lat, lng: a.lon })) });
   let done = false;
-  for (const u of ['https://api.adsb.lol/api/0/routeset', 'https://adsb.im/api/0/routeset']) {
+  for (const u of ['https://api.adsb.lol/api/0/routeset']) {
     try {
       const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
       const r = await fetch(u, { method: 'POST', headers: { ...UA, 'content-type': 'application/json', accept: 'application/json' }, body, signal: c.signal }).finally(() => clearTimeout(t));
