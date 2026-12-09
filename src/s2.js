@@ -282,13 +282,13 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(M.infra.pk&&s>.3)for(const f of M.infra.pk)if(vis(f)&&f.sz>18){const C=carsIn(f,0);if(s>.7)drawStalls(g,f,0,s);drawCars(g,C.filter(c=>c[0]>X0&&c[0]<X1&&c[1]>Y0&&c[1]<Y1),0,s)}
  {const sm=s>.08,tm=s>.025;if(tm)fill(M.tpC,K.roadE,1);if(sm)stroke(M.rd.s,K.roadE,7,1.3);if(tm)stroke(M.rd.t,K.roadE,10,1.7);stroke(M.rd.p,K.roadE,15,2.6);if(sm)stroke(M.rd.s,K.road,5,.75);if(tm)stroke(M.rd.t,K.road,7.5,1);stroke(M.rd.p,K.road,12,1.7)}
  if(s>.012)stroke(M.rd.l,K.roadE,11.5,2);
- g.save();g.clip(bridgeClip(),'evenodd');stroke(M.rd.m,K.roadE,24,3.6);stroke(M.rd.m,K.road,20,2.5);
+ g.save();g.clip(bridgeClip(),'evenodd');stroke(M.rd.m,K.roadE,17.5,3.2);stroke(M.rd.m,K.road,14,2.3);
  if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}g.restore();if(s>.012)stroke(M.rd.l,K.road,8.5,1.3);if(s>.025)fill(M.tpF,K.road,1);
   // near the airport the ground roads are one fused surface: kerb islands, a light kerb edge, then asphalt, then lane marks
   if(M.rsF.length&&s>.06){g.save();g.clip(bridgeClip(),'evenodd');if(s>.12)fill(M.rsI,K.pe,0);fill(M.rsC,K.roadE,0);fill(M.rsF,K.road,0);
    if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}
    if(s>.8){g.globalAlpha=.55;g.setLineDash([2.5,5]);stroke(M.rd.t,K.mark,.22);stroke(M.rd.l,K.mark,.22);g.setLineDash([]);g.globalAlpha=1}g.restore()}
- if(s>.03)for(const [k,w] of[['um',20],['ul',8.5],['up',12],['ut',7.5],['us',5]]){const U=M.road[k]||[];if(!U.length||(k==='us'&&s<.12))continue;stroke(U,'rgba(28,28,26,.17)',w,1,'butt');
+ if(s>.03)for(const [k,w] of[['um',14],['ul',8.5],['up',12],['ut',7.5],['us',5]]){const U=M.road[k]||[];if(!U.length||(k==='us'&&s<.12))continue;stroke(U,'rgba(28,28,26,.17)',w,1,'butt');
   if(s>.2&&k!=='us'){g.setLineDash([4,5]);stroke(U,'rgba(226,221,204,.3)',.5,0,'butt');g.setLineDash([])}
   if(s>.1&&k!=='us'){for(const f of U){if(!vis(f)||f.sz<25)continue;const P=f.pts[0];for(const [i,j] of[[0,2],[P.length-2,P.length-4]]){if(j<0||j>=P.length)continue;const x=P[i],y=P[i+1],dx=P[j]-x,dy=P[j+1]-y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,h=w/2+1.2;g.save();g.translate(x,y);g.transform(ux,uy,-uy,ux,0,0);g.fillStyle='#242422';g.fillRect(0,-h+1,3,h*2-2);g.fillStyle='#9a978b';g.fillRect(-1.4,-h,1.4,h*2);g.restore()}}}}
  if(M.infra.pr)fill(M.infra.pr,K.pr,2);if(M.infra.prl)stroke(M.infra.prl,K.pr,3,.6);if(M.infra.pl)fill(M.infra.pl,K.pe,2);
@@ -307,6 +307,11 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(M.tws.length&&s>.05){fill(M.tws,K.shoulder,0);fill(M.twpA,K.twy,0);fill(M.twpC,K.conc,0)}else{if(s>.02)stroke(twy,K.shoulder,44,0);fill(M.conc,K.conc,0);stroke(M.twA,K.twy,30,.8);stroke(M.twC,K.conc,30,.8)}
  if(s>.8){g.globalAlpha=.5;texFill(M.twpC.length?M.twpC:M.conc,TX.slab,15/64,.7*fade(.8,2));g.globalAlpha=1}
  if(s>.06&&M.tsh.length)fill(M.tsh,'rgba(16,18,14,.38)',1);
+ // taxiway bridges over roads: the deck edge with its side face, a light parapet and short wing walls, so the taxiway reads as flat and the road dips under it
+ if(s>.08)for(const [x0,y0,ux,uy0,w] of M.brg){const x=x0,y=-y0,uy=-uy0,nx=-uy,ny=ux,h=w/2+2.2;if(x<X0-40||x>X1+40||y<Y0-40||y>Y1+40)continue;
+  const q=(a,b)=>[x+ux*a+nx*b,y+uy*a+ny*b];g.beginPath();g.moveTo(...q(0,-h));g.lineTo(...q(0,h));g.lineTo(...q(2.6,h));g.lineTo(...q(2.6,-h));g.closePath();g.fillStyle='#77756d';g.fill();
+  g.lineCap='butt';g.strokeStyle='#5f5d57';g.lineWidth=Math.max(.9,px(.7));g.beginPath();for(const sg of[-1,1]){g.moveTo(...q(.3,sg*(w/2+1)));g.lineTo(...q(14,sg*(w/2+1)))}g.stroke();
+  g.strokeStyle='#e2dfd3';g.lineWidth=Math.max(.7,px(.6));g.beginPath();g.moveTo(...q(-.4,-h-1));g.lineTo(...q(-.4,h+1));g.stroke()}
  // runways: asphalt with concrete end sections, paved shoulders and a 120 m stopway with yellow chevrons beyond each end
  for(const r of RW){const ax=r.a[0],ay=-r.a[1],bx=r.b[0],by=-r.b[1],ux=(bx-ax)/r.L,uy=(by-ay)/r.L,seg=(x0,y0,x1,y1)=>{g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};g.lineCap='butt';
   g.strokeStyle=K.rwyS;g.lineWidth=Math.max(r.w+15,px(2.4));seg(ax-ux*120,ay-uy*120,bx+ux*120,by+uy*120);
@@ -337,9 +342,9 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(s>.22){g.globalAlpha=.7;stroke(M.taxi,K.yel,.45,.7);g.globalAlpha=1}
  if(s>.28)for(const h of M.hold){const x=h[0],y=-h[1];if(x<X0||x>X1||y<Y0||y>Y1)continue;g.save();g.transform(h[2],-h[3],h[3],h[2],x,y);
   g.fillStyle='rgba(24,24,20,.5)';g.fillRect(-4.2,-17,4.8,34);g.fillStyle=K.yel;g.fillRect(-3.8,-16.5,.7,33);g.fillRect(-2.6,-16.5,.7,33);for(let t=-16.5;t<16;t+=3.2){g.fillRect(-1.4,t,.7,2);g.fillRect(-.2,t,.7,2)}
-  if(s>.6){g.fillStyle='#c41f26';g.fillRect(-21,-8.5,7,17);g.save();g.translate(-17.5,0);g.rotate(Math.PI/2);g.fillStyle='#fff';g.font='700 4.2px Arial,Helvetica,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(h[4],0,.2);g.restore()}
+  if(s>.6&&TXT.twy){g.fillStyle='#c41f26';g.fillRect(-21,-8.5,7,17);g.save();g.translate(-17.5,0);g.rotate(Math.PI/2);g.fillStyle='#fff';g.font='700 4.2px Arial,Helvetica,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(h[4],0,.2);g.restore()}
   g.restore()}
- if(s>.5){g.font='700 6px Arial,Helvetica,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const [x0,y0,an,ref] of M.tlab){const x=x0,y=-y0;if(x<X0||x>X1||y<Y0||y>Y1)continue;g.save();g.translate(x,y);let a=-an;const T0=g.getTransform(),sx=T0.a*Math.cos(a)+T0.c*Math.sin(a);if(sx<0)a+=Math.PI;g.rotate(a);const w=g.measureText(ref).width+3;g.fillStyle='#141412';g.fillRect(-w/2,-4,w,8);g.strokeStyle=K.yel;g.lineWidth=.4;g.strokeRect(-w/2+.6,-3.4,w-1.2,6.8);g.fillStyle=K.yel;g.fillText(ref,0,.3);g.restore()}}
+ if(s>.5&&TXT.twy){g.font='700 6px Arial,Helvetica,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const [x0,y0,an,ref] of M.tlab){const x=x0,y=-y0;if(x<X0||x>X1||y<Y0||y>Y1)continue;g.save();g.translate(x,y);let a=-an;const T0=g.getTransform(),sx=T0.a*Math.cos(a)+T0.c*Math.sin(a);if(sx<0)a+=Math.PI;g.rotate(a);const w=g.measureText(ref).width+3;g.fillStyle='#141412';g.fillRect(-w/2,-4,w,8);g.strokeStyle=K.yel;g.lineWidth=.4;g.strokeRect(-w/2+.6,-3.4,w-1.2,6.8);g.fillStyle=K.yel;g.fillText(ref,0,.3);g.restore()}}
  if(s>.3)for(const q of gates){if(q.x<X0-80||q.x>X1+80||-q.y<Y0-80||-q.y>Y1+80)continue;const a=q.hdg*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a);g.strokeStyle=K.yel;g.lineWidth=Math.max(.5,px(.9));g.lineCap='butt';g.beginPath();g.moveTo(q.x-ux*46,-q.y-uy*46);g.lineTo(q.x+ux*30,-q.y+uy*30);g.moveTo(q.x+ux*30+uy*5,-q.y+uy*30-ux*5);g.lineTo(q.x+ux*30-uy*5,-q.y+uy*30+ux*5);g.stroke()}
  // jet bridges
  drawStands(g,s,X0,X1,Y0,Y1);
@@ -357,12 +362,12 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
   quantize(r,cw,ch,false);g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.drawImage(RC,0,0,cw*P,ch*P);g.imageSmoothingEnabled=true;T()}
  // labels
  // labels are collected here in world space and drawn every frame after buildings, vehicles and aircraft, so nothing redrawn on top can hide them
- g.setTransform(DPR,0,0,DPR,0,0);BLAB=[];const lab=(x,y,t,col,al='center',font,dy=0)=>BLAB.push([x,y,t,col,al,font,dy]);
+ g.setTransform(DPR,0,0,DPR,0,0);BLAB=[];let LC='bld';const lab=(x,y,t,col,al='center',font,dy=0)=>BLAB.push([x,y,t,col,al,font,dy,LC]);
  if(s>.04&&s<1.6)for(const b of B)if(b.name&&b.sz*s>70)lab(b.cx+UP[0]*b.h,b.cy+UP[1]*b.h,b.name,K.text);
  if(TOWER&&s>.06)lab(TOWER.px+UP[0]*126,TOWER.py+UP[1]*126,'관제탑',K.text);
- if(s>.55)for(const q of gates){if(q.x<X0||q.x>X1||-q.y<Y0||-q.y>Y1)continue;const a=q.hdg*Math.PI/180;lab(q.x-Math.sin(a)*48,-q.y+Math.cos(a)*48,q.id,K.yel,'center','11px GalmuriMono11,monospace',4)}
- if(s>.025&&s<.2)for(const r of RW){lab(r.a[0],-r.a[1],r.names[0],K.mark,'center',undefined,14);lab(r.b[0],-r.b[1],r.names[1],K.mark,'center',undefined,-6)}
- if(s<.09&&s>.008)for(const b of M.bridges)lab(b.c[0]+UP[0]*250,b.c[1]+UP[1]*250,b.kind==='ib'?'인천대교':'영종대교',K.text,'center',undefined,-6);
+ LC='gate';if(s>.55)for(const q of gates){if(q.x<X0||q.x>X1||-q.y<Y0||-q.y>Y1)continue;const a=q.hdg*Math.PI/180;lab(q.x-Math.sin(a)*48,-q.y+Math.cos(a)*48,q.id,K.yel,'center','11px GalmuriMono11,monospace',4)}
+ LC='rwy';if(s>.025&&s<.2)for(const r of RW){lab(r.a[0],-r.a[1],r.names[0],K.mark,'center',undefined,14);lab(r.b[0],-r.b[1],r.names[1],K.mark,'center',undefined,-6)}
+ LC='bld';if(s<.09&&s>.008)for(const b of M.bridges)lab(b.c[0]+UP[0]*250,b.c[1]+UP[1]*250,b.kind==='ib'?'인천대교':'영종대교',K.text,'center',undefined,-6);
  if(s<.06)for(const [n,la,lo] of PLACES){const [x,y]=ll2xy(la,lo);if(Math.hypot(x,y)>R0-1800)continue;lab(x,-y,n,K.text)}
  // night lights layer (screen space)
  const l=lx;l.setTransform(1,0,0,1,0,0);l.clearRect(0,0,bw,bh);l.setTransform(DPR,0,0,DPR,0,0);
@@ -528,7 +533,7 @@ function render(){if(!W||!M)return;const S=view.s,E=eff(),h=kstHour(),tint=skyTi
  g.lineCap='round';for(const p of list){const tl=p.trail;if(tl.length<2)continue;const pts2=tl.map(q=>{const c=pj(m,q[0],-q[1]);return[c[0],c[1]-q[2]*.3048*HF*S]}),c=pj(m,p.x,-p.y);pts2.push([c[0],c[1]-(p.alt||0)*.3048*HF*S]);const n=pts2.length,col=p.id===sel?'210,58,44':'245,240,222';
   for(let i=1;i<n;i++){g.strokeStyle=`rgba(${col},${Math.pow(i/n,1.6)*.75})`;g.lineWidth=1+1.6*i/n;g.beginPath();g.moveTo(pts2[i-1][0],pts2[i-1][1]);g.lineTo(pts2[i][0],pts2[i][1]);g.stroke()}}
  // ground traffic interleaved with the buildings in front of it, then aircraft in the air
- hits=[];const ground=[],air=[];for(const p of list){const c=pj(m,p.x,-p.y);if(c[0]<-200||c[0]>W+200||c[1]<-400||c[1]>H+300)continue;(p.alt>200?air:ground).push(p)}
+ hits=[];const ground=[],air=[];for(const p of list){const c=pj(m,p.x,-p.y),lf=Math.max(0,(p.alt||0)*.3048*HF*S),pr=Math.max(200,90*S);if(c[0]<-pr||c[0]>W+pr||c[1]-lf<-pr*2||c[1]>H+lf+pr*1.5)continue;(p.alt>200?air:ground).push(p)}
  const GD=new Map(gates.map(q=>[q.id,q])),pdp=p=>{const q=p.ph==='park'&&p.gate!=null?GD.get(p.gate):null;return q&&q.dpo!=null?q.dpo:depth(p.x,-p.y)},items=ground.filter(p=>p.id!==sel).map(p=>({dp:pdp(p),p})),occP=ground.map(p=>[p.x,-p.y,pdp(p),80]);VDOT=[];VSH=[];
  if(S>.04&&VEH.length){const big=S>.2;for(const c of VEH){if(c.l.tun)continue;const q=vpos(c);if(q[0]*q[0]+q[1]*q[1]>3.8e8)continue;const sc=pj(m,q[0]+UP[0]*q[4],q[1]+UP[1]*q[4]);if(sc[0]<-30||sc[0]>W+30||sc[1]<-30||sc[1]>H+30)continue;q.push(c);
    if(!big){VDOT.push([sc[0],sc[1],c.col,q[2],q[3],c]);continue}let dp=depth(q[0],q[1]);if(c.l.dk)dp=Math.max(dp,c.l.dk.dp+.001);else if(q[4]>2)dp=1e12;items.push({dp,v:q});VSH.push(q);if(q[4]<2)occP.push([q[0],q[1],dp,12])}}
@@ -577,13 +582,19 @@ function render(){if(!W||!M)return;const S=view.s,E=eff(),h=kstHour(),tint=skyTi
  g.fillStyle=g.createPattern(TX.grain,'repeat');g.fillRect(0,0,W,H);
  // labels on top of everything on the ground; one that would overlap a label already placed is left out
  {const RS=[],fits=(X,Y,w)=>{const r=[X-w/2-5,Y-12,X+w/2+5,Y+4];for(const q of RS)if(r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])return false;RS.push(r);return true};
-  if(S>.18)for(const [x,y,z,t] of M.flabels||[]){const dep=t[0]==='출',zz=dep?z+6:0,[X,Y]=pj(m,x+UP[0]*zz,y+UP[1]*zz),Y2=Y+(dep?-6:14);g.font='11px Galmuri11,sans-serif';if(fits(X,Y2,g.measureText(t).width))txt(g,t,X,Y2,dep?'#ffd28a':'#bfe3ff','center','11px Galmuri11,sans-serif')}
-  for(const [x,y,t,col,al,font,dy] of BLAB){const [X,Y]=pj(m,x,y);if(X<-80||X>W+80||Y<-30||Y>H+30)continue;g.font=font||'12px Galmuri11,sans-serif';if(fits(X,Y+dy,g.measureText(t).width))txt(g,t,X,Y+dy,col,al,font)}}
+  if(S>.18&&TXT.floor)for(const [x,y,z,t] of M.flabels||[]){const dep=t[0]==='출',zz=dep?z+6:0,[X,Y]=pj(m,x+UP[0]*zz,y+UP[1]*zz),Y2=Y+(dep?-6:14);g.font='11px Galmuri11,sans-serif';if(fits(X,Y2,g.measureText(t).width))txt(g,t,X,Y2,dep?'#ffd28a':'#bfe3ff','center','11px Galmuri11,sans-serif')}
+  for(const [x,y,t,col,al,font,dy,lc] of BLAB){if(!TXT[lc])continue;const [X,Y]=pj(m,x,y);if(X<-80||X>W+80||Y<-30||Y>H+30)continue;g.font=font||'12px Galmuri11,sans-serif';if(fits(X,Y+dy,g.measureText(t).width))txt(g,t,X,Y+dy,col,al,font)}}
  g.font='11px GalmuriMono11,monospace';g.textAlign='left';
- for(const [p,X,Y,len] of hits){if(p.id===sel||(p.ph!=='park'&&(p.ph!=='taxi'||S>.25))){const on=p.id===sel,L=[p.cs];if(p.org&&p.dst&&(on||S>.045))L.push(p.org+'>'+p.dst);if(p.alt>200&&(S>.05||on))L.push(Math.round(p.alt/100)*100+'ft');
+ for(const [p,X,Y,len] of hits){if(p.id===sel||(TXT.ac&&p.ph!=='park'&&(p.ph!=='taxi'||S>.25))){const on=p.id===sel,L=[p.cs];if(p.org&&p.dst&&(on||S>.045))L.push(p.org+'>'+p.dst);if(p.alt>200&&(S>.05||on))L.push(Math.round(p.alt/100)*100+'ft');
    const w=Math.ceil(Math.max(...L.map(t=>g.measureText(t).width)))+9,h=L.length*11+4,x=Math.round(X+len*.5+8),y=Math.round(Y-h/2-4);g.strokeStyle='rgba(12,13,10,.7)';g.lineWidth=1;g.beginPath();g.moveTo(X+len*.3,Y);g.lineTo(x,y+h/2);g.stroke();
    g.fillStyle='rgba(14,15,12,.8)';g.fillRect(x,y,w,h);g.fillStyle=on?'#d23a2c':TAGC[p.ph]||'#a9a38d';g.fillRect(x,y,2,h);L.forEach((t,i)=>{g.fillStyle=i?(i===1?'#ffd28a':'#958f7b'):on?'#ff8a7a':'#e8e2cd';g.fillText(t,x+5,y+11+i*11-1)})}}
- drawMini(m)}
+ drawScale(S);drawMini(m)}
+// scale bar just above the minimap: a round distance near 70 px wide, and the zoom against the whole-area view
+function drawScale(S){if(!mini.clientWidth)return;const g=cx;g.setTransform(DPR,0,0,DPR,0,0);const mpp=1/S;let L=10;for(const v of[10,20,50,100,200,500,1000,2000,5000,10000])if(v/mpp<=78)L=v;
+ const bw=Math.round(L/mpp),t=L>=1000?(L/1000)+' km':L+' m',z='×'+(S/smin()).toFixed(S/smin()<10?1:0),r=W-8,y=H-8-mini.clientHeight-8;g.font='11px GalmuriMono11,monospace';
+ const tw=Math.ceil(g.measureText(t).width),zw=Math.ceil(g.measureText(z).width),w=Math.max(bw,tw)+zw+22,x=r-w;g.fillStyle='rgba(14,15,12,.82)';g.fillRect(x,y-20,w,20);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x+.5,y-19.5,w-1,19);
+ const bx=x+7;g.fillStyle='#ddd6c1';g.fillRect(bx,y-6,bw,2);g.fillRect(bx,y-9,1,5);g.fillRect(bx+bw-1,y-9,1,5);g.fillRect(bx+Math.round(bw/2),y-7,1,3);
+ g.textAlign='left';g.fillText(t,bx,y-10);g.fillStyle='#ffd28a';g.textAlign='right';g.fillText(z,r-6,y-7);g.textAlign='left'}
 const TAGC={arr:'#e08a3c',dep:'#79a6cf',taxi:'#a9a38d',cru:'#7c7868'};
 // ---- minimap: the whole 20 km circle, aircraft as dots, the current view as a frame ----
 const mini=$('mini'),mg=mini.getContext('2d'),mb=document.createElement('canvas'),MS=132,miniMat=()=>mat({x:0,y:0,s:MS/(2*(R0+500))},MS,MS);

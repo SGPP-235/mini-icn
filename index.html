@@ -72,6 +72,10 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
 .foot h3{margin:0 0 2px;font:700 13px Galmuri11,sans-serif;color:var(--ink)}
 .foot p{margin:0}.foot .copy{grid-column:1/-1;margin-top:6px;padding-top:8px;border-top:1px solid rgba(0,0,0,.35);font-size:11px}
 .src{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.fig:fullscreen,.fig.fsx{position:fixed;inset:0;width:100vw;height:100vh;min-height:0;z-index:50}
+.fig.fsOn .seg.nav{display:none}
+.txtw{position:relative}.txtm{position:absolute;top:31px;left:0;z-index:5;min-width:168px;background:var(--panel2);border:1px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.5);padding:6px 8px;font-size:12px;line-height:1.9}
+.txtm[hidden]{display:none}.txtm label{display:flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap}.txtm input{accent-color:#ffd28a;margin:0}.txtm .all{display:flex;gap:4px;margin-top:4px}.txtm .all button{min-height:22px;font-size:11px;flex:1}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{border-left:0;height:auto;min-height:0}.list{max-height:460px}.fig{height:62vh;min-height:380px}}
 @media(max-width:600px){#mini{width:96px;height:96px}.status{right:112px}select{max-width:92px}}
 @media(pointer:coarse){button,select{min-height:34px}}
@@ -92,9 +96,20 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
   <div class="fig" id="fig">
     <canvas id="cv"></canvas>
     <div class="ctl">
-      <div class="seg"><button id="vAirport" aria-pressed="true">공항</button><button id="vArea" aria-pressed="false">20km</button></div>
-      <div class="seg"><button id="zIn" aria-label="확대" title="확대">＋</button><button id="zOut" aria-label="축소" title="축소">－</button></div>
+      <div class="seg nav"><button id="vAirport" aria-pressed="true">공항</button><button id="vArea" aria-pressed="false">20km</button></div>
+      <div class="seg nav"><button id="zIn" aria-label="확대" title="확대">＋</button><button id="zOut" aria-label="축소" title="축소">－</button></div>
       <button id="spd" aria-pressed="false" title="시뮬레이션 4배속">×4</button>
+      <div class="txtw"><button id="txtB" aria-expanded="false" aria-controls="txtM" title="지도 글자 켜고 끄기">글자</button>
+        <div class="txtm" id="txtM" hidden>
+          <label><input type="checkbox" data-k="ac" checked>항공기 정보</label>
+          <label><input type="checkbox" data-k="bld" checked>건물·지명 이름</label>
+          <label><input type="checkbox" data-k="gate" checked>게이트 번호</label>
+          <label><input type="checkbox" data-k="floor" checked>출발·도착 층</label>
+          <label><input type="checkbox" data-k="rwy" checked>활주로 번호</label>
+          <label><input type="checkbox" data-k="twy" checked>유도로 표지판</label>
+          <div class="all"><button data-all="1">모두 켜기</button><button data-all="0">모두 끄기</button></div>
+        </div></div>
+      <button id="fsB" aria-pressed="false" title="전체화면 (15km 고정)">전체화면</button>
       <span class="sp"></span>
       <select id="selT" aria-label="시각 미리보기"><option value="auto">시각: 실시간</option><option value="6.2">새벽</option><option value="9">아침</option><option value="13">한낮</option><option value="17.1">노을</option><option value="18">해 진 직후</option><option value="22">밤</option></select>
       <select id="selW" aria-label="날씨 미리보기"><option value="auto">날씨: 실시간</option><option value="clear">맑음</option><option value="cloudy">구름 조금</option><option value="overcast">흐림</option><option value="rain">비</option><option value="storm">뇌우</option><option value="snow">눈</option><option value="fog">안개</option></select>
@@ -115,7 +130,7 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
   <div><h3>지도 데이터</h3><p>활주로, 유도로, 계류장, 게이트, 건물 1만 3천여 동, 해안선, 공항을 오가는 도로, 숲과 농지는 <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a> 2026년 11월판(© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자, ODbL)의 실제 좌표입니다. 산 음영은 Mapzen Terrain 고도 자료로 만들었고 바다와 공항에는 넣지 않았습니다. 반경 20km 밖은 구름으로 덮었고, 해안의 갯벌과 얕은 물은 해안선에서 거리로 그린 표현입니다. 제1터미널의 은색 분절 지붕과 청록 탑승동, 제2터미널의 흰 본관과 민트색 테두리는 항공사진을 참고해 직접 그렸고, 높이 자료가 없는 건물은 용도와 크기로 추정했습니다.</p></div>
   <div><h3>항공 데이터</h3><p>실시간 모드는 공개 ADS-B 데이터(무료, 키 없음)를 8초마다 받습니다. <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>, <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>, <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> 순서로 시도하고 출발·도착 공항은 adsb.lol 노선 자료로 채웁니다. 주소에 ?api=프록시주소를 붙이면 그 프록시를 먼저 씁니다. 모두 안 되면 실제 유도로망을 따라 움직이는 시뮬레이션으로 바뀌고, 바람 방향에 맞춰 활주로 방향을 고릅니다. 기체는 기종별 실제 길이, 날개폭, 엔진 수, 날개 끝 모양(샤클렛, 윙렛, 레이크드 팁)으로 그렸고 항공사 색은 단순화한 표현입니다.</p>
     <div class="src"><button id="retry">실시간 다시 시도</button><button id="toSim">시뮬레이션 보기</button></div></div>
-  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다.</p></div>
+  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다. 위쪽 '글자' 메뉴로 항공기 정보, 건물 이름, 게이트 번호 같은 글자를 따로 끌 수 있고, '전체화면'은 공항 반경 15km를 고정된 화면으로 보여 줍니다(Esc로 나가기). 미니맵 위 막대는 지금 확대 비율의 축척입니다.</p></div>
   <p class="copy">© 2026 상호 (<a href="https://github.com/SGPP-235" target="_blank" rel="noopener">SGPP-235</a>). mini ICN의 디자인, 그림, 코드의 저작권은 상호에게 있으며 무단 복제와 재배포를 금합니다. 지도 데이터(map.json)는 OpenStreetMap 기여자와 Overture Maps의 ODbL 자료이고, 항공·날씨 자료는 각 제공처의 조건을 따릅니다.</p>
 </section>
 <script>
@@ -161,6 +176,8 @@ const AREAS=['제1여객터미널','탑승동','제2여객터미널'];
 const KT=.5144;
 // ---- state ----
 let planes=new Map(),mode='init',speed=1,sel=null,tab='fl',lastFetch=0,simNext={arr:0,dep:0},M=null,gates=[],RW=[],TOWER=null;
+// which map texts are shown (the 글자 menu); kept between visits when storage is allowed
+const TXT={ac:1,bld:1,gate:1,floor:1,rwy:1,twy:1};try{Object.assign(TXT,JSON.parse(localStorage.getItem('miniicn.txt')||'{}'))}catch(e){}
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)];
 const view={x:0,y:0,s:.1,tx:0,ty:0,ts:.1};
 // ---- map data ----
@@ -191,7 +208,7 @@ function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux
  return Object.assign(f,{kind,h,z0,name,roof,sh:z0?null:sh,walls,fl,col,wc:[shade(col,.86),shade(col,.7),shade(col,.54)],hash,cx,cy,dp:depth(cx,cy),bx0:Math.min(f.x0,f.x0+ux),bx1:Math.max(f.x1,f.x1+ux),by0:Math.min(f.y0,f.y0+uy),by1:Math.max(f.y1,f.y1+uy)})}
 function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([w,l])=>Object.assign(feat([l],false),{w})),cover:{},infra:{},road:{},tc:[D.tc[0],-D.tc[1]]};
  for(const k in D.cover)M.cover[k]=polys(D.cover[k]);for(const k in D.infra)M.infra[k]=k==='prl'?lines(D.infra[k]):polys(D.infra[k]);for(const k in D.road)M.road[k]=lines(D.road[k]);M.rd={};for(const c of'mlpts')M.rd[c]=(M.road[c]||[]).concat(M.road['o'+c]||[]);{const T=D.road_tp||{};M.tpC=polys(T.c||[]);M.tpF=polys(T.f||[])};{const S=D.road_surf||{};M.rsF=polys(S.f||[]);M.rsC=polys(S.c||[]);M.rsI=polys(S.i||[])}
- const A=D.air;M.area=polys(A.area);M.apron=polys(A.apron);M.twp=polys(A.twp);M.conc=polys(A.conc||[]);M.heli=polys(A.heli);M.stop=lines(A.stop);M.tsh=polys(A.tsh||[]);M.tedge=lines(A.tedge||[]);M.twpA=polys(A.twpA||[]);M.twpC=polys(A.twpC||[]);M.tws=polys(A.tws||[]);M.hold=A.hold||[];M.tlab=A.tlab||[];
+ const A=D.air;M.area=polys(A.area);M.apron=polys(A.apron);M.twp=polys(A.twp);M.conc=polys(A.conc||[]);M.heli=polys(A.heli);M.stop=lines(A.stop);M.tsh=polys(A.tsh||[]);M.tedge=lines(A.tedge||[]);M.twpA=polys(A.twpA||[]);M.twpC=polys(A.twpC||[]);M.tws=polys(A.tws||[]);M.brg=A.brg||[];M.hold=A.hold||[];M.tlab=A.tlab||[];
  M.taxi=A.taxi.map(([tw,ref,l])=>{const f=feat([l],false);f.tw=tw;f.ref=ref;addLine(f.pts[0],tw?1:1.15,0);return f});
  RW=A.rwy.map(r=>{const f=feat([r.l],false),d=f.pts[0],n=d.length,ids=addLine(d,6,1),a=[d[0],-d[1]],b=[d[n-2],-d[n-1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),brg=(Math.atan2(b[0]-a[0],b[1]-a[1])*180/Math.PI+360)%360,nm=r.ref.split('/'),df=s=>Math.abs(((parseInt(s)*10-brg+540)%360)-180),first=df(nm[0])<df(nm[1])?0:1;
   return Object.assign(f,{ref:r.ref,w:r.w,ce:r.ce||300,a,b,L,brg,ids,names:[nm[first],nm[1-first]]})});
@@ -577,13 +594,13 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(M.infra.pk&&s>.3)for(const f of M.infra.pk)if(vis(f)&&f.sz>18){const C=carsIn(f,0);if(s>.7)drawStalls(g,f,0,s);drawCars(g,C.filter(c=>c[0]>X0&&c[0]<X1&&c[1]>Y0&&c[1]<Y1),0,s)}
  {const sm=s>.08,tm=s>.025;if(tm)fill(M.tpC,K.roadE,1);if(sm)stroke(M.rd.s,K.roadE,7,1.3);if(tm)stroke(M.rd.t,K.roadE,10,1.7);stroke(M.rd.p,K.roadE,15,2.6);if(sm)stroke(M.rd.s,K.road,5,.75);if(tm)stroke(M.rd.t,K.road,7.5,1);stroke(M.rd.p,K.road,12,1.7)}
  if(s>.012)stroke(M.rd.l,K.roadE,11.5,2);
- g.save();g.clip(bridgeClip(),'evenodd');stroke(M.rd.m,K.roadE,24,3.6);stroke(M.rd.m,K.road,20,2.5);
+ g.save();g.clip(bridgeClip(),'evenodd');stroke(M.rd.m,K.roadE,17.5,3.2);stroke(M.rd.m,K.road,14,2.3);
  if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}g.restore();if(s>.012)stroke(M.rd.l,K.road,8.5,1.3);if(s>.025)fill(M.tpF,K.road,1);
   // near the airport the ground roads are one fused surface: kerb islands, a light kerb edge, then asphalt, then lane marks
   if(M.rsF.length&&s>.06){g.save();g.clip(bridgeClip(),'evenodd');if(s>.12)fill(M.rsI,K.pe,0);fill(M.rsC,K.roadE,0);fill(M.rsF,K.road,0);
    if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}
    if(s>.8){g.globalAlpha=.55;g.setLineDash([2.5,5]);stroke(M.rd.t,K.mark,.22);stroke(M.rd.l,K.mark,.22);g.setLineDash([]);g.globalAlpha=1}g.restore()}
- if(s>.03)for(const [k,w] of[['um',20],['ul',8.5],['up',12],['ut',7.5],['us',5]]){const U=M.road[k]||[];if(!U.length||(k==='us'&&s<.12))continue;stroke(U,'rgba(28,28,26,.17)',w,1,'butt');
+ if(s>.03)for(const [k,w] of[['um',14],['ul',8.5],['up',12],['ut',7.5],['us',5]]){const U=M.road[k]||[];if(!U.length||(k==='us'&&s<.12))continue;stroke(U,'rgba(28,28,26,.17)',w,1,'butt');
   if(s>.2&&k!=='us'){g.setLineDash([4,5]);stroke(U,'rgba(226,221,204,.3)',.5,0,'butt');g.setLineDash([])}
   if(s>.1&&k!=='us'){for(const f of U){if(!vis(f)||f.sz<25)continue;const P=f.pts[0];for(const [i,j] of[[0,2],[P.length-2,P.length-4]]){if(j<0||j>=P.length)continue;const x=P[i],y=P[i+1],dx=P[j]-x,dy=P[j+1]-y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,h=w/2+1.2;g.save();g.translate(x,y);g.transform(ux,uy,-uy,ux,0,0);g.fillStyle='#242422';g.fillRect(0,-h+1,3,h*2-2);g.fillStyle='#9a978b';g.fillRect(-1.4,-h,1.4,h*2);g.restore()}}}}
  if(M.infra.pr)fill(M.infra.pr,K.pr,2);if(M.infra.prl)stroke(M.infra.prl,K.pr,3,.6);if(M.infra.pl)fill(M.infra.pl,K.pe,2);
@@ -602,6 +619,11 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(M.tws.length&&s>.05){fill(M.tws,K.shoulder,0);fill(M.twpA,K.twy,0);fill(M.twpC,K.conc,0)}else{if(s>.02)stroke(twy,K.shoulder,44,0);fill(M.conc,K.conc,0);stroke(M.twA,K.twy,30,.8);stroke(M.twC,K.conc,30,.8)}
  if(s>.8){g.globalAlpha=.5;texFill(M.twpC.length?M.twpC:M.conc,TX.slab,15/64,.7*fade(.8,2));g.globalAlpha=1}
  if(s>.06&&M.tsh.length)fill(M.tsh,'rgba(16,18,14,.38)',1);
+ // taxiway bridges over roads: the deck edge with its side face, a light parapet and short wing walls, so the taxiway reads as flat and the road dips under it
+ if(s>.08)for(const [x0,y0,ux,uy0,w] of M.brg){const x=x0,y=-y0,uy=-uy0,nx=-uy,ny=ux,h=w/2+2.2;if(x<X0-40||x>X1+40||y<Y0-40||y>Y1+40)continue;
+  const q=(a,b)=>[x+ux*a+nx*b,y+uy*a+ny*b];g.beginPath();g.moveTo(...q(0,-h));g.lineTo(...q(0,h));g.lineTo(...q(2.6,h));g.lineTo(...q(2.6,-h));g.closePath();g.fillStyle='#77756d';g.fill();
+  g.lineCap='butt';g.strokeStyle='#5f5d57';g.lineWidth=Math.max(.9,px(.7));g.beginPath();for(const sg of[-1,1]){g.moveTo(...q(.3,sg*(w/2+1)));g.lineTo(...q(14,sg*(w/2+1)))}g.stroke();
+  g.strokeStyle='#e2dfd3';g.lineWidth=Math.max(.7,px(.6));g.beginPath();g.moveTo(...q(-.4,-h-1));g.lineTo(...q(-.4,h+1));g.stroke()}
  // runways: asphalt with concrete end sections, paved shoulders and a 120 m stopway with yellow chevrons beyond each end
  for(const r of RW){const ax=r.a[0],ay=-r.a[1],bx=r.b[0],by=-r.b[1],ux=(bx-ax)/r.L,uy=(by-ay)/r.L,seg=(x0,y0,x1,y1)=>{g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};g.lineCap='butt';
   g.strokeStyle=K.rwyS;g.lineWidth=Math.max(r.w+15,px(2.4));seg(ax-ux*120,ay-uy*120,bx+ux*120,by+uy*120);
@@ -632,9 +654,9 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(s>.22){g.globalAlpha=.7;stroke(M.taxi,K.yel,.45,.7);g.globalAlpha=1}
  if(s>.28)for(const h of M.hold){const x=h[0],y=-h[1];if(x<X0||x>X1||y<Y0||y>Y1)continue;g.save();g.transform(h[2],-h[3],h[3],h[2],x,y);
   g.fillStyle='rgba(24,24,20,.5)';g.fillRect(-4.2,-17,4.8,34);g.fillStyle=K.yel;g.fillRect(-3.8,-16.5,.7,33);g.fillRect(-2.6,-16.5,.7,33);for(let t=-16.5;t<16;t+=3.2){g.fillRect(-1.4,t,.7,2);g.fillRect(-.2,t,.7,2)}
-  if(s>.6){g.fillStyle='#c41f26';g.fillRect(-21,-8.5,7,17);g.save();g.translate(-17.5,0);g.rotate(Math.PI/2);g.fillStyle='#fff';g.font='700 4.2px Arial,Helvetica,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(h[4],0,.2);g.restore()}
+  if(s>.6&&TXT.twy){g.fillStyle='#c41f26';g.fillRect(-21,-8.5,7,17);g.save();g.translate(-17.5,0);g.rotate(Math.PI/2);g.fillStyle='#fff';g.font='700 4.2px Arial,Helvetica,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(h[4],0,.2);g.restore()}
   g.restore()}
- if(s>.5){g.font='700 6px Arial,Helvetica,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const [x0,y0,an,ref] of M.tlab){const x=x0,y=-y0;if(x<X0||x>X1||y<Y0||y>Y1)continue;g.save();g.translate(x,y);let a=-an;const T0=g.getTransform(),sx=T0.a*Math.cos(a)+T0.c*Math.sin(a);if(sx<0)a+=Math.PI;g.rotate(a);const w=g.measureText(ref).width+3;g.fillStyle='#141412';g.fillRect(-w/2,-4,w,8);g.strokeStyle=K.yel;g.lineWidth=.4;g.strokeRect(-w/2+.6,-3.4,w-1.2,6.8);g.fillStyle=K.yel;g.fillText(ref,0,.3);g.restore()}}
+ if(s>.5&&TXT.twy){g.font='700 6px Arial,Helvetica,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const [x0,y0,an,ref] of M.tlab){const x=x0,y=-y0;if(x<X0||x>X1||y<Y0||y>Y1)continue;g.save();g.translate(x,y);let a=-an;const T0=g.getTransform(),sx=T0.a*Math.cos(a)+T0.c*Math.sin(a);if(sx<0)a+=Math.PI;g.rotate(a);const w=g.measureText(ref).width+3;g.fillStyle='#141412';g.fillRect(-w/2,-4,w,8);g.strokeStyle=K.yel;g.lineWidth=.4;g.strokeRect(-w/2+.6,-3.4,w-1.2,6.8);g.fillStyle=K.yel;g.fillText(ref,0,.3);g.restore()}}
  if(s>.3)for(const q of gates){if(q.x<X0-80||q.x>X1+80||-q.y<Y0-80||-q.y>Y1+80)continue;const a=q.hdg*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a);g.strokeStyle=K.yel;g.lineWidth=Math.max(.5,px(.9));g.lineCap='butt';g.beginPath();g.moveTo(q.x-ux*46,-q.y-uy*46);g.lineTo(q.x+ux*30,-q.y+uy*30);g.moveTo(q.x+ux*30+uy*5,-q.y+uy*30-ux*5);g.lineTo(q.x+ux*30-uy*5,-q.y+uy*30+ux*5);g.stroke()}
  // jet bridges
  drawStands(g,s,X0,X1,Y0,Y1);
@@ -652,12 +674,12 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
   quantize(r,cw,ch,false);g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.drawImage(RC,0,0,cw*P,ch*P);g.imageSmoothingEnabled=true;T()}
  // labels
  // labels are collected here in world space and drawn every frame after buildings, vehicles and aircraft, so nothing redrawn on top can hide them
- g.setTransform(DPR,0,0,DPR,0,0);BLAB=[];const lab=(x,y,t,col,al='center',font,dy=0)=>BLAB.push([x,y,t,col,al,font,dy]);
+ g.setTransform(DPR,0,0,DPR,0,0);BLAB=[];let LC='bld';const lab=(x,y,t,col,al='center',font,dy=0)=>BLAB.push([x,y,t,col,al,font,dy,LC]);
  if(s>.04&&s<1.6)for(const b of B)if(b.name&&b.sz*s>70)lab(b.cx+UP[0]*b.h,b.cy+UP[1]*b.h,b.name,K.text);
  if(TOWER&&s>.06)lab(TOWER.px+UP[0]*126,TOWER.py+UP[1]*126,'관제탑',K.text);
- if(s>.55)for(const q of gates){if(q.x<X0||q.x>X1||-q.y<Y0||-q.y>Y1)continue;const a=q.hdg*Math.PI/180;lab(q.x-Math.sin(a)*48,-q.y+Math.cos(a)*48,q.id,K.yel,'center','11px GalmuriMono11,monospace',4)}
- if(s>.025&&s<.2)for(const r of RW){lab(r.a[0],-r.a[1],r.names[0],K.mark,'center',undefined,14);lab(r.b[0],-r.b[1],r.names[1],K.mark,'center',undefined,-6)}
- if(s<.09&&s>.008)for(const b of M.bridges)lab(b.c[0]+UP[0]*250,b.c[1]+UP[1]*250,b.kind==='ib'?'인천대교':'영종대교',K.text,'center',undefined,-6);
+ LC='gate';if(s>.55)for(const q of gates){if(q.x<X0||q.x>X1||-q.y<Y0||-q.y>Y1)continue;const a=q.hdg*Math.PI/180;lab(q.x-Math.sin(a)*48,-q.y+Math.cos(a)*48,q.id,K.yel,'center','11px GalmuriMono11,monospace',4)}
+ LC='rwy';if(s>.025&&s<.2)for(const r of RW){lab(r.a[0],-r.a[1],r.names[0],K.mark,'center',undefined,14);lab(r.b[0],-r.b[1],r.names[1],K.mark,'center',undefined,-6)}
+ LC='bld';if(s<.09&&s>.008)for(const b of M.bridges)lab(b.c[0]+UP[0]*250,b.c[1]+UP[1]*250,b.kind==='ib'?'인천대교':'영종대교',K.text,'center',undefined,-6);
  if(s<.06)for(const [n,la,lo] of PLACES){const [x,y]=ll2xy(la,lo);if(Math.hypot(x,y)>R0-1800)continue;lab(x,-y,n,K.text)}
  // night lights layer (screen space)
  const l=lx;l.setTransform(1,0,0,1,0,0);l.clearRect(0,0,bw,bh);l.setTransform(DPR,0,0,DPR,0,0);
@@ -823,7 +845,7 @@ function render(){if(!W||!M)return;const S=view.s,E=eff(),h=kstHour(),tint=skyTi
  g.lineCap='round';for(const p of list){const tl=p.trail;if(tl.length<2)continue;const pts2=tl.map(q=>{const c=pj(m,q[0],-q[1]);return[c[0],c[1]-q[2]*.3048*HF*S]}),c=pj(m,p.x,-p.y);pts2.push([c[0],c[1]-(p.alt||0)*.3048*HF*S]);const n=pts2.length,col=p.id===sel?'210,58,44':'245,240,222';
   for(let i=1;i<n;i++){g.strokeStyle=`rgba(${col},${Math.pow(i/n,1.6)*.75})`;g.lineWidth=1+1.6*i/n;g.beginPath();g.moveTo(pts2[i-1][0],pts2[i-1][1]);g.lineTo(pts2[i][0],pts2[i][1]);g.stroke()}}
  // ground traffic interleaved with the buildings in front of it, then aircraft in the air
- hits=[];const ground=[],air=[];for(const p of list){const c=pj(m,p.x,-p.y);if(c[0]<-200||c[0]>W+200||c[1]<-400||c[1]>H+300)continue;(p.alt>200?air:ground).push(p)}
+ hits=[];const ground=[],air=[];for(const p of list){const c=pj(m,p.x,-p.y),lf=Math.max(0,(p.alt||0)*.3048*HF*S),pr=Math.max(200,90*S);if(c[0]<-pr||c[0]>W+pr||c[1]-lf<-pr*2||c[1]>H+lf+pr*1.5)continue;(p.alt>200?air:ground).push(p)}
  const GD=new Map(gates.map(q=>[q.id,q])),pdp=p=>{const q=p.ph==='park'&&p.gate!=null?GD.get(p.gate):null;return q&&q.dpo!=null?q.dpo:depth(p.x,-p.y)},items=ground.filter(p=>p.id!==sel).map(p=>({dp:pdp(p),p})),occP=ground.map(p=>[p.x,-p.y,pdp(p),80]);VDOT=[];VSH=[];
  if(S>.04&&VEH.length){const big=S>.2;for(const c of VEH){if(c.l.tun)continue;const q=vpos(c);if(q[0]*q[0]+q[1]*q[1]>3.8e8)continue;const sc=pj(m,q[0]+UP[0]*q[4],q[1]+UP[1]*q[4]);if(sc[0]<-30||sc[0]>W+30||sc[1]<-30||sc[1]>H+30)continue;q.push(c);
    if(!big){VDOT.push([sc[0],sc[1],c.col,q[2],q[3],c]);continue}let dp=depth(q[0],q[1]);if(c.l.dk)dp=Math.max(dp,c.l.dk.dp+.001);else if(q[4]>2)dp=1e12;items.push({dp,v:q});VSH.push(q);if(q[4]<2)occP.push([q[0],q[1],dp,12])}}
@@ -872,13 +894,19 @@ function render(){if(!W||!M)return;const S=view.s,E=eff(),h=kstHour(),tint=skyTi
  g.fillStyle=g.createPattern(TX.grain,'repeat');g.fillRect(0,0,W,H);
  // labels on top of everything on the ground; one that would overlap a label already placed is left out
  {const RS=[],fits=(X,Y,w)=>{const r=[X-w/2-5,Y-12,X+w/2+5,Y+4];for(const q of RS)if(r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1])return false;RS.push(r);return true};
-  if(S>.18)for(const [x,y,z,t] of M.flabels||[]){const dep=t[0]==='출',zz=dep?z+6:0,[X,Y]=pj(m,x+UP[0]*zz,y+UP[1]*zz),Y2=Y+(dep?-6:14);g.font='11px Galmuri11,sans-serif';if(fits(X,Y2,g.measureText(t).width))txt(g,t,X,Y2,dep?'#ffd28a':'#bfe3ff','center','11px Galmuri11,sans-serif')}
-  for(const [x,y,t,col,al,font,dy] of BLAB){const [X,Y]=pj(m,x,y);if(X<-80||X>W+80||Y<-30||Y>H+30)continue;g.font=font||'12px Galmuri11,sans-serif';if(fits(X,Y+dy,g.measureText(t).width))txt(g,t,X,Y+dy,col,al,font)}}
+  if(S>.18&&TXT.floor)for(const [x,y,z,t] of M.flabels||[]){const dep=t[0]==='출',zz=dep?z+6:0,[X,Y]=pj(m,x+UP[0]*zz,y+UP[1]*zz),Y2=Y+(dep?-6:14);g.font='11px Galmuri11,sans-serif';if(fits(X,Y2,g.measureText(t).width))txt(g,t,X,Y2,dep?'#ffd28a':'#bfe3ff','center','11px Galmuri11,sans-serif')}
+  for(const [x,y,t,col,al,font,dy,lc] of BLAB){if(!TXT[lc])continue;const [X,Y]=pj(m,x,y);if(X<-80||X>W+80||Y<-30||Y>H+30)continue;g.font=font||'12px Galmuri11,sans-serif';if(fits(X,Y+dy,g.measureText(t).width))txt(g,t,X,Y+dy,col,al,font)}}
  g.font='11px GalmuriMono11,monospace';g.textAlign='left';
- for(const [p,X,Y,len] of hits){if(p.id===sel||(p.ph!=='park'&&(p.ph!=='taxi'||S>.25))){const on=p.id===sel,L=[p.cs];if(p.org&&p.dst&&(on||S>.045))L.push(p.org+'>'+p.dst);if(p.alt>200&&(S>.05||on))L.push(Math.round(p.alt/100)*100+'ft');
+ for(const [p,X,Y,len] of hits){if(p.id===sel||(TXT.ac&&p.ph!=='park'&&(p.ph!=='taxi'||S>.25))){const on=p.id===sel,L=[p.cs];if(p.org&&p.dst&&(on||S>.045))L.push(p.org+'>'+p.dst);if(p.alt>200&&(S>.05||on))L.push(Math.round(p.alt/100)*100+'ft');
    const w=Math.ceil(Math.max(...L.map(t=>g.measureText(t).width)))+9,h=L.length*11+4,x=Math.round(X+len*.5+8),y=Math.round(Y-h/2-4);g.strokeStyle='rgba(12,13,10,.7)';g.lineWidth=1;g.beginPath();g.moveTo(X+len*.3,Y);g.lineTo(x,y+h/2);g.stroke();
    g.fillStyle='rgba(14,15,12,.8)';g.fillRect(x,y,w,h);g.fillStyle=on?'#d23a2c':TAGC[p.ph]||'#a9a38d';g.fillRect(x,y,2,h);L.forEach((t,i)=>{g.fillStyle=i?(i===1?'#ffd28a':'#958f7b'):on?'#ff8a7a':'#e8e2cd';g.fillText(t,x+5,y+11+i*11-1)})}}
- drawMini(m)}
+ drawScale(S);drawMini(m)}
+// scale bar just above the minimap: a round distance near 70 px wide, and the zoom against the whole-area view
+function drawScale(S){if(!mini.clientWidth)return;const g=cx;g.setTransform(DPR,0,0,DPR,0,0);const mpp=1/S;let L=10;for(const v of[10,20,50,100,200,500,1000,2000,5000,10000])if(v/mpp<=78)L=v;
+ const bw=Math.round(L/mpp),t=L>=1000?(L/1000)+' km':L+' m',z='×'+(S/smin()).toFixed(S/smin()<10?1:0),r=W-8,y=H-8-mini.clientHeight-8;g.font='11px GalmuriMono11,monospace';
+ const tw=Math.ceil(g.measureText(t).width),zw=Math.ceil(g.measureText(z).width),w=Math.max(bw,tw)+zw+22,x=r-w;g.fillStyle='rgba(14,15,12,.82)';g.fillRect(x,y-20,w,20);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x+.5,y-19.5,w-1,19);
+ const bx=x+7;g.fillStyle='#ddd6c1';g.fillRect(bx,y-6,bw,2);g.fillRect(bx,y-9,1,5);g.fillRect(bx+bw-1,y-9,1,5);g.fillRect(bx+Math.round(bw/2),y-7,1,3);
+ g.textAlign='left';g.fillText(t,bx,y-10);g.fillStyle='#ffd28a';g.textAlign='right';g.fillText(z,r-6,y-7);g.textAlign='left'}
 const TAGC={arr:'#e08a3c',dep:'#79a6cf',taxi:'#a9a38d',cru:'#7c7868'};
 // ---- minimap: the whole 20 km circle, aircraft as dots, the current view as a frame ----
 const mini=$('mini'),mg=mini.getContext('2d'),mb=document.createElement('canvas'),MS=132,miniMat=()=>mat({x:0,y:0,s:MS/(2*(R0+500))},MS,MS);
@@ -914,7 +942,7 @@ function setView(k){const air=k==='air';if(air){view.tx=420;view.ty=-520;view.ts
  $('vAirport').setAttribute('aria-pressed',air);$('vArea').setAttribute('aria-pressed',!air)}
 // world offset that brings an aircraft drawn at altitude to the centre of the screen
 const liftOff=p=>{const a=(p.alt||0)*.3048*HF/KC;return[SB*a,CB*a]};
-function focus(p,zoomIn){const o=liftOff(p);view.tx=p.x+o[0];view.ty=p.y+o[1];if(zoomIn)view.ts=clampS(Math.max(view.ts,p.ph==='park'||p.ph==='taxi'?.9:p.ph==='cru'?.06:.3));clampC()}
+function focus(p,zoomIn){if(FS)return;const o=liftOff(p);view.tx=p.x+o[0];view.ty=p.y+o[1];if(zoomIn)view.ts=clampS(Math.max(view.ts,p.ph==='park'||p.ph==='taxi'?.9:p.ph==='cru'?.06:.3));clampC()}
 $('vAirport').onclick=()=>{follow=false;setView('air')};$('vArea').onclick=()=>{follow=false;setView('area')};
 $('spd').onclick=e=>{speed=speed===1?4:1;e.currentTarget.setAttribute('aria-pressed',speed===4)};
 $('tFl').onclick=()=>{tab='fl';$('tFl').setAttribute('aria-pressed',true);$('tGt').setAttribute('aria-pressed',false);panel()};
@@ -923,8 +951,8 @@ $('list').onclick=e=>{const r=e.target.closest('[data-id]');if(!r)return;sel=r.d
 $('retry').onclick=()=>{planes.clear();sel=null;goLive().then(panel)};$('toSim').onclick=()=>{sel=null;startSim();panel()};
 $('selW').onchange=()=>{parts=[];dirty=true;wxUI()};$('selT').onchange=()=>panel();
 let moved=0,follow=false;const pts=new Map();
-function panBy(dX,dY){follow=false;const m=mat(view,W,H),det=m[0]*m[3]-m[1]*m[2],dpx=(m[3]*dX-m[2]*dY)/det,dpy=(-m[1]*dX+m[0]*dY)/det;view.x-=dpx;view.y+=dpy;view.tx=view.x;view.ty=view.y;clampC();view.x=view.tx;view.y=view.ty}
-function zoom(f,mx,my){lastMove=performance.now();if(follow){const p=planes.get(sel);if(p){const c=pj(mat(view,W,H),p.x,-p.y);mx=c[0];my=c[1]-(p.alt||0)*.3048*HF*view.s}}const m0=mat(view,W,H),P=unpj(m0,mx,my);view.s=clampS(view.s*f);const m1=mat(view,W,H),Q=unpj(m1,mx,my);view.x+=P[0]-Q[0];view.y-=P[1]-Q[1];view.tx=view.x;view.ty=view.y;view.ts=view.s;clampC();view.x=view.tx;view.y=view.ty}
+function panBy(dX,dY){if(FS)return;follow=false;const m=mat(view,W,H),det=m[0]*m[3]-m[1]*m[2],dpx=(m[3]*dX-m[2]*dY)/det,dpy=(-m[1]*dX+m[0]*dY)/det;view.x-=dpx;view.y+=dpy;view.tx=view.x;view.ty=view.y;clampC();view.x=view.tx;view.y=view.ty}
+function zoom(f,mx,my){if(FS)return;lastMove=performance.now();if(follow){const p=planes.get(sel);if(p){const c=pj(mat(view,W,H),p.x,-p.y);mx=c[0];my=c[1]-(p.alt||0)*.3048*HF*view.s}}const m0=mat(view,W,H),P=unpj(m0,mx,my);view.s=clampS(view.s*f);const m1=mat(view,W,H),Q=unpj(m1,mx,my);view.x+=P[0]-Q[0];view.y-=P[1]-Q[1];view.tx=view.x;view.ty=view.y;view.ts=view.s;clampC();view.x=view.tx;view.y=view.ty}
 fig.addEventListener('pointerdown',e=>{if(e.target!==cv)return;fig.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);moved=0});
 fig.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(pts.size===2){const [a,b]=[...pts.values()],o=[...pts.entries()].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(prev[0]-o[0],prev[1]-o[1]),d1=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d0>0)zoom(d1/d0,(a[0]+b[0])/2,(a[1]+b[1])/2);moved=9;return}
@@ -932,8 +960,22 @@ fig.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const pre
 fig.addEventListener('pointerup',e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(moved<6&&!pts.size){let best=null,bd=1e9;for(const [p,X,Y,len] of hits){const d=Math.hypot(X-e.offsetX,Y-e.offsetY),lim=Math.max(22,len*.6);if(d<lim&&d<bd){bd=d;best=p}}sel=best?best.id:null;panel()}});
 fig.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
 fig.addEventListener('wheel',e=>{if(e.target!==cv)return;e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
-{const jump=e=>{const k=MS/mini.clientWidth,q=unpj(miniMat(),e.offsetX*k,e.offsetY*k);follow=false;view.tx=q[0];view.ty=-q[1];clampC()};mini.addEventListener('pointerdown',e=>{mini.setPointerCapture(e.pointerId);jump(e)});mini.addEventListener('pointermove',e=>{if(e.buttons)jump(e)})}
+{const jump=e=>{if(FS)return;const k=MS/mini.clientWidth,q=unpj(miniMat(),e.offsetX*k,e.offsetY*k);follow=false;view.tx=q[0];view.ty=-q[1];clampC()};mini.addEventListener('pointerdown',e=>{mini.setPointerCapture(e.pointerId);jump(e)});mini.addEventListener('pointermove',e=>{if(e.buttons)jump(e)})}
 $('zIn').onclick=()=>{view.ts=clampS(view.ts*1.8)};$('zOut').onclick=()=>{view.ts=clampS(view.ts/1.8)};
+// fullscreen: the map alone, fixed on the 15 km around the airport (no pan or zoom; aircraft can still be picked)
+let FS=false;const fsView=()=>{view.tx=420;view.ty=-520;view.ts=Math.min(W,H/KC)/30000};
+function setFS(on){FS=on;follow=false;fig.classList.toggle('fsOn',on);const b=$('fsB');b.setAttribute('aria-pressed',on);b.textContent=on?'전체화면 끝':'전체화면';if(on)fsView();else setView('air')}
+const fsPseudo=()=>{fig.classList.add('fsx');setFS(true)},fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('fsB').onclick=()=>{if(FS){if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{fig.classList.remove('fsx');setFS(false)}return}
+ try{if(fig.requestFullscreen)fig.requestFullscreen().catch(fsPseudo);else if(fig.webkitRequestFullscreen)fig.webkitRequestFullscreen();else fsPseudo()}catch(e){fsPseudo()}};
+for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{const on=fsEl()===fig;if(on!==FS&&!fig.classList.contains('fsx'))setFS(on)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&fig.classList.contains('fsx')){fig.classList.remove('fsx');setFS(false)}});
+// the 글자 menu
+{const mB=$('txtB'),mM=$('txtM'),boxes=[...mM.querySelectorAll('input[data-k]')],save=()=>{try{localStorage.setItem('miniicn.txt',JSON.stringify(TXT))}catch(e){}dirty=true},sync=()=>boxes.forEach(c=>c.checked=!!TXT[c.dataset.k]);sync();
+ mB.onclick=()=>{const o=mM.hidden;mM.hidden=!o;mB.setAttribute('aria-expanded',o)};
+ mM.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;TXT[k]=e.target.checked?1:0;save()});
+ mM.addEventListener('click',e=>{const a=e.target.dataset.all;if(a==null)return;for(const k in TXT)TXT[k]=+a;sync();save()});
+ document.addEventListener('pointerdown',e=>{if(!mM.hidden&&!e.target.closest('.txtw')){mM.hidden=true;mB.setAttribute('aria-expanded',false)}})}
 // ---- loop ----
 let last=performance.now(),trailT=0,panelT=0;
 function frame(now){const dt=Math.min((now-last)/1000,.5);last=now;
@@ -946,7 +988,7 @@ function frame(now){const dt=Math.min((now-last)/1000,.5);last=now;
  stepVeh(Math.min(dt*(mode==='sim'?speed:1),.5));tick(dt);render();requestAnimationFrame(frame)}
 async function loadMap(){const r=await fetch('map.json');if(!r.ok)throw new Error('map '+r.status);const rd=r.body.getReader(),chunks=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);n+=value.length;$('stTxt').textContent='정밀 지도 불러오는 중… '+(n/1048576).toFixed(1)+' MB'}
  const buf=new Uint8Array(n);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length}$('stTxt').textContent='건물과 지형을 세우는 중…';await new Promise(r=>setTimeout(r,30));prep(JSON.parse(new TextDecoder().decode(buf)));initVehicles()}
-const ro=new ResizeObserver(()=>{const first=!W;resize();if(first){setView('air');view.x=view.tx;view.y=view.ty;view.s=view.ts}else view.ts=clampS(view.ts)});
+const ro=new ResizeObserver(()=>{const first=!W;resize();if(first){setView('air');view.x=view.tx;view.y=view.ty;view.s=view.ts}else if(FS){fsView();view.x=view.tx;view.y=view.ty;view.s=view.ts}else view.ts=clampS(view.ts)});
 ro.observe(fig);document.fonts?.ready.then(()=>{dirty=true});
 getWx();setInterval(getWx,600000);
 loadMap().then(()=>goLive()).then(()=>{panel();requestAnimationFrame(frame)}).catch(e=>{console.error(e);$('stTxt').textContent='지도 데이터를 불러오지 못했습니다. 새로 고침해 주세요.'});

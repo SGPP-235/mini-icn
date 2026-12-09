@@ -18,7 +18,7 @@ function setView(k){const air=k==='air';if(air){view.tx=420;view.ty=-520;view.ts
  $('vAirport').setAttribute('aria-pressed',air);$('vArea').setAttribute('aria-pressed',!air)}
 // world offset that brings an aircraft drawn at altitude to the centre of the screen
 const liftOff=p=>{const a=(p.alt||0)*.3048*HF/KC;return[SB*a,CB*a]};
-function focus(p,zoomIn){const o=liftOff(p);view.tx=p.x+o[0];view.ty=p.y+o[1];if(zoomIn)view.ts=clampS(Math.max(view.ts,p.ph==='park'||p.ph==='taxi'?.9:p.ph==='cru'?.06:.3));clampC()}
+function focus(p,zoomIn){if(FS)return;const o=liftOff(p);view.tx=p.x+o[0];view.ty=p.y+o[1];if(zoomIn)view.ts=clampS(Math.max(view.ts,p.ph==='park'||p.ph==='taxi'?.9:p.ph==='cru'?.06:.3));clampC()}
 $('vAirport').onclick=()=>{follow=false;setView('air')};$('vArea').onclick=()=>{follow=false;setView('area')};
 $('spd').onclick=e=>{speed=speed===1?4:1;e.currentTarget.setAttribute('aria-pressed',speed===4)};
 $('tFl').onclick=()=>{tab='fl';$('tFl').setAttribute('aria-pressed',true);$('tGt').setAttribute('aria-pressed',false);panel()};
@@ -27,8 +27,8 @@ $('list').onclick=e=>{const r=e.target.closest('[data-id]');if(!r)return;sel=r.d
 $('retry').onclick=()=>{planes.clear();sel=null;goLive().then(panel)};$('toSim').onclick=()=>{sel=null;startSim();panel()};
 $('selW').onchange=()=>{parts=[];dirty=true;wxUI()};$('selT').onchange=()=>panel();
 let moved=0,follow=false;const pts=new Map();
-function panBy(dX,dY){follow=false;const m=mat(view,W,H),det=m[0]*m[3]-m[1]*m[2],dpx=(m[3]*dX-m[2]*dY)/det,dpy=(-m[1]*dX+m[0]*dY)/det;view.x-=dpx;view.y+=dpy;view.tx=view.x;view.ty=view.y;clampC();view.x=view.tx;view.y=view.ty}
-function zoom(f,mx,my){lastMove=performance.now();if(follow){const p=planes.get(sel);if(p){const c=pj(mat(view,W,H),p.x,-p.y);mx=c[0];my=c[1]-(p.alt||0)*.3048*HF*view.s}}const m0=mat(view,W,H),P=unpj(m0,mx,my);view.s=clampS(view.s*f);const m1=mat(view,W,H),Q=unpj(m1,mx,my);view.x+=P[0]-Q[0];view.y-=P[1]-Q[1];view.tx=view.x;view.ty=view.y;view.ts=view.s;clampC();view.x=view.tx;view.y=view.ty}
+function panBy(dX,dY){if(FS)return;follow=false;const m=mat(view,W,H),det=m[0]*m[3]-m[1]*m[2],dpx=(m[3]*dX-m[2]*dY)/det,dpy=(-m[1]*dX+m[0]*dY)/det;view.x-=dpx;view.y+=dpy;view.tx=view.x;view.ty=view.y;clampC();view.x=view.tx;view.y=view.ty}
+function zoom(f,mx,my){if(FS)return;lastMove=performance.now();if(follow){const p=planes.get(sel);if(p){const c=pj(mat(view,W,H),p.x,-p.y);mx=c[0];my=c[1]-(p.alt||0)*.3048*HF*view.s}}const m0=mat(view,W,H),P=unpj(m0,mx,my);view.s=clampS(view.s*f);const m1=mat(view,W,H),Q=unpj(m1,mx,my);view.x+=P[0]-Q[0];view.y-=P[1]-Q[1];view.tx=view.x;view.ty=view.y;view.ts=view.s;clampC();view.x=view.tx;view.y=view.ty}
 fig.addEventListener('pointerdown',e=>{if(e.target!==cv)return;fig.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);moved=0});
 fig.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(pts.size===2){const [a,b]=[...pts.values()],o=[...pts.entries()].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(prev[0]-o[0],prev[1]-o[1]),d1=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d0>0)zoom(d1/d0,(a[0]+b[0])/2,(a[1]+b[1])/2);moved=9;return}
@@ -36,8 +36,22 @@ fig.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const pre
 fig.addEventListener('pointerup',e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(moved<6&&!pts.size){let best=null,bd=1e9;for(const [p,X,Y,len] of hits){const d=Math.hypot(X-e.offsetX,Y-e.offsetY),lim=Math.max(22,len*.6);if(d<lim&&d<bd){bd=d;best=p}}sel=best?best.id:null;panel()}});
 fig.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
 fig.addEventListener('wheel',e=>{if(e.target!==cv)return;e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
-{const jump=e=>{const k=MS/mini.clientWidth,q=unpj(miniMat(),e.offsetX*k,e.offsetY*k);follow=false;view.tx=q[0];view.ty=-q[1];clampC()};mini.addEventListener('pointerdown',e=>{mini.setPointerCapture(e.pointerId);jump(e)});mini.addEventListener('pointermove',e=>{if(e.buttons)jump(e)})}
+{const jump=e=>{if(FS)return;const k=MS/mini.clientWidth,q=unpj(miniMat(),e.offsetX*k,e.offsetY*k);follow=false;view.tx=q[0];view.ty=-q[1];clampC()};mini.addEventListener('pointerdown',e=>{mini.setPointerCapture(e.pointerId);jump(e)});mini.addEventListener('pointermove',e=>{if(e.buttons)jump(e)})}
 $('zIn').onclick=()=>{view.ts=clampS(view.ts*1.8)};$('zOut').onclick=()=>{view.ts=clampS(view.ts/1.8)};
+// fullscreen: the map alone, fixed on the 15 km around the airport (no pan or zoom; aircraft can still be picked)
+let FS=false;const fsView=()=>{view.tx=420;view.ty=-520;view.ts=Math.min(W,H/KC)/30000};
+function setFS(on){FS=on;follow=false;fig.classList.toggle('fsOn',on);const b=$('fsB');b.setAttribute('aria-pressed',on);b.textContent=on?'전체화면 끝':'전체화면';if(on)fsView();else setView('air')}
+const fsPseudo=()=>{fig.classList.add('fsx');setFS(true)},fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('fsB').onclick=()=>{if(FS){if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{fig.classList.remove('fsx');setFS(false)}return}
+ try{if(fig.requestFullscreen)fig.requestFullscreen().catch(fsPseudo);else if(fig.webkitRequestFullscreen)fig.webkitRequestFullscreen();else fsPseudo()}catch(e){fsPseudo()}};
+for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{const on=fsEl()===fig;if(on!==FS&&!fig.classList.contains('fsx'))setFS(on)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&fig.classList.contains('fsx')){fig.classList.remove('fsx');setFS(false)}});
+// the 글자 menu
+{const mB=$('txtB'),mM=$('txtM'),boxes=[...mM.querySelectorAll('input[data-k]')],save=()=>{try{localStorage.setItem('miniicn.txt',JSON.stringify(TXT))}catch(e){}dirty=true},sync=()=>boxes.forEach(c=>c.checked=!!TXT[c.dataset.k]);sync();
+ mB.onclick=()=>{const o=mM.hidden;mM.hidden=!o;mB.setAttribute('aria-expanded',o)};
+ mM.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;TXT[k]=e.target.checked?1:0;save()});
+ mM.addEventListener('click',e=>{const a=e.target.dataset.all;if(a==null)return;for(const k in TXT)TXT[k]=+a;sync();save()});
+ document.addEventListener('pointerdown',e=>{if(!mM.hidden&&!e.target.closest('.txtw')){mM.hidden=true;mB.setAttribute('aria-expanded',false)}})}
 // ---- loop ----
 let last=performance.now(),trailT=0,panelT=0;
 function frame(now){const dt=Math.min((now-last)/1000,.5);last=now;
@@ -50,7 +64,7 @@ function frame(now){const dt=Math.min((now-last)/1000,.5);last=now;
  stepVeh(Math.min(dt*(mode==='sim'?speed:1),.5));tick(dt);render();requestAnimationFrame(frame)}
 async function loadMap(){const r=await fetch('map.json');if(!r.ok)throw new Error('map '+r.status);const rd=r.body.getReader(),chunks=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);n+=value.length;$('stTxt').textContent='정밀 지도 불러오는 중… '+(n/1048576).toFixed(1)+' MB'}
  const buf=new Uint8Array(n);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length}$('stTxt').textContent='건물과 지형을 세우는 중…';await new Promise(r=>setTimeout(r,30));prep(JSON.parse(new TextDecoder().decode(buf)));initVehicles()}
-const ro=new ResizeObserver(()=>{const first=!W;resize();if(first){setView('air');view.x=view.tx;view.y=view.ty;view.s=view.ts}else view.ts=clampS(view.ts)});
+const ro=new ResizeObserver(()=>{const first=!W;resize();if(first){setView('air');view.x=view.tx;view.y=view.ty;view.s=view.ts}else if(FS){fsView();view.x=view.tx;view.y=view.ty;view.s=view.ts}else view.ts=clampS(view.ts)});
 ro.observe(fig);document.fonts?.ready.then(()=>{dirty=true});
 getWx();setInterval(getWx,600000);
 loadMap().then(()=>goLive()).then(()=>{panel();requestAnimationFrame(frame)}).catch(e=>{console.error(e);$('stTxt').textContent='지도 데이터를 불러오지 못했습니다. 새로 고침해 주세요.'});

@@ -39,6 +39,8 @@ const AREAS=['제1여객터미널','탑승동','제2여객터미널'];
 const KT=.5144;
 // ---- state ----
 let planes=new Map(),mode='init',speed=1,sel=null,tab='fl',lastFetch=0,simNext={arr:0,dep:0},M=null,gates=[],RW=[],TOWER=null;
+// which map texts are shown (the 글자 menu); kept between visits when storage is allowed
+const TXT={ac:1,bld:1,gate:1,floor:1,rwy:1,twy:1};try{Object.assign(TXT,JSON.parse(localStorage.getItem('miniicn.txt')||'{}'))}catch(e){}
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)];
 const view={x:0,y:0,s:.1,tx:0,ty:0,ts:.1};
 // ---- map data ----
@@ -69,7 +71,7 @@ function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux
  return Object.assign(f,{kind,h,z0,name,roof,sh:z0?null:sh,walls,fl,col,wc:[shade(col,.86),shade(col,.7),shade(col,.54)],hash,cx,cy,dp:depth(cx,cy),bx0:Math.min(f.x0,f.x0+ux),bx1:Math.max(f.x1,f.x1+ux),by0:Math.min(f.y0,f.y0+uy),by1:Math.max(f.y1,f.y1+uy)})}
 function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([w,l])=>Object.assign(feat([l],false),{w})),cover:{},infra:{},road:{},tc:[D.tc[0],-D.tc[1]]};
  for(const k in D.cover)M.cover[k]=polys(D.cover[k]);for(const k in D.infra)M.infra[k]=k==='prl'?lines(D.infra[k]):polys(D.infra[k]);for(const k in D.road)M.road[k]=lines(D.road[k]);M.rd={};for(const c of'mlpts')M.rd[c]=(M.road[c]||[]).concat(M.road['o'+c]||[]);{const T=D.road_tp||{};M.tpC=polys(T.c||[]);M.tpF=polys(T.f||[])};{const S=D.road_surf||{};M.rsF=polys(S.f||[]);M.rsC=polys(S.c||[]);M.rsI=polys(S.i||[])}
- const A=D.air;M.area=polys(A.area);M.apron=polys(A.apron);M.twp=polys(A.twp);M.conc=polys(A.conc||[]);M.heli=polys(A.heli);M.stop=lines(A.stop);M.tsh=polys(A.tsh||[]);M.tedge=lines(A.tedge||[]);M.twpA=polys(A.twpA||[]);M.twpC=polys(A.twpC||[]);M.tws=polys(A.tws||[]);M.hold=A.hold||[];M.tlab=A.tlab||[];
+ const A=D.air;M.area=polys(A.area);M.apron=polys(A.apron);M.twp=polys(A.twp);M.conc=polys(A.conc||[]);M.heli=polys(A.heli);M.stop=lines(A.stop);M.tsh=polys(A.tsh||[]);M.tedge=lines(A.tedge||[]);M.twpA=polys(A.twpA||[]);M.twpC=polys(A.twpC||[]);M.tws=polys(A.tws||[]);M.brg=A.brg||[];M.hold=A.hold||[];M.tlab=A.tlab||[];
  M.taxi=A.taxi.map(([tw,ref,l])=>{const f=feat([l],false);f.tw=tw;f.ref=ref;addLine(f.pts[0],tw?1:1.15,0);return f});
  RW=A.rwy.map(r=>{const f=feat([r.l],false),d=f.pts[0],n=d.length,ids=addLine(d,6,1),a=[d[0],-d[1]],b=[d[n-2],-d[n-1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),brg=(Math.atan2(b[0]-a[0],b[1]-a[1])*180/Math.PI+360)%360,nm=r.ref.split('/'),df=s=>Math.abs(((parseInt(s)*10-brg+540)%360)-180),first=df(nm[0])<df(nm[1])?0:1;
   return Object.assign(f,{ref:r.ref,w:r.w,ce:r.ce||300,a,b,L,brg,ids,names:[nm[first],nm[1-first]]})});

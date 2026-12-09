@@ -72,6 +72,10 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
 .foot h3{margin:0 0 2px;font:700 13px Galmuri11,sans-serif;color:var(--ink)}
 .foot p{margin:0}.foot .copy{grid-column:1/-1;margin-top:6px;padding-top:8px;border-top:1px solid rgba(0,0,0,.35);font-size:11px}
 .src{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.fig:fullscreen,.fig.fsx{position:fixed;inset:0;width:100vw;height:100vh;min-height:0;z-index:50}
+.fig.fsOn .seg.nav{display:none}
+.txtw{position:relative}.txtm{position:absolute;top:31px;left:0;z-index:5;min-width:168px;background:var(--panel2);border:1px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.5);padding:6px 8px;font-size:12px;line-height:1.9}
+.txtm[hidden]{display:none}.txtm label{display:flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap}.txtm input{accent-color:#ffd28a;margin:0}.txtm .all{display:flex;gap:4px;margin-top:4px}.txtm .all button{min-height:22px;font-size:11px;flex:1}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{border-left:0;height:auto;min-height:0}.list{max-height:460px}.fig{height:62vh;min-height:380px}}
 @media(max-width:600px){#mini{width:96px;height:96px}.status{right:112px}select{max-width:92px}}
 @media(pointer:coarse){button,select{min-height:34px}}
@@ -92,9 +96,20 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
   <div class="fig" id="fig">
     <canvas id="cv"></canvas>
     <div class="ctl">
-      <div class="seg"><button id="vAirport" aria-pressed="true">공항</button><button id="vArea" aria-pressed="false">20km</button></div>
-      <div class="seg"><button id="zIn" aria-label="확대" title="확대">＋</button><button id="zOut" aria-label="축소" title="축소">－</button></div>
+      <div class="seg nav"><button id="vAirport" aria-pressed="true">공항</button><button id="vArea" aria-pressed="false">20km</button></div>
+      <div class="seg nav"><button id="zIn" aria-label="확대" title="확대">＋</button><button id="zOut" aria-label="축소" title="축소">－</button></div>
       <button id="spd" aria-pressed="false" title="시뮬레이션 4배속">×4</button>
+      <div class="txtw"><button id="txtB" aria-expanded="false" aria-controls="txtM" title="지도 글자 켜고 끄기">글자</button>
+        <div class="txtm" id="txtM" hidden>
+          <label><input type="checkbox" data-k="ac" checked>항공기 정보</label>
+          <label><input type="checkbox" data-k="bld" checked>건물·지명 이름</label>
+          <label><input type="checkbox" data-k="gate" checked>게이트 번호</label>
+          <label><input type="checkbox" data-k="floor" checked>출발·도착 층</label>
+          <label><input type="checkbox" data-k="rwy" checked>활주로 번호</label>
+          <label><input type="checkbox" data-k="twy" checked>유도로 표지판</label>
+          <div class="all"><button data-all="1">모두 켜기</button><button data-all="0">모두 끄기</button></div>
+        </div></div>
+      <button id="fsB" aria-pressed="false" title="전체화면 (15km 고정)">전체화면</button>
       <span class="sp"></span>
       <select id="selT" aria-label="시각 미리보기"><option value="auto">시각: 실시간</option><option value="6.2">새벽</option><option value="9">아침</option><option value="13">한낮</option><option value="17.1">노을</option><option value="18">해 진 직후</option><option value="22">밤</option></select>
       <select id="selW" aria-label="날씨 미리보기"><option value="auto">날씨: 실시간</option><option value="clear">맑음</option><option value="cloudy">구름 조금</option><option value="overcast">흐림</option><option value="rain">비</option><option value="storm">뇌우</option><option value="snow">눈</option><option value="fog">안개</option></select>
@@ -115,7 +130,7 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
   <div><h3>지도 데이터</h3><p>활주로, 유도로, 계류장, 게이트, 건물 1만 3천여 동, 해안선, 공항을 오가는 도로, 숲과 농지는 <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a> 2026년 11월판(© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자, ODbL)의 실제 좌표입니다. 산 음영은 Mapzen Terrain 고도 자료로 만들었고 바다와 공항에는 넣지 않았습니다. 반경 20km 밖은 구름으로 덮었고, 해안의 갯벌과 얕은 물은 해안선에서 거리로 그린 표현입니다. 제1터미널의 은색 분절 지붕과 청록 탑승동, 제2터미널의 흰 본관과 민트색 테두리는 항공사진을 참고해 직접 그렸고, 높이 자료가 없는 건물은 용도와 크기로 추정했습니다.</p></div>
   <div><h3>항공 데이터</h3><p>실시간 모드는 공개 ADS-B 데이터(무료, 키 없음)를 8초마다 받습니다. <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>, <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>, <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> 순서로 시도하고 출발·도착 공항은 adsb.lol 노선 자료로 채웁니다. 주소에 ?api=프록시주소를 붙이면 그 프록시를 먼저 씁니다. 모두 안 되면 실제 유도로망을 따라 움직이는 시뮬레이션으로 바뀌고, 바람 방향에 맞춰 활주로 방향을 고릅니다. 기체는 기종별 실제 길이, 날개폭, 엔진 수, 날개 끝 모양(샤클렛, 윙렛, 레이크드 팁)으로 그렸고 항공사 색은 단순화한 표현입니다.</p>
     <div class="src"><button id="retry">실시간 다시 시도</button><button id="toSim">시뮬레이션 보기</button></div></div>
-  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다.</p></div>
+  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다. 위쪽 '글자' 메뉴로 항공기 정보, 건물 이름, 게이트 번호 같은 글자를 따로 끌 수 있고, '전체화면'은 공항 반경 15km를 고정된 화면으로 보여 줍니다(Esc로 나가기). 미니맵 위 막대는 지금 확대 비율의 축척입니다.</p></div>
   <p class="copy">© 2026 상호 (<a href="https://github.com/SGPP-235" target="_blank" rel="noopener">SGPP-235</a>). mini ICN의 디자인, 그림, 코드의 저작권은 상호에게 있으며 무단 복제와 재배포를 금합니다. 지도 데이터(map.json)는 OpenStreetMap 기여자와 Overture Maps의 ODbL 자료이고, 항공·날씨 자료는 각 제공처의 조건을 따릅니다.</p>
 </section>
 <script>
