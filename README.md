@@ -23,7 +23,7 @@ It is a static page: `index.html` loads `map.json`, `hill.png` and `sea.png` fro
 | Origin and destination | adsb.lol route set | Filled in per callsign. |
 | Weather, sunrise and sunset | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) | Refreshed every 10 min. |
 
-None of the public ADS-B APIs (adsb.lol, adsb.fi, airplanes.live, OpenSky) sends CORS headers, so a browser page on another site cannot read them directly. Since v35 the page falls back to free public relays (allorigins, codetabs, corsproxy.io) automatically, and keeps retrying live data every 2 minutes while it shows the simulation. Public relays can be slow or go down, so for a dependable feed If the status chip at the bottom left shows "시뮬레이션 항공편", deploy the small proxy in `proxy/worker.js` (Cloudflare Workers, free plan). Then open the page as:
+None of the public ADS-B APIs (adsb.lol, adsb.fi, airplanes.live, OpenSky) sends CORS headers, so a browser page on another site cannot read them directly. Since v35 the page falls back to free public relays (allorigins, codetabs, corsproxy.io) automatically, and keeps retrying live data every 2 minutes while it shows the simulation. Public relays can be slow or go down, so for a dependable feed (or if the status chip at the bottom left still shows "시뮬레이션 항공편"), deploy the small proxy in `proxy/worker.js` (Cloudflare Workers, free plan). Then open the page as:
 
 ```
 https://<you>.github.io/mini-icn/?api=https://<your-worker>.workers.dev
