@@ -90,6 +90,16 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
  {const v=M.bld.find(b=>b.kind==='t2v');if(v){let sxx=0,sxy=0,syy=0,n=0;const d=v.pts[0];for(let i=0;i<d.length;i+=2){const x=d[i]-v.cx,y=d[i+1]-v.cy;sxx+=x*x;sxy+=x*y;syy+=y*y;n++}M.t2ax=T.t2ax!=null?-T.t2ax:.5*Math.atan2(2*sxy,sxx-syy)}}
  const t2=M.bld.find(b=>b.kind==='t2');M.t2c=t2?[t2.cx,t2.cy]:[0,0];
  TOWER=D.tower&&D.tower[0]?{kind:'tower',px:D.tower[0][0],py:-D.tower[0][1],h:100,dp:depth(D.tower[0][0],-D.tower[0][1]),bx0:D.tower[0][0]-26,bx1:D.tower[0][0]+26,by0:-D.tower[0][1]-100,by1:-D.tower[0][1]+10,sz:30}:null;
+ // draw order of ordinary buildings: pairs that overlap on screen are ordered by their footprints along the view direction (box centres misorder big next to small)
+ {const OB=M.bld.filter(b=>b.pts&&!TERM_K[b.kind]&&!b.layer&&b.kind!=='deck'),KH=HB/KC,C=new Map(),CS=60;
+  for(const b of OB){let a0=1e9,a1=-1e9,d0=1e9,d1=-1e9;for(const d of b.pts)for(let i=0;i<d.length;i+=2){const a=CB*d[i]+SB*d[i+1],e=-SB*d[i]+CB*d[i+1];if(a<a0)a0=a;if(a>a1)a1=a;if(e<d0)d0=e;if(e>d1)d1=e}Object.assign(b,{a0,a1,d0,d1,tp:d0-b.h*KH,fr:[],dp0:b.dp});
+   for(let i=Math.floor(a0/CS);i<=Math.floor(a1/CS);i++)for(let j=Math.floor(b.tp/CS);j<=Math.floor(d1/CS);j++){const k=i*65536+j;let c=C.get(k);if(!c)C.set(k,c=[]);c.push(b)}}
+  const cut=(b,u)=>{let lo=1e9,hi=-1e9;for(const d of b.pts)for(let i=0;i<d.length-2;i+=2){const ax=d[i],ay=d[i+1],bx=d[i+2],by=d[i+3],ua=CB*ax+SB*ay,ub=CB*bx+SB*by;if(ua===ub||(ua-u)*(ub-u)>0)continue;const t=(u-ua)/(ub-ua),e=-SB*(ax+(bx-ax)*t)+CB*(ay+(by-ay)*t);if(e<lo)lo=e;if(e>hi)hi=e}return[lo,hi]};
+  const seen=new Set();for(const c of C.values())for(let x=0;x<c.length;x++)for(let y=x+1;y<c.length;y++){const A=c[x],B=c[y],o0=Math.max(A.a0,B.a0),o1=Math.min(A.a1,B.a1);if(o1-o0<.3||Math.max(A.tp,B.tp)>=Math.min(A.d1,B.d1))continue;
+   const id=A.dp0<B.dp0?A.dp0+':'+B.dp0:B.dp0+':'+A.dp0;if(seen.has(id))continue;seen.add(id);let v=0;
+   for(const f of[.2,.5,.8]){const u=o0+(o1-o0)*f,[la,ha]=cut(A,u),[lb,hb]=cut(B,u);if(la>ha||lb>hb)continue;if(ha<=lb+.5)v--;else if(hb<=la+.5)v++}
+   if(v<0)A.fr.push(B);else if(v>0)B.fr.push(A)}
+  OB.sort((a,b)=>a.dp-b.dp);for(let n=0;n<40;n++){let ch=0;for(const b of OB)for(const c of b.fr)if(c.dp<=b.dp){c.dp=b.dp+.01;ch++}if(!ch)break}}
  if(TOWER)M.bld.push(TOWER);M.bld.sort((a,b)=>a.dp-b.dp);
  // spatial grid for occlusion of parked aircraft
  M.grid=new Map();for(const b of M.bld){if(b.h<8&&b.kind!=='t1')continue;for(let gx=Math.floor(b.bx0/250);gx<=Math.floor(b.bx1/250);gx++)for(let gy=Math.floor(b.by0/250);gy<=Math.floor(b.by1/250);gy++){const k=gx+','+gy;if(!M.grid.has(k))M.grid.set(k,[]);M.grid.get(k).push(b)}}
