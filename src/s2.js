@@ -724,25 +724,34 @@ function p3render(k,lv,gear,h,ppm,dpr){const ms=p3mesh(k),ca=Math.cos(h),sa=Math
  // shade each covered sample once
  const N=ms.N,body=hex3(lv.body),bel=lv.bel?hex3(lv.bel):null,fin=p3fin(k,ms,lv,lv.p,lv.at,lv.acc,lv.finC),eng=hex3(lv.engC),wcol=hex3(lv.finC),WM=lv.kal&&lv.p.liv?p3word():null,px_m=ppm*dpr*SS;
  const MAT=[null,[186,192,197],eng,[28,32,36],null,[196,200,204],[44,46,50],null,[112,117,122],wcol],SP=[[.42,70],[.5,40],[.4,50],[0,1],[.3,50],[.35,40],[.1,10],[0,1],[.3,30],[.35,50]];
- const col=new Float32Array(NP*3),{R,HH,zc0,n,nl,ts,F,L}=ms,wy0=n+F*1.75,wy1=ts+(L/2-ts)*.3,yA=n+.13*L,wmH=F*.4,wmL=wmH*5.2;
+ const col=new Float32Array(NP*3),{R,HH,zc0,n,nl,ts,F,L}=ms,wy0=n+F*1.75,wy1=ts+(L/2-ts)*.3,yA=n+.13*L,wmH=F*.4,wmL=wmH*5.2,wP=.53*Math.max(1,Math.ceil(2.6*SS/px_m/.53)),wH=Math.min(.36,Math.max(.17,.62*SS/px_m)),gOff=!ms.a38&&ms.hmp(n+F*1.7)>0?F*.6:0;
  for(let i=0;i<NP;i++){const t=tri[i];if(t<0)continue;const a=T[t]*3,b=T[t+1]*3,c=T[t+2]*3,mat=T[t+3],w1=B1[i],w2=B2[i],w0=1-w1-w2;
   let nx=N[a]*w0+N[b]*w1+N[c]*w2,ny=N[a+1]*w0+N[b+1]*w1+N[c+1]*w2,nz=N[a+2]*w0+N[b+2]*w1+N[c+2]*w2;const nl_=Math.hypot(nx,ny,nz)||1;nx/=nl_;ny/=nl_;nz/=nl_;if(nx*cxv+ny*cyv+nz*czv<0){nx=-nx;ny=-ny;nz=-nz}
-  const x=P[a]*w0+P[b]*w1+P[c]*w2,y=P[a+1]*w0+P[b+1]*w1+P[c+1]*w2,z=P[a+2]*w0+P[b+2]*w1+P[c+2]*w2;let r,g,bb;
+  const x=P[a]*w0+P[b]*w1+P[c]*w2,y=P[a+1]*w0+P[b+1]*w1+P[c+1]*w2,z=P[a+2]*w0+P[b+2]*w1+P[c+2]*w2;let r,g,bb,glass=0;
   if(mat===0){[r,g,bb]=body;const zc=ms.prof(y)[1];if(bel){const k2=Math.max(0,Math.min(1,(zc-R*HH*.08-z)/(R*.12)+.5));r+=(bel[0]-r)*k2;g+=(bel[1]-g)*k2;bb+=(bel[2]-bb)*k2}
    const ang=Math.atan2(Math.abs(x),z-zc);
-   if(y>n+F*.5&&y<n+F*.8&&ang>.5+(y-n-F*.5)/F*.5&&ang<1.12&&z>zc){const e=Math.min(1,(y-n-F*.5)/(F*.05),(n+F*.8-y)/(F*.05),(ang-.5-(y-n-F*.5)/F*.5)/.06,(1.12-ang)/.06)*(Math.abs(x)<.06?.4:1);r+=(34-r)*e;g+=(46-g)*e;bb+=(60-bb)*e}
+   // cockpit glass: one visor band across the nose that sweeps back down the sides, with pane posts and a light front half
+   const ga=Math.min(ang,1.18)/1.18,gy0=n+gOff+F*(.33+.2*ga),gy1=n+gOff+F*(.62+.3*ga);
+   if(ang<1.18&&z>zc&&y>gy0&&y<gy1){const gu=(y-gy0)/(gy1-gy0),post=Math.abs(x)<.07||Math.abs(ang-.52)<.035||Math.abs(ang-.9)<.03,e=Math.min(1,gu/.12,(1-gu)/.12,(1.18-ang)/.07)*(post?.25:1),gc=gu>.14&&gu<.34?[150,188,210]:[24,36,56];r+=(gc[0]-r)*e;g+=(gc[1]-g)*e;bb+=(gc[2]-bb)*e;glass=e>.5?1:0}
    else if(Math.abs(nx)>.45&&y>wy0&&y<wy1){const zw_=zc+R*HH*.2,dz=Math.abs(z-zw_),decks=ms.a38?[zw_,zc+R*HH*.72]:ms.hmp(y)>R*.3?[zw_,zc+R*HH+ms.hmp(y)*.55]:[zw_];
-    for(const zq of decks){const dz2=Math.abs(z-zq);if(dz2<.2){if(px_m<9){const e=.3*(1-dz2/.2);r+=(40-r)*e;g+=(52-g)*e;bb+=(64-bb)*e}else{const ph=((y-wy0)/.53)%1;if(ph<.42&&dz2<.17){r=40;g=52;bb=64}}}}}
+    for(const zq of decks){const dz2=Math.abs(z-zq);if(dz2<wH){if(wP>3.2){const e=.45*(1-dz2/wH);r+=(30-r)*e;g+=(42-g)*e;bb+=(60-bb)*e}else{const ph=((y-wy0)/wP)%1;if(ph<.46){r=30;g=42;bb=60;glass=1}}}}}
    if(WM&&Math.abs(nx)>.3&&y>yA&&y<yA+wmL){const zm=zc+R*HH*.52;if(z>zm-wmH/2&&z<zm+wmH/2){const u0=(y-yA)/wmL,u=x<0?u0:1-u0,v=(zm+wmH/2-z)/wmH,ix=Math.floor(u*WM.w),iy=Math.floor(v*WM.h),al=WM.d[(iy*WM.w+ix)*4+3]/255;if(al>0){r+=(8-r)*al;g+=(26-g)*al;bb+=(104-bb)*al}}}}
   else if(mat===4){const tx=fin,ix=Math.floor((y-tx.y0)*tx.ppm),iy=Math.floor((tx.zt-z)*tx.ppm);if(ix>=0&&iy>=0&&ix<tx.w&&iy<tx.h){const d=tx.d[x<0?1:0],o=(iy*tx.w+ix)*4;r=d[o];g=d[o+1];bb=d[o+2]}else[r,g,bb]=wcol}
   else if(mat===1){[r,g,bb]=MAT[1];const ax=Math.abs(x);if(ax>F*.55){const le=ms.LE(ax),cs=(y-le)/(ms.TE(ax)-le);if(cs>.78&&cs<1.05){r*=.9;g*=.91;bb*=.92}else if(cs<.07){r*=1.03;g*=1.03;bb*=1.03}}if(nz<0){r*=.82;g*=.84;bb*=.86}}
   else[r,g,bb]=MAT[mat];
-  const dif=Math.max(0,nx*Lx+ny*Ly+nz*Lz),hem=.5+.5*nz,sp=SP[mat],spc=sp[0]?sp[0]*Math.pow(Math.max(0,nx*Hx+ny*Hy+nz*Hz),sp[1]):0,amb=.38+.2*hem;
-  col[i*3]=r*(amb+.56*dif)+255*spc;col[i*3+1]=g*(amb+.56*dif)+255*spc;col[i*3+2]=bb*(amb+.58*dif)+255*spc}
- // box-filter down to the sprite, alpha = coverage; then a faint dark rim like the rest of the map
+  // cartoon shading: light, mid and shadow tones (the shadow is a little cooler), plus a hard highlight on glossy parts
+  const dif=Math.max(0,nx*Lx+ny*Ly+nz*Lz),hem=.5+.5*nz,sp=SP[mat],v=.38+.2*hem+.56*dif,hi=sp[0]>.3&&!glass&&nx*Hx+ny*Hy+nz*Hz>(mat===0?.972:.985);
+  const tone=v>.84?1.04:v>.62?.86:.64,cool=tone<.7?1:0;
+  col[i*3]=Math.min(255,r*tone*(cool?.93:1)+(hi?46:0));col[i*3+1]=Math.min(255,g*tone*(cool?.96:1)+(hi?46:0));col[i*3+2]=Math.min(255,bb*tone*(cool?1.05:1)+(hi?46:0))}
+ // ink lines: on the far side wherever another part (or a depth step of over 1.4 m) passes in front, and around the outline
+ const Lpx=ppm*ms.L,rad=Math.max(1,Math.round((Lpx>260?1.5:1)*SS/2)),inkA=Math.max(.3,Math.min(.82,(Lpx-10)/90)),INK=[30,33,40],ink=new Uint8Array(NP),zT=1.4+3*rad/(ppm*f);
+ if(Lpx>16){const OFF=[-rad,rad,-rad*W,rad*W],all=Lpx>44;for(let py=rad;py<H-rad;py++)for(let px=rad,i=py*W+rad;px<W-rad;px++,i++){const t=tri[i];
+  if(t<0){if(tri[i-rad]>=0||tri[i+rad]>=0||tri[i+OFF[2]]>=0||tri[i+OFF[3]]>=0)ink[i]=2;continue}const m=T[t+3],d=zb[i];
+  for(let q=0;q<4;q++){const j=i+OFF[q],tj=tri[j];if(tj<0)continue;const mj=T[tj+3];if(zb[j]>d+(mj!==m?0:zT)&&(all||mj===4||m===4||mj===1&&m===0||mj===0&&m===1)){ink[i]=1;break}}}}
+ for(let i=0;i<NP;i++){if(!ink[i])continue;if(ink[i]===2){tri[i]=0;col[i*3]=INK[0];col[i*3+1]=INK[1];col[i*3+2]=INK[2];ink[i]=3}else{const a=inkA*.85;col[i*3]+=(INK[0]-col[i*3])*a;col[i*3+1]+=(INK[1]-col[i*3+1])*a;col[i*3+2]+=(INK[2]-col[i*3+2])*a}}
+ // box-filter down to the sprite, alpha = coverage (outline samples count by their strength)
  const w=W/SS,hh=H/SS,cv=document.createElement('canvas');cv.width=w;cv.height=hh;const g=cv.getContext('2d'),im=g.createImageData(w,hh),o=im.data,ss2=SS*SS;
- for(let Y0=0;Y0<hh;Y0++)for(let X0=0;X0<w;X0++){let n_=0,r=0,gg=0,b=0;for(let j=0;j<SS;j++)for(let q=0;q<SS;q++){const i=(Y0*SS+j)*W+X0*SS+q;if(tri[i]>=0){n_++;r+=col[i*3];gg+=col[i*3+1];b+=col[i*3+2]}}if(n_){const k2=(Y0*w+X0)*4;o[k2]=r/n_;o[k2+1]=gg/n_;o[k2+2]=b/n_;o[k2+3]=255*n_/ss2}}
- if(ppm*ms.L>40){const a=new Uint8Array(w*hh);for(let i=0;i<w*hh;i++)a[i]=o[i*4+3];for(let Y0=1;Y0<hh-1;Y0++)for(let X0=1;X0<w-1;X0++){const i=Y0*w+X0;if(a[i]>200)continue;const m=Math.max(a[i-1],a[i+1],a[i-w],a[i+w]);if(m>200){const add=(m-a[i])*.3,k2=i*4,tot=a[i]+add;o[k2]=(o[k2]*a[i]+26*add)/tot;o[k2+1]=(o[k2+1]*a[i]+30*add)/tot;o[k2+2]=(o[k2+2]*a[i]+34*add)/tot;o[k2+3]=tot}}}
+ for(let Y0=0;Y0<hh;Y0++)for(let X0=0;X0<w;X0++){let n_=0,r=0,gg=0,b=0;for(let j=0;j<SS;j++)for(let q=0;q<SS;q++){const i=(Y0*SS+j)*W+X0*SS+q;if(tri[i]>=0){const wq=ink[i]===3?inkA:1;n_+=wq;r+=col[i*3]*wq;gg+=col[i*3+1]*wq;b+=col[i*3+2]*wq}}if(n_){const k2=(Y0*w+X0)*4;o[k2]=r/n_;o[k2+1]=gg/n_;o[k2+2]=b/n_;o[k2+3]=255*n_/ss2}}
  g.putImageData(im,0,0);return{c:cv,ox:-ox/SS,oy:-oy/SS,w,h:hh,dpr,pb:ppm}}
 // cached sprite for a plane: heading and scale snap to buckets; a frame spends at most ~24 ms making new ones
 function p3sprite(p,k,lv,gear,h,ppm){const sz=ppm*MODEL[k].L,st=sz<70?6:sz<220?3:2,hd=(Math.round(((h*180/Math.PI)%360+360)%360/st)*st)%360,pb=Math.pow(2,Math.round(Math.log2(ppm)*4)/4),key=k+'|'+lv.key+'|'+(gear?1:0)+'|'+hd+'|'+pb.toFixed(5)+'|'+DPR;
