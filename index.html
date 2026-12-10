@@ -222,7 +222,7 @@ function route(a,b){const N=G.x.length,dist=new Float64Array(N).fill(1e9),prev=n
  const out=[];for(let u=b;u>=0;u=prev[u])out.push(u);return out.reverse()[0]===a?out:null}
 // buildings: footprint, oblique walls and roof, precomputed for the fixed camera
 const TERM_K={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcb:1};
-const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#a8b0b4'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#c3cbd2'],tcb:['#aebbc8'],t1:['#9ccbb6'],t1v:['#d3d6d8'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
+const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#a8b0b4'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#c3cbd2'],tcb:['#aebbc8'],t1:['#9ccbb6'],t1v:['#d3d6d8'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
 const shade=(hex,f)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('');
 function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux=UP[0]*hh,uy=UP[1]*hh,bx0=UP[0]*z0,by0=UP[1]*z0,roof=new Path2D(),sh=new Path2D(),walls=[new Path2D(),new Path2D(),new Path2D()],fl=new Path2D();
  roof.addPath(f.p,new DOMMatrix([1,0,0,1,ux,uy]));sh.addPath(f.p,new DOMMatrix([1,0,0,1,SHD[0]*hh,SHD[1]*hh]));
@@ -252,6 +252,7 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
   const zm=Math.max(...Z),o={kind:'deck',cls:d.cls,lv:d.lv,P,Z,w:d.w,x0,y0,x1,y1,sz:Math.max(x1-x0,y1-y0),h:Math.max(8,zm),zm,r:d.r,bx0:x0-20,bx1:x1+20,by0:y0-20-zm,by1:y1+20,dp:depth((x0+x1)/2,(y0+y1)/2)+zm*8};o.f={x0:o.bx0,x1:o.bx1,y0:o.by0,y1:o.by1};const nt=Math.hypot((x0+x1)/2-M.tc[0],(y0+y1)/2-M.tc[1])<900;(d.r?M.ramp:nt?M.bld:M.over).push(o);M.curb.push(o)}M.ramp.sort((a,b)=>a.zm-b.zm);for(const b of M.bld)if(!TERM_K[b.kind]&&Math.hypot(b.cx-420,b.cy-520)>6500)b.far=1;M.over.sort((a,b)=>a.lv-b.lv||a.zm-b.zm);
  M.flabels=(T.labels||[]).map(([x,y,z,t])=>[x,-y,z,t]);
  M.bridges=[];for(const [k,v] of Object.entries(D.bridges||{})){const a=v[2]*Math.PI/180,c=[v[0],-v[1]],u=[Math.cos(a),-Math.sin(a)],n=[-u[1],u[0]],R=2600;M.bridges.push({kind:k,c,u,n,dp:depth(c[0],c[1]),bx0:c[0]-R,bx1:c[0]+R,by0:c[1]-R-300,by1:c[1]+R,sz:R*2,h:230})}for(const b of M.bridges)M.bld.push(b);
+ M.ships=[];for(const [x,y0,hd,t,L,B,seed,q] of D.ships||[]){const a=hd*Math.PI/180,u=[Math.sin(a),-Math.cos(a)],n=[-u[1],u[0]],y=-y0,R=L/2+8;M.bld.push({kind:'ship',x,y,u,n,L,B,t,seed,q,F:Math.max(6,Math.min(14,L*.06)),dp:depth(x,y),bx0:x-R,bx1:x+R,by0:y-R-70,by1:y+R,sz:L,h:6});M.ships.push(M.bld[M.bld.length-1])}
  {const v=M.bld.find(b=>b.kind==='t2v');if(v){let sxx=0,sxy=0,syy=0,n=0;const d=v.pts[0];for(let i=0;i<d.length;i+=2){const x=d[i]-v.cx,y=d[i+1]-v.cy;sxx+=x*x;sxy+=x*y;syy+=y*y;n++}M.t2ax=T.t2ax!=null?-T.t2ax:.5*Math.atan2(2*sxy,sxx-syy)}}
  const t2=M.bld.find(b=>b.kind==='t2');M.t2c=t2?[t2.cx,t2.cy]:[0,0];
  TOWER=D.tower&&D.tower[0]?{kind:'tower',px:D.tower[0][0],py:-D.tower[0][1],h:100,dp:depth(D.tower[0][0],-D.tower[0][1]),bx0:D.tower[0][0]-26,bx1:D.tower[0][0]+26,by0:-D.tower[0][1]-100,by1:-D.tower[0][1]+10,sz:30}:null;
@@ -585,7 +586,7 @@ function t1Vault(g,b,R,lw){const ox=M.tc[0]+UP[0]*b.h,oy=M.tc[1]+UP[1]*b.h,st=Ma
  g.strokeStyle='#5d9686';g.lineWidth=Math.max(lw*1.2,4.5);g.beginPath();for(let a=0;a<Math.PI*2-1e-6;a+=st){g.moveTo(ox+Math.cos(a)*150,oy+Math.sin(a)*150);g.lineTo(ox+Math.cos(a)*r1,oy+Math.sin(a)*r1)}g.stroke();
  g.strokeStyle='rgba(120,135,138,.35)';g.lineWidth=Math.max(lw*.5,.8);g.beginPath();for(let r=200;r<340;r+=11){g.moveTo(ox+r,oy);g.arc(ox,oy,r,0,Math.PI*2)}g.stroke();
  g.restore();if(!b.layer){g.strokeStyle='#7fa79a';g.lineWidth=Math.max(lw*1.4,4);g.stroke(R)}}
-function drawB(g,b,E,s,lw){if(b.kind==='tower')return drawTower(g,b,s,E.snow);if(b.kind==='deck')return drawRoadDeck(g,b,s,lw);if(b.kind==='ib'||b.kind==='yj')return drawBridge(g,b,s,lw,E);
+function drawB(g,b,E,s,lw){if(b.kind==='tower')return drawTower(g,b,s,E.snow);if(b.kind==='ship')return drawShip(g,b,s,lw);if(b.kind==='deck')return drawRoadDeck(g,b,s,lw);if(b.kind==='ib'||b.kind==='yj')return drawBridge(g,b,s,lw,E);
  const k=b.kind,term=TERM[k],up=(b.h-(b.z0||0))*HB*s>.9,snow=E.snow&&!term;
  if(up){const wc=b.layer?b.wc:term?(T1K[k]?GLASS1:GLASS):b.wc;for(let i=0;i<3;i++){g.fillStyle=wc[i];g.fill(b.walls[i])}if(s>.3&&b.h>=14&&!b.layer){g.strokeStyle=term?'rgba(235,250,250,.35)':'rgba(25,25,22,.3)';g.lineWidth=lw*.7;g.stroke(b.fl)}}
  const R=up||b.z0?b.roof:b.p;g.fillStyle=snow?'#e9ecec':b.col;g.fill(R,'evenodd');
@@ -634,6 +635,50 @@ function drawRoadDeck(g,b,s,lw,pass=0){const rw=RWD[b.cls]||RWD.p;if(s<=rw[4])re
 const BX={ib:[-1100,1100],yj:[-2200,1100]};
 function bridgeZ(k,d){const [lo,hi]=BX[k];if(d<lo||d>hi)return 0;const e=d<0?lo:hi,a=Math.abs(d);if(k==='ib')return a<=450?74:74-(a-450)/(Math.abs(e)-450)*70;const c0=-1600,c1=600;return d>=c0&&d<=c1?30:d<c0?4+(d-lo)/(c0-lo)*26:4+(hi-d)/(hi-c1)*26}
 function bridgeLift(x,y){for(const b of M.bridges){const dx=x-b.c[0],dy=y-b.c[1],d=dx*b.u[0]+dy*b.u[1],t=dx*b.n[0]+dy*b.n[1];if(Math.abs(t)<34&&d>=BX[b.kind][0]&&d<=BX[b.kind][1])return bridgeZ(b.kind,d)}return 0}
+// street lights: one row on the right-hand kerb of every motorway, link, main and local road, at a fixed spacing that runs on across joins
+let LPOOLC=null;const LPOOL=()=>LPOOLC||(LPOOLC=tex(32,(g,n)=>{const gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,'rgba(255,214,150,.30)');gr.addColorStop(.6,'rgba(255,214,150,.10)');gr.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=gr;g.fillRect(0,0,n,n)}));
+let LAMPS=null;function lamps(){if(LAMPS)return LAMPS;const SP={m:42,l:36,p:36,t:32},OF={m:8.8,l:5.6,p:7.6,t:4.8},out=[],ends=new Map(),grid=new Map(),key=(x,y)=>Math.round(x/2)+','+Math.round(y/2);
+ const onBridge=(x,y)=>M.bridges.some(b=>{const [lo,hi]=BX[b.kind],dx=x-b.c[0],dy=y-b.c[1],d=dx*b.u[0]+dy*b.u[1],t=dx*b.n[0]+dy*b.n[1];return d>lo&&d<hi&&Math.abs(t)<40});
+ const near=(x,y,R)=>{const cx=Math.floor(x/20),cy=Math.floor(y/20);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const c=grid.get((cx+i)+','+(cy+j));if(c)for(const q of c)if(Math.hypot(q[0]-x,q[1]-y)<R)return true}return false};
+ for(const c of['m','l','p','t'])for(const f of M.rd[c]||[]){const d=f.pts[0],st=SP[c],of=OF[c];if(d.length<4)continue;let nx=ends.get(key(d[0],d[1]));if(nx===undefined)nx=st/2;
+  for(let i=2;i<d.length;i+=2){const ax=d[i-2],ay=d[i-1],ex=d[i]-ax,ey=d[i+1]-ay,L=Math.hypot(ex,ey);if(!L)continue;const ux=ex/L,uy=ey/L;
+   while(nx<=L){const x=ax+ux*nx-uy*of,y=ay+uy*nx+ux*of;if(!near(x,y,st*.45)&&!onBridge(x,y)){const q=[x,y,-uy,ux];out.push(q);const gk=Math.floor(x/20)+','+Math.floor(y/20);(grid.get(gk)||grid.set(gk,[]).get(gk)).push(q)}nx+=st}nx-=L}
+  ends.set(key(d[d.length-2],d[d.length-1]),nx)}
+ out.forEach((q,i)=>q.push(i));return LAMPS=out}
+// moored cargo ships at Incheon Port: hull, deck, cargo (container bays, hatch covers, car deck) and an accommodation block, all as lit boxes
+const HULLC=['#20283a','#2a2c30','#6e2a24','#24443a','#2d4a78','#3a3d42'],BOXC=['#b8473a','#2f6aa6','#3f8a5a','#d08a2e','#9aa1a6','#e4e4de','#2f8f94','#7a4a8a','#c9b24a','#a03030'];
+function shipBox(g,P,z0,z1,top,ws){// P: four ground corners (draw frame); walls facing the camera, then the top
+ const up=(p,z)=>[p[0]+UP[0]*z,p[1]+UP[1]*z];let ar=0;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];ar+=a[0]*c[1]-c[0]*a[1]}const sg=ar>0?1:-1;
+ for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],ex=c[0]-a[0],ey=c[1]-a[1],el=Math.hypot(ex,ey)||1,nx=sg*ey/el,ny=-sg*ex/el;if(nx*CAM[0]+ny*CAM[1]<=0)continue;
+  const l=nx*LIT[0]+ny*LIT[1];g.fillStyle=ws[l>.35?1:l>-.35?2:3];const A=up(a,z0),C=up(c,z0),D=up(c,z1),E2=up(a,z1);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(C[0],C[1]);g.lineTo(D[0],D[1]);g.lineTo(E2[0],E2[1]);g.fill()}
+ g.fillStyle=top;g.beginPath();P.forEach((p,i)=>{const q=up(p,z1);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.fill()}
+function drawShip(g,b,s,lw){const {x,y,u,n,L,B,t,F}=b,rnd=k=>{const v=Math.sin(b.seed*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
+ const P=(a,c)=>[x+u[0]*a+n[0]*c,y+u[1]*a+n[1]*c],h=L/2,w=B/2,hc=HULLC[Math.floor(rnd(1)*HULLC.length)],deck=t==='cc'?'#d8dcdc':rnd(2)<.5?'#7a5a48':'#6d7a6e';
+ // hull: square stern, parallel body, fine bow
+ const bow=[[h*.42,w],[h*.72,w*.86],[h*.9,w*.55],[h,0],[h*.9,-w*.55],[h*.72,-w*.86],[h*.42,-w]],H=[[-h,-w*.92],[-h,w*.92],[-h*.96,w],...bow,[-h*.96,-w]].map(q=>P(q[0],q[1]));
+ if(L*s<10){g.fillStyle=hc;g.beginPath();H.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.fill();return}
+ const sh=[];for(const p of H)sh.push([p[0]+SHD[0]*F*.6,p[1]+SHD[1]*F*.6]);g.fillStyle='rgba(10,30,40,.22)';g.beginPath();sh.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.fill();
+ g.strokeStyle='rgba(235,245,245,.55)';g.lineWidth=Math.max(1/s,1.2);g.beginPath();H.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.stroke();
+ const items=[],bx=(a0,a1,c0,c1,z0,z1,col)=>items.push([P(a0,c0),P(a1,c0),P(a1,c1),P(a0,c1),z0,z1,col]);
+ // accommodation block and funnel near the stern (car carriers carry it forward on top of the car deck)
+ const acc=c=>{const a0=t==='cc'?h*.62:-h+L*.035,a1=a0+L*(t==='cc'?.08:.085),zt=c+Math.min(26,8+L*.08);bx(a0,a1,-w*.82,w*.82,c,zt,'#eef0ee');bx(a0+L*.01,a1-L*.01,-w*.95,w*.95,zt-3.4,zt-2.6,'#eef0ee');
+  if(t!=='cc'){const fa=a0-L*.004;bx(fa-L*.035,fa,-w*.18,w*.18,c,zt+5,rnd(9)<.5?'#c23b2e':'#2d3e56')}};
+ if(t==='cs'){acc(F);for(let a=-h+L*.14;a<h*.74;a+=13.6){const m=a<-h*.6||a>h*.55?.8:1,tiers=2+Math.floor(rnd(a)*5),cols=1+Math.floor(rnd(a+.5)*3);
+   for(let k=0;k<cols;k++){const c0=-w*.9*m+k*(1.8*w*.9*m/cols),c1=c0+1.8*w*.9*m/cols-.4;bx(a,a+12.4,c0,c1,F,F+tiers*2.6,BOXC[Math.floor(rnd(a*3+k)*BOXC.length)])}}}
+ else if(t==='bc'||t==='gc'){acc(F);const nh=t==='bc'?Math.max(5,Math.round(L/28)):Math.max(3,Math.round(L/32)),a0=-h+L*.16,a1=h*.72,st=(a1-a0)/nh,hcol=rnd(5)<.5?'#8a3b2e':'#56646a';
+  for(let i=0;i<nh;i++){const a=a0+i*st;bx(a+st*.12,a+st*.88,-w*.62,w*.62,F,F+1.8,hcol);if(i<nh-1&&(t==='gc'||rnd(i+20)<.7))bx(a+st*.93,a+st*1.07,-w*.08,w*.08,F,F+14,'#d6c24a')}}
+ else{bx(-h*.97,h*.8,-w*.98,w*.98,F,F+Math.min(24,L*.12),rnd(7)<.5?'#e8eaea':'#c8ccd0');acc(F+Math.min(24,L*.12))}
+ // hull sides and deck, then cargo from back to front
+ // ship-to-shore gantry cranes on the quay beside container ships: four legs, a portal beam and a boom reaching over the ship
+ const cranes=()=>{if(t!=='cs'||!b.q||L*s<40)return;const q=b.q,nc=Math.max(2,Math.round(L/75)),cc=['#c8412f','#e2e2dc','#2f6aa8'][Math.floor(rnd(30)*3)],c0=q*(w+7),c1=q*(w+33),zl=38,zb=44;
+  g.strokeStyle=cc;g.lineCap='butt';g.lineWidth=Math.max(1.6,1/s);g.beginPath();
+  for(let i=0;i<nc;i++){const a=-h*.55+(i+.5)*(L*.8/nc)+(rnd(40+i)-.5)*12,Z=(a2,c,z)=>{const p=P(a2,c);return[p[0]+UP[0]*z,p[1]+UP[1]*z]},ln=(A,C)=>{g.moveTo(A[0],A[1]);g.lineTo(C[0],C[1])};
+   for(const da of[-8,8])for(const c of[c0,c1])ln(Z(a+da,c,0),Z(a+da,c,zl));for(const da of[-8,8])ln(Z(a+da,c0,zl),Z(a+da,c1,zl));ln(Z(a-8,c0,zl),Z(a+8,c0,zl));ln(Z(a-8,c1,zl),Z(a+8,c1,zl));
+   ln(Z(a,c1+q*16,zb),Z(a,-q*(w+12),zb));ln(Z(a,c0,zb+14),Z(a,c1+q*16,zb));ln(Z(a,c0,zb+14),Z(a,-q*(w*.4),zb))}g.stroke()};
+ const craneNear=b.q&&(n[0]*b.q*CAM[0]+n[1]*b.q*CAM[1])>0;if(!craneNear)cranes();
+ const ws=shades(hc);shipBox(g,H,0,F,deck,ws);
+ items.sort((p,q)=>depth((p[0][0]+p[2][0])/2,(p[0][1]+p[2][1])/2)-depth((q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2));
+ for(const it of items)shipBox(g,it.slice(0,4),it[4],it[5],it[6],shades(it[6]));if(craneNear)cranes()}
 let BCLIP=null;function bridgeClip(){if(BCLIP)return BCLIP;const p=new Path2D();p.rect(-90000,-90000,180000,180000);for(const b of M.bridges){const [lo,hi]=BX[b.kind],w=34;const c=(d,t)=>[b.c[0]+b.u[0]*d+b.n[0]*t,b.c[1]+b.u[1]*d+b.n[1]*t];p.moveTo(...c(lo+15,-w));p.lineTo(...c(hi-15,-w));p.lineTo(...c(hi-15,w));p.lineTo(...c(lo+15,w));p.closePath()}return BCLIP=p}
 function drawBridge(g,b,s,lw,E){const k=b.kind,W=k==='ib'?33:26,P=(d,t,z)=>[b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z],st=Math.max(25,Math.round(2/s/25)*25);
  const line=(pts,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
@@ -875,6 +920,8 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  // individual trees when close enough
  if(treesOn){const list=[];for(const f of M.forest)if(vis(f))for(const t of treesOf(f))if(t[0]>X0&&t[0]<X1&&t[1]>Y0&&t[1]<Y1)list.push(t);if(list.length>Q.tree){const st=Math.ceil(list.length/Q.tree);let i=0;const l2=list.filter(()=>i++%st===0);list.length=0;list.push(...l2)}list.sort((a,b)=>a[4]-b[4]);
   g.setTransform(DPR,0,0,DPR,0,0);for(const t of list){const [X,Y]=pj(m,t[0],t[1]),d=t[2]*s*1.6;g.drawImage(TREES[t[3]],X-d*.5,Y-d*.83,d,d)}T()}
+ // street light poles when close: a slim mast with an arm reaching over the kerb
+ if(s>.6){g.strokeStyle='rgba(70,74,78,.85)';g.lineWidth=px(1);g.lineCap='butt';g.beginPath();for(const q of lamps()){const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;const tx=x+UP[0]*10,ty=y+UP[1]*10;g.moveTo(x,y);g.lineTo(tx,ty);g.lineTo(tx-nx*2.2,ty-ny*2.2)}g.stroke();g.fillStyle='#d8dcdc';for(const q of lamps()){const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;g.fillRect(x+UP[0]*10-nx*2.2-.6,y+UP[1]*10-ny*2.2-.4,1.2,.8)}}
  // buildings: shadows, then each one from back to front
  const B=[];for(const b of M.bld)if(b.sz*s>=1.2&&b.bx1>=X0&&b.bx0<=X1&&b.by1>=Y0&&b.by0<=Y1)B.push(b);
  if(s>.03){const sp=new Path2D();for(const b of B)if(b.h*s>1.2&&b.sh)sp.addPath(b.sh);g.fillStyle='rgba(18,22,16,.3)';g.fill(sp,'nonzero')}
@@ -902,11 +949,16 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
   if(s>.3)for(let d=30;d<r.L;d+=30)dot(r.a[0]+dx*d,-r.a[1]+dy*d,'rgba(255,248,232,.6)',1.1);
   if(s>.05)for(const [ox,oy,sg] of[[r.a[0],-r.a[1],-1],[r.b[0],-r.b[1],1]]){for(let j=-5;j<=5;j++)dot(ox+nx*j*5.5,oy+ny*j*5.5,'rgba(76,255,122,.7)',1.3);for(let d=60;d<=900;d+=s>.2?30:90){dot(ox+dx*sg*d,oy+dy*sg*d,'#ffffff',1.8);if(d%300===0&&s>.2)for(let j=-3;j<=3;j++)dot(ox+dx*sg*d+nx*j*4,oy+dy*sg*d+ny*j*4,'#ffffff',1.4)}}}
  if(s>.12)for(const f of M.taxi)if(vis(f))along(f.pts[0],s>.5?22:60,(x,y)=>dot(x,y,'rgba(70,200,120,.55)',1.1));
- if(s>.02)for(const c of['m','p'])for(const f of M.road[c]||[])if(vis(f))along(f.pts[0],s>.3?45:140,(x,y)=>dot(x,y,'#ffb25e',1.4));
+ if(s>.02){const every=s>.3?1:s>.1?3:6,pool=s>.3?LPOOL():null,R=16*s;for(const q of lamps()){if(q[4]%every)continue;const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;const hx=x-nx*2.2,hy=y-ny*2.2;
+  if(pool){const [X,Y]=pj(m,hx-nx*2,hy-ny*2);l.drawImage(pool,X-R,Y-R*.75,R*2,R*1.5)}dot(hx+UP[0]*10,hy+UP[1]*10,'#ffd9a0',s>.3?1.8:1.4)}}
  if(s>.04)for(const q of gates){if(q.gx<X0-200||q.gx>X1+200||-q.gy<Y0-200||-q.gy>Y1+200)continue;const [X,Y]=pj(m,q.x,-q.y),R=110*s,gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,'rgba(255,196,120,.16)');gr.addColorStop(1,'rgba(255,196,120,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2)}
  setM(l,m);for(const b of B){if(b.kind==='tower'||b.sz*s<2||b.layer)continue;if(TERM[b.kind]){l.strokeStyle='rgba(255,205,130,.32)';l.lineWidth=Math.max(.8,px(.9));l.stroke(b.roof);l.fillStyle='rgba(255,190,110,.04)';l.fill(b.roof,'evenodd');if(s>.25){l.strokeStyle='rgba(255,214,150,.35)';l.lineWidth=px(.8);l.stroke(b.fl)}}
   else if(b.hash<.6&&b.h*HB*s>2&&s>.15){l.strokeStyle=b.hash<.15?'rgba(200,225,255,.45)':'rgba(255,207,133,.45)';l.lineWidth=px(.9);l.setLineDash([px(1.5),px(2.5)]);l.stroke(b.fl);l.setLineDash([])}}
  l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.bridges){const W2=b.kind==='ib'?17:13;for(let d=BX[b.kind][0]+50;d<=BX[b.kind][1]-50;d+=s>.05?50:150)for(const t of[-W2,W2]){const z=bridgeZ(b.kind,d);dot(b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z,'#fff1cf',1.4)}for(const D of b.kind==='ib'?[-400,400]:[-150,150]){const z=b.kind==='ib'?232:108;dot(b.c[0]+b.u[0]*D+UP[0]*z,b.c[1]+b.u[1]*D+UP[1]*z,'#ff3a2a',2.2)}}
+ // ships: lit bridge windows, a masthead light and deck floodlights
+ if(s>.03)for(const b of M.ships){if(b.x<X0-200||b.x>X1+200||b.y<Y0-200||b.y>Y1+200)continue;const {x,y,u,n,L,F,t}=b,h=L/2,a=t==='cc'?h*.66:-h+L*.075,zt=F+(t==='cc'?Math.min(24,L*.12):0)+Math.min(26,8+L*.08);
+  for(const c of[-.5,-.2,.2,.5])dot(x+u[0]*a+n[0]*c*b.B+UP[0]*(zt-4),y+u[1]*a+n[1]*c*b.B+UP[1]*(zt-4),'#fff1cf',1.3);dot(x+u[0]*h*.9+UP[0]*(F+12),y+u[1]*h*.9+UP[1]*(F+12),'#ffffff',1.5);
+  if(s>.15)for(let k=-2;k<=2;k++)dot(x+u[0]*k*L*.16+UP[0]*(F+3),y+u[1]*k*L*.16+UP[1]*(F+3),'#ffd9a0',1.2)}
  for(const b of M.curb){for(let i=0;i<b.Z.length;i+=2)dot(b.P[i*2]+UP[0]*(b.Z[i]+3),b.P[i*2+1]+UP[1]*(b.Z[i]+3),'#ffe0a8',1.5)}
  if(TOWER){const [X,Y]=pj(m,TOWER.px+UP[0]*106,TOWER.py+UP[1]*106);l.fillStyle='#ff3a2a';l.fillRect(X-1.5,Y-1.5,3,3);const [X2,Y2]=pj(m,TOWER.px+UP[0]*91,TOWER.py+UP[1]*91);const gr=l.createRadialGradient(X2,Y2,0,X2,Y2,24*s*5);gr.addColorStop(0,'rgba(140,230,220,.45)');gr.addColorStop(1,'rgba(140,230,220,0)');l.fillStyle=gr;l.fillRect(X2-120*s,Y2-120*s,240*s,240*s)}
  bv={x:v.x,y:v.y,s:v.s,snow:!!E.snow};lastBase=performance.now();dirty=false}
