@@ -49,7 +49,20 @@ for k,(i,P) in enumerate(zip(idx,G)):
             if len(B[lo])>3 and len(B[hi])<=3:B[hi]=B[hi][:3]+[B[lo][3]]
             drop.add(lo);dup+=1
             if lo==i:break
-# taller first; every lower footprint loses what taller ones already cover
+# stacking: a taller building that stands mostly (70% or more) on a clearly larger, lower one sits on its roof (z0 = its height),
+# so the lower one keeps its whole roof instead of a hole the tower shows through
+BASE={}
+for k,(i,P) in enumerate(zip(idx,G)):
+    if i in drop:continue
+    best=None
+    for j in tree.query(P):
+        q=idx[j]
+        if q==i or q in drop:continue
+        if H[q]+2<H[i] and G[j].area>P.area*1.2 and P.intersection(G[j]).area>=.7*P.area:
+            if best is None or H[q]>H[best]:best=q
+    if best is not None:BASE[i]=best
+GI={i:G[k] for k,i in enumerate(idx)}
+# taller first; every lower footprint loses what taller ones beside it already cover
 order=sorted([k for k in range(len(idx)) if idx[k] not in drop],key=lambda k:(idx[k] in SITE,-H[idx[k]],-G[k].area))
 cut=0
 rank={idx[k]:r for r,k in enumerate(order)}
@@ -58,37 +71,30 @@ for k in order:
     i=idx[k];P=G[k];sub=[]
     for j in tree.query(P):
         q=idx[j]
-        if q==i or q in drop or rank[q]>rank[i]:continue
+        if q==i or q in drop or rank[q]>rank[i] or BASE.get(q)==i:continue
         if P.intersects(G[j]) and P.intersection(G[j]).area>.5:sub.append(G[j])
     if sub:
         P2=P.difference(unary_union(sub)).buffer(0)
         cut+=1
     else:P2=P
-    res[i]=[p for p in polys(P2) if p.area>=12]
+    if i in BASE:
+        b=BASE[i];res[i]=[(p,H[b]) for p in polys(P2.intersection(GI[b])) if p.area>=12]+[(p,0) for p in polys(P2.difference(GI[b])) if p.area>=12]
+    else:res[i]=[(p,0) for p in polys(P2) if p.area>=12]
 NB=[];lost=0
 for i,b in enumerate(B):
     if i in drop:continue
     if i not in res:NB.append(b);continue
-    ps=sorted(res[i],key=lambda p:-p.area)
+    ps=sorted(res[i],key=lambda p:-p[0].area)
     if not ps:lost+=1;continue
-    for n,p in enumerate(ps):
+    for n,(p,z0) in enumerate(ps):
         p=shapely.set_precision(p.simplify(.15),.1)
         if not p.is_valid:p=p.buffer(0)
         if p.is_empty or p.geom_type!='Polygon':continue
         rings=[enc(list(p.exterior.coords))]+[enc(list(h.coords)) for h in p.interiors]
         r=[b[0],H[i],rings]
         if len(b)>3 and n==0:r.append(b[3])
+        if z0>0:r+=([''] if len(r)<4 else [])+[z0]
         NB.append(r)
-# the two resorts by the airport: hotel towers as glass ('ht'), podiums and malls as light grey ('hp'), the arena as a hall ('c')
-RES=[(-4380,330,520),(1530,-2830,420)];rc=0
-for r in NB:
-    if r[0] not in('b','o','r'):continue
-    P=Polygon(dec(r[2][0]));c=P.centroid
-    for x,y,R in RES:
-        if (c.x-x)**2+(c.y-y)**2<R*R:
-            nm=r[3] if len(r)>3 else ''
-            r[0]='c' if '아레나' in nm else 'ht' if (r[1]>=24 or '호텔' in nm or '타워' in nm) else 'hp';rc+=1
-print('resort parts recoloured',rc)
 M['bld']=NB
 json.dump(M,open(sys.argv[2],'w'),separators=(',',':'),ensure_ascii=False)
-print('site outlines',site,'duplicates',dup,'cut',cut,'lost',lost,'buildings',len(B),'->',len(NB))
+print('stacked',len(BASE),'site outlines',site,'duplicates',dup,'cut',cut,'lost',lost,'buildings',len(B),'->',len(NB))
