@@ -1,5 +1,5 @@
 // ---- panel ----
-function fmt(p){const d=Math.hypot(p.x,p.y)/1000;return{alt:p.ph==='park'||p.ph==='taxi'?'지상':p.alt.toLocaleString('ko-KR')+' ft',d:d.toFixed(d<10?1:0)+' km'}}
+function fmt(p){const d=Math.hypot(p.x,p.y)/1000;return{alt:p.ph==='park'||p.ph==='taxi'?'지상':Math.round(p.alt).toLocaleString('ko-KR')+' ft',d:d.toFixed(d<10?1:0)+' km'}}
 function alName(p){return p.al?AL[p.al][0]:'항공사 미확인'}
 const swc=p=>{if(!p.al)return'var(--mute)';const a=AL[p.al];return FINSTRIPES[a[4]]?FINSTRIPES[a[4]][0]:a[4]==='kal'?a[1]:a[2]==='#ffffff'?a[3]:a[2]};
 function card(){const p=planes.get(sel),el=$('card');if(!p){el.innerHTML='<p class="empty">지도나 목록에서 항공기를 누르면 자세한 정보가 여기에 나옵니다.</p>';return}const f=fmt(p),ph=PH[p.ph];
@@ -71,7 +71,7 @@ function frame(now){if(Q.fps<60&&now-last<28){requestAnimationFrame(frame);retur
  const k=reduce?1:1-Math.exp(-dt*6);view.x+=(view.tx-view.x)*k;view.y+=(view.ty-view.y)*k;view.s*=Math.pow(view.ts/view.s,k);
  if(mode==='sim')simStep(dt*speed);
  if(follow){const p=planes.get(sel);if(p&&p.ph!=='park'){focus(p,false);view.x+=(view.tx-view.x)*.5;view.y+=(view.ty-view.y)*.5}else follow=false}
- else if(mode==='live'){const now=Date.now();for(const p of[...planes.values()]){if(p.path){adv(p,Math.max(p.gs,3)*KT*dt);continue}if(p.ph==='park'||!p.gs)continue;if(!p.alt&&!p.roll){if(!p.cont)cont(p);continue}if(now-p.t0<(p.lim||20000)){drStep(p,dt);if(!p.alt&&!p.roll&&p.ph==='taxi'&&!p.cont)cont(p)}else if(!p.cont)cont(p)}
+ else if(mode==='live'){const now=Date.now();for(const p of[...planes.values()]){if(p.path){adv(p,Math.max(p.gs,3)*KT*dt,dt);if(p.catch&&p.gh)ghostStep(p,p.gh,dt);continue}const Q=p.gh;if(!Q)continue;if(now-p.t0<(p.lim||20000)){ghostStep(p,Q,dt);chase(p,Q,dt)}else if(!p.cont){Object.assign(p,{gs:Q.gs,vr:Q.vr,ph:Q.ph,roll:Q.roll,landed:Q.landed});p.alt=Math.round(p.alt);cont(p)}}
   // no new data for a while: the simulation takes over from the last picture
   if(LAST.at&&now-LAST.at>(LAST.snap?7*60000:60000))liveToSim();if(Date.now()-lastFetch>8000){lastFetch=Date.now();poll().then(ok=>{if(!ok)status(false,'실시간 데이터 갱신 실패 · 다시 시도 중')})}}
  trailT+=dt*(mode==='sim'?speed:1);if(trailT>1.2){trailT=0;for(const p of planes.values()){if(p.ph==='park'){p.trail=[];continue}p.trail.push([p.x,p.y,p.alt||0]);while(p.trail.length>27)p.trail.shift()}}
