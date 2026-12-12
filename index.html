@@ -979,7 +979,7 @@ let BCLIP=null;function bridgeClip(){if(BCLIP)return BCLIP;const p=new Path2D();
 function bridgeCW(b){if(b.cw)return b.cw;const k=b.kind,[lo,hi]=BX[k],out=[];
  for(const f of M.rd.m||[]){const d=f.pts[0];let run=null;
   for(let i=0;i<d.length;i+=2){const x=d[i],y=d[i+1],dx=x-b.c[0],dy=y-b.c[1],dd=dx*b.u[0]+dy*b.u[1],t=dx*b.n[0]+dy*b.n[1];
-   if(dd>=lo-220&&dd<=hi+220&&Math.abs(t)<42){if(!run)run=[];run.push([x,y,bridgeZ(k,dd)])}
+   if(dd>=lo-340&&dd<=hi+340&&Math.abs(t)<42){if(!run)run=[];run.push([x,y,bridgeZ(k,dd)])}
    else{if(run&&run.length>1)out.push(run);run=null}}
   if(run&&run.length>1)out.push(run)}
  return b.cw=out}
@@ -987,17 +987,23 @@ function drawBridge(g,b,s,lw,E){const k=b.kind,W=k==='ib'?33:26,P=(d,t,z)=>[b.c[
  const line=(pts,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
  const [lo,hi]=BX[k],deck=[],sh=[];for(let d=lo-150;d<=hi+150+1e-6;d+=st){const z=bridgeZ(k,d);deck.push([d,z]);sh.push([b.c[0]+b.u[0]*d+SHD[0]*z,b.c[1]+b.u[1]*d+SHD[1]*z])}
  g.lineCap='round';g.lineJoin='round';
- const cw=bridgeCW(b),rib=(dz,col,w,off=0)=>{for(const run of cw){g.strokeStyle=col;g.lineWidth=w;g.beginPath();
-   run.forEach((q,i)=>{const a=run[Math.max(0,i-1)],c=run[Math.min(run.length-1,i+1)],ex=c[0]-a[0],ey=c[1]-a[1],el=Math.hypot(ex,ey)||1;
-    const x=q[0]-ey/el*off+UP[0]*(q[2]+dz),y=q[1]+ex/el*off+UP[1]*(q[2]+dz);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}};
- for(const run of cw){g.strokeStyle='rgba(18,24,26,.2)';g.lineWidth=17.5;g.beginPath();
-  run.forEach((q,i)=>{const x=q[0]+SHD[0]*q[2],y=q[1]+SHD[1]*q[2];i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+ const cw=bridgeCW(b),rib=(dz,col,w,off=0)=>{g.strokeStyle=col;g.lineWidth=w;
+   for(const run of cw)for(let i=1;i<run.length;i++){const z=Math.min(run[i-1][2],run[i][2]);if(z<.4)continue;g.globalAlpha=Math.min(1,z/7);
+    g.beginPath();for(const j of[i-1,i]){const q=run[j],a=run[Math.max(0,j-1)],c=run[Math.min(run.length-1,j+1)],ex=c[0]-a[0],ey=c[1]-a[1],el=Math.hypot(ex,ey)||1;
+     const x=q[0]-ey/el*off+UP[0]*(q[2]+dz),y=q[1]+ex/el*off+UP[1]*(q[2]+dz);j===i-1?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}
+   g.globalAlpha=1};
+ for(const run of cw)for(let i=1;i<run.length;i++){const z=Math.min(run[i-1][2],run[i][2]);if(z<2)continue;
+  g.strokeStyle=`rgba(18,24,26,${.2*Math.min(1,z/14)})`;g.lineWidth=17.5;g.beginPath();
+  for(const j of[i-1,i]){const q=run[j];j===i-1?g.moveTo(q[0]+SHD[0]*q[2],q[1]+SHD[1]*q[2]):g.lineTo(q[0]+SHD[0]*q[2],q[1]+SHD[1]*q[2])}g.stroke()}
  // piers
  const pc=k==='ib'?'#b9bab4':'#d6d7d1';g.strokeStyle=pc;g.lineWidth=Math.max(3,lw*2);g.beginPath();for(let d=lo+50;d<=hi-50;d+=k==='ib'?150:100){if(k==='ib'&&Math.abs(d)<740&&Math.abs(Math.abs(d)-660)>40)continue;const z=bridgeZ(k,d);for(const t of[-W*.3,W*.3]){const a=P(d,t,0),c=P(d,t,z-2);g.moveTo(...a);g.lineTo(...c)}}g.stroke();
  const side=(b.n[0]*CAM[0]+b.n[1]*CAM[1])>0?1:-1;
- if(k==='yj'){// double-deck truss, white
-  line(deck.map(([d,z])=>P(d,0,z-11)),'#c9ccc8',W);const tr=[];for(let d=lo+20;d<=hi-20;d+=14){const z=bridgeZ(k,d),z2=z-((d/14)%2?0:11);tr.push(P(d,side*W/2,(Math.round(d/14)%2)?z-11:z))}line(tr,'#f4f5f1',Math.max(.6,lw*.8));line(deck.filter(([d])=>d>=lo+20&&d<=hi-20).map(([d,z])=>P(d,side*W/2,z-11)),'#eceee9',1.4)}
- rib(-2,k==='ib'?'#b3b2aa':'#dde0da',17.5);rib(0,'#55565a',14.5);
+ if(k==='yj'){// double-deck truss, white; fades out where the deck comes down to the approach
+  for(let i=1;i<deck.length;i++){const z=Math.min(deck[i-1][1],deck[i][1]);if(z<5)continue;g.globalAlpha=Math.min(1,(z-5)/15);
+   line([P(deck[i-1][0],0,deck[i-1][1]-11),P(deck[i][0],0,deck[i][1]-11)],'#c9ccc8',W)}g.globalAlpha=1;
+  const tr=[];for(let d=lo+20;d<=hi-20;d+=14){const z=bridgeZ(k,d);tr.push(P(d,side*W/2,(Math.round(d/14)%2)?z-11:z))}line(tr,'#f4f5f1',Math.max(.6,lw*.8));
+  line(deck.filter(([d,z])=>d>=lo+20&&d<=hi-20&&z>8).map(([d,z])=>P(d,side*W/2,z-11)),'#eceee9',1.4)}
+ rib(-2,'#7c7a70',17.5);rib(0,K.road,14.5);
  if(s>.3)rib(.1,'rgba(232,189,58,.75)',.45);
  rib(.7,'#d8d6cc',.9,7.6);rib(.7,'#d8d6cc',.9,-7.6);
  if(k==='ib'){for(const D of[-400,400]){const legs=[P(D,-24,0),P(D,24,0)],J=P(D,0,150),T=P(D,0,230);
@@ -1345,9 +1351,11 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
    if(b.h>=14&&s>.06){const [X,Y]=pj(m,b.cx+UP[0]*b.h,b.cy+UP[1]*b.h),R=Math.max(6,26*s),gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,arena?'rgba(150,200,255,.4)':'rgba(255,205,140,.42)');gr.addColorStop(1,'rgba(255,205,140,0)');l.setTransform(DPR,0,0,DPR,0,0);l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2);setM(l,m)}}
   else if(b.hash<.65&&b.h*HB*s>2&&s>.08){l.strokeStyle=b.hash<.15?'rgba(200,225,255,.5)':'rgba(255,207,133,.5)';l.lineWidth=px(.9);l.setLineDash([px(1.5),px(2.5)]);l.stroke(b.fl);l.setLineDash([])}}
  l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.bridges){const W2=b.kind==='ib'?17:13,[lo,hi]=BX[b.kind],BP=(d,t,z)=>pj(m,b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z);
-  const cw=bridgeCW(b),cwl=(off,col,w)=>{l.strokeStyle=col;l.lineWidth=w;for(const run of cw){l.beginPath();
-    run.forEach((q,i)=>{const a=run[Math.max(0,i-1)],c=run[Math.min(run.length-1,i+1)],ex=c[0]-a[0],ey=c[1]-a[1],el=Math.hypot(ex,ey)||1;
-     const [X,Y]=pj(m,q[0]-ey/el*off+UP[0]*(q[2]+1),q[1]+ex/el*off+UP[1]*(q[2]+1));i?l.lineTo(X,Y):l.moveTo(X,Y)});l.stroke()}};
+  const cw=bridgeCW(b),cwl=(off,col,w)=>{l.strokeStyle=col;l.lineWidth=w;
+    for(const run of cw)for(let i=1;i<run.length;i++){const z=Math.min(run[i-1][2],run[i][2]);if(z<.4)continue;l.globalAlpha=Math.min(1,z/7);
+     l.beginPath();for(const j of[i-1,i]){const q=run[j],a=run[Math.max(0,j-1)],c=run[Math.min(run.length-1,j+1)],ex=c[0]-a[0],ey=c[1]-a[1],el=Math.hypot(ex,ey)||1;
+      const [X,Y]=pj(m,q[0]-ey/el*off+UP[0]*(q[2]+1),q[1]+ex/el*off+UP[1]*(q[2]+1));j===i-1?l.moveTo(X,Y):l.lineTo(X,Y)}l.stroke()}
+    l.globalAlpha=1};
   cwl(0,'rgba(255,205,140,.12)',Math.max(3,15*s));
   cwl(7.6,'rgba(255,220,165,.55)',Math.max(1.2,2.6*s));cwl(-7.6,'rgba(255,220,165,.55)',Math.max(1.2,2.6*s));
   for(const t of[-W2,W2]){l.strokeStyle='rgba(255,205,140,.18)';l.lineWidth=Math.max(1.6,7*s);l.beginPath();for(let d=lo+80;d<=hi-80;d+=110){const [X,Y]=BP(d,t,bridgeZ(b.kind,d));l.moveTo(X,Y+2);l.lineTo(X,Y+7+9*s)}l.stroke()} // reflection streaks
