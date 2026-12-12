@@ -919,7 +919,7 @@ const BX={ib:[-1100,1100],yj:[-2200,1100]};
 function bridgeZ(k,d){const [lo,hi]=BX[k];if(d<lo||d>hi)return 0;const e=d<0?lo:hi,a=Math.abs(d);if(k==='ib')return a<=450?74:74-(a-450)/(Math.abs(e)-450)*70;const c0=-1600,c1=600;return d>=c0&&d<=c1?30:d<c0?4+(d-lo)/(c0-lo)*26:4+(hi-d)/(hi-c1)*26}
 function bridgeLift(x,y){for(const b of M.bridges){const dx=x-b.c[0],dy=y-b.c[1],d=dx*b.u[0]+dy*b.u[1],t=dx*b.n[0]+dy*b.n[1];if(Math.abs(t)<34&&d>=BX[b.kind][0]&&d<=BX[b.kind][1])return bridgeZ(b.kind,d)}return 0}
 // street lights: one row on the right-hand kerb of every motorway, link, main and local road, at a fixed spacing that runs on across joins
-let LPOOLC=null;const LPOOL=()=>LPOOLC||(LPOOLC=tex(32,(g,n)=>{const gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,'rgba(255,214,150,.30)');gr.addColorStop(.6,'rgba(255,214,150,.10)');gr.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=gr;g.fillRect(0,0,n,n)}));
+let LPOOLC=null,LPOOLW=null;const mkPool=c=>tex(32,(g,n)=>{const gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,`rgba(${c},.42)`);gr.addColorStop(.55,`rgba(${c},.16)`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(0,0,n,n)}),LPOOL=()=>LPOOLC||(LPOOLC=mkPool('255,205,130')),LPOOL2=()=>LPOOLW||(LPOOLW=mkPool('205,228,255'));
 let LAMPS=null;function lamps(){if(LAMPS)return LAMPS;const SP={m:42,l:36,p:36,t:32},OF={m:8.8,l:5.6,p:7.6,t:4.8},out=[],ends=new Map(),grid=new Map(),key=(x,y)=>Math.round(x/2)+','+Math.round(y/2);
  const onBridge=(x,y)=>M.bridges.some(b=>{const [lo,hi]=BX[b.kind],dx=x-b.c[0],dy=y-b.c[1],d=dx*b.u[0]+dy*b.u[1],t=dx*b.n[0]+dy*b.n[1];return d>lo&&d<hi&&Math.abs(t)<40});
  const near=(x,y,R)=>{const cx=Math.floor(x/20),cy=Math.floor(y/20);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const c=grid.get((cx+i)+','+(cy+j));if(c)for(const q of c)if(Math.hypot(q[0]-x,q[1]-y)<R)return true}return false};
@@ -1003,41 +1003,41 @@ function drawJB(g,s,q){if(!q.jb)return;const a=q.hdg*Math.PI/180,ux=Math.sin(a),
   const cx2=md?lx:-hx,cy2=md?ly:-hy;box3(g,C[0],C[1],cx2,cy2,4,4.8,zc-.2,3.7,'#c6ced1','#eef2f2');
   if(s>.6&&md){const x=C[0]-lx*2.05,y=C[1]-ly*2.05;g.fillStyle='#22313a';g.beginPath();g.moveTo(x-ux*2+UP[0]*(zc+1.3),y-uy*2+UP[1]*(zc+1.3));g.lineTo(x+ux*2+UP[0]*(zc+1.3),y+uy*2+UP[1]*(zc+1.3));g.lineTo(x+ux*2+UP[0]*(zc+3),y+uy*2+UP[1]*(zc+3));g.lineTo(x-ux*2+UP[0]*(zc+3),y-uy*2+UP[1]*(zc+3));g.fill()}}}
 // ---- parked cars in surface lots and on parking garage roofs ----
-const CARC=['#e9e9e5','#e9e9e5','#2a2c30','#8c9298','#a7adb2','#b23b2f','#2f4f7a','#d8d2c2','#4d5a44','#1f3a5f','#c9c9c4'];
+const CARC=['#ececea','#ececea','#e3e3df','#dcdcd6','#2b2d30','#3a3d40','#8c9298','#a7adb2','#c9c9c4','#d8d2c2','#7a2e26','#2f4f7a','#4d5a44','#5a6068'];
 const hitc=document.createElement('canvas').getContext('2d');
 // parked cars: in a lot with mapped aisles, one row of bays on each side of every aisle (nose to the aisle, never on it);
 // otherwise (and on parking-garage roofs) double rows along the lot's long axis with a 6 m aisle between pairs
 function carsIn(f,seedK){if(f.cars)return f.cars;const out=[],st=[];let sd=Math.floor(Math.abs(f.x0*3+f.y0*7+seedK))%2147483646+1;const r=()=>(sd=sd*16807%2147483647)/2147483647;
- const inP=(x,y)=>hitc.isPointInPath(f.p,x,y,'evenodd'),occ=seedK?.6:.74,H=new Set(),free=(x,y)=>{const k=Math.round(x/2.3)+','+Math.round(y/2.3);if(H.has(k))return false;H.add(k);return true};
+ const inP=(x,y)=>hitc.isPointInPath(f.p,x,y,'evenodd'),occ=seedK?.42:.56,H=new Set(),free=(x,y)=>{const k=Math.round(x/2.3)+','+Math.round(y/2.3);if(H.has(k))return false;H.add(k);return true};
  const near=[];if(!seedK)for(const c of['s','t','p'])for(const a of M.road[c]||[])if(a.x1>f.x0-8&&a.x0<f.x1+8&&a.y1>f.y0-8&&a.y0<f.y1+8)near.push([a,c]);
  const hw={s:2.7,t:4,p:6.2},SG=[],GB=new Map(),gk=(i,j)=>i*100003+j;
  for(const [a,c] of near){const P=a.pts[0],h=hw[c];for(let i=0;i+3<P.length;i+=2){const n=SG.length;SG.push([P[i],P[i+1],P[i+2],P[i+3],h]);
    const i0=Math.floor((Math.min(P[i],P[i+2])-h)/20),i1=Math.floor((Math.max(P[i],P[i+2])+h)/20),j0=Math.floor((Math.min(P[i+1],P[i+3])-h)/20),j1=Math.floor((Math.max(P[i+1],P[i+3])+h)/20);
    if((i1-i0+1)*(j1-j0+1)>400)continue;for(let ii=i0;ii<=i1;ii++)for(let jj=j0;jj<=j1;jj++){const k=gk(ii,jj);let l=GB.get(k);if(!l)GB.set(k,l=[]);l.push(n)}}}
  const onRoad=(x,y)=>{const l=GB.get(gk(Math.floor(x/20),Math.floor(y/20)));if(!l)return false;for(const n of l){const [x0,y0,x1,y1,h]=SG[n],vx=x1-x0,vy=y1-y0,L2=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((x-x0)*vx+(y-y0)*vy)/L2)),dx=x-x0-vx*t,dy=y-y0-vy*t;if(dx*dx+dy*dy<h*h)return true}return false};
- const slot=(x,y,nx,ny)=>{if(!inP(x+nx*2.3,y+ny*2.3)||!inP(x-nx*2.3,y-ny*2.3)||onRoad(x,y)||onRoad(x-nx*2.2,y-ny*2.2)||!free(x,y))return;st.push(x,y,nx,ny);if(r()<occ)out.push([x,y,nx,ny,Math.floor(r()*CARC.length),depth(x,y)])};
+ const slot=(x,y,nx,ny)=>{const ex=-ny,ey=nx;for(const a of[-2.25,2.25])for(const b of[-.95,.95])if(!inP(x+nx*a+ex*b,y+ny*a+ey*b))return;if(onRoad(x,y)||onRoad(x-nx*2.2,y-ny*2.2)||!free(x,y))return;st.push(x,y,nx,ny);const cl=.5+.5*Math.sin(x*.008+y*.011+seedK*3.1)*Math.sin(x*.0031-y*.0062);if(r()<occ*(.4+cl*1.1))out.push([x,y,nx,ny,Math.floor(r()*CARC.length),depth(x,y)])};
  const d=f.pts[0];let A=0;for(let i=0;i<d.length;i+=2){const j=(i+2)%d.length;A+=d[i]*d[j+1]-d[j]*d[i+1]}A=Math.abs(A)/2;
  let used=0,c2=0,s2=0;for(const [a,c] of near){if(c!=='s')continue;const P=a.pts[0];for(let i=0;i+3<P.length;i+=2){const x0=P[i],y0=P[i+1],dx=P[i+2]-x0,dy=P[i+3]-y0,L=Math.hypot(dx,dy);if(L<3)continue;
-   if(!inP(x0+dx/2,y0+dy/2))continue;const ux=dx/L,uy=dy/L,t2=2*Math.atan2(uy,ux);used+=L;c2+=L*Math.cos(t2);s2+=L*Math.sin(t2);for(let t=1.3;t<L-1;t+=2.6)for(const sg of[-1,1]){const nx=-uy*sg,ny=ux*sg,x=x0+ux*t+nx*5.1,y=y0+uy*t+ny*5.1;slot(x,y,-nx,-ny)}}}
+   if(!inP(x0+dx/2,y0+dy/2))continue;const ux=dx/L,uy=dy/L,t2=2*Math.atan2(uy,ux);used+=L;c2+=L*Math.cos(t2);s2+=L*Math.sin(t2);for(let t=1.4;t<L-1;t+=2.75)for(const sg of[-1,1]){const nx=-uy*sg,ny=ux*sg,x=x0+ux*t+nx*5.1,y=y0+uy*t+ny*5.1;slot(x,y,-nx,-ny)}}}
  // aisles cover too little of the lot (only its edge roads are mapped): bay rows across the whole lot, along the aisles' main direction
  if(st.length/4*14<.4*A){st.length=0;out.length=0;H.clear();let cx=0,cy=0,n=0;for(let i=0;i<d.length;i+=2){cx+=d[i];cy+=d[i+1];n++}cx/=n;cy/=n;let sxx=0,sxy=0,syy=0;for(let i=0;i<d.length;i+=2){const x=d[i]-cx,y=d[i+1]-cy;sxx+=x*x;sxy+=x*y;syy+=y*y}
   const an=used>30?.5*Math.atan2(s2,c2):.5*Math.atan2(2*sxy,sxx-syy),ax=Math.cos(an),ay=Math.sin(an),bx=-ay,by=ax,R=Math.hypot(f.x1-f.x0,f.y1-f.y0)/2+5;
-  f.ais=[];for(let v=-R+3;v<R;v+=16)f.ais.push(cx+bx*(v+10.5)-ax*R,cy+by*(v+10.5)-ay*R,cx+bx*(v+10.5)+ax*R,cy+by*(v+10.5)+ay*R);for(let v=-R+3;v<R;v+=16)for(const [off,sg] of[[0,-1],[5,1]])for(let u=-R;u<R;u+=2.6){const x=cx+ax*u+bx*(v+off),y=cy+ay*u+by*(v+off);slot(x,y,bx*sg,by*sg);if(out.length>2500)break}}
+  f.ais=[];for(let v=-R+3;v<R;v+=16)f.ais.push(cx+bx*(v+10.5)-ax*R,cy+by*(v+10.5)-ay*R,cx+bx*(v+10.5)+ax*R,cy+by*(v+10.5)+ay*R);for(let v=-R+3;v<R;v+=16)for(const [off,sg] of[[0,-1],[5,1]])for(let u=-R;u<R;u+=2.75){const x=cx+ax*u+bx*(v+off),y=cy+ay*u+by*(v+off);slot(x,y,bx*sg,by*sg);if(out.length>2500)break}}
  out.sort((a,b)=>a[5]-b[5]);f.stalls=st;return f.cars=out}
 // bay lines: a short white tick on both sides of every bay
 function drawStalls(g,f,z,s){const S=f.stalls;if(!S||!S.length)return;const ox=UP[0]*z,oy=UP[1]*z;if(f.ais&&f.ais.length){g.save();g.translate(ox,oy);g.clip(f.p,'evenodd');g.beginPath();for(let i=0;i<f.ais.length;i+=4){g.moveTo(f.ais[i],f.ais[i+1]);g.lineTo(f.ais[i+2],f.ais[i+3])}g.strokeStyle='rgba(40,40,38,.28)';g.lineWidth=5.6;g.lineCap='butt';g.stroke();g.setLineDash([3,4]);g.strokeStyle='rgba(236,232,218,.4)';g.lineWidth=Math.max(.15,.6/s);g.stroke();g.setLineDash([]);g.restore()}g.beginPath();for(let i=0;i<S.length;i+=4){const x=S[i]+ox,y=S[i+1]+oy,nx=S[i+2],ny=S[i+3],ex=-ny*1.3,ey=nx*1.3;
   for(const k of[-1,1]){g.moveTo(x+ex*k-nx*2.5,y+ey*k-ny*2.5);g.lineTo(x+ex*k+nx*2.4,y+ey*k+ny*2.4)}}g.strokeStyle='rgba(236,232,218,.55)';g.lineWidth=Math.max(.16,.7/s);g.lineCap='butt';g.stroke()}
-function drawCars(g,list,z,s){if(s<.8){for(const c of list){g.fillStyle=CARC[c[4]];const x=c[0]+UP[0]*(z+1.4),y=c[1]+UP[1]*(z+1.4);g.save();g.translate(x,y);g.transform(c[2],c[3],-c[3],c[2],0,0);g.fillRect(-2.2,-.9,4.4,1.8);g.restore()}}
- else for(const c of list)box3(g,c[0],c[1],c[2],c[3],4.4,1.8,z,1.45,CARC[c[4]])}
+function drawCars(g,list,z,s){if(s<.45){for(const c of list){g.fillStyle=CARC[c[4]];const x=c[0]+UP[0]*(z+1.35),y=c[1]+UP[1]*(z+1.35);g.save();g.translate(x,y);g.transform(c[2],c[3],-c[3],c[2],0,0);g.fillRect(-2.15,-.85,4.3,1.7);g.fillStyle='rgba(32,44,54,.8)';g.fillRect(-1.15,-.72,1.9,1.44);g.restore()}}
+ else for(const c of list){if(s>1.15&&vModel(g,c[0],c[1],c[2],c[3],'car',CARC[c[4]],z))continue;box3(g,c[0],c[1],c[2],c[3],4.4,1.8,z,.66,CARC[c[4]]);box3(g,c[0]-c[2]*.28,c[1]-c[3]*.28,c[2],c[3],2.25,1.58,z+.66,.52,'#28343c',shade(CARC[c[4]],1.1))}}
 // ---- moving traffic: cars, buses and taxis on the roads, airport vehicles on the service roads ----
 const VT={car:[4.5,1.8,1.45],taxi:[4.7,1.8,1.5],bus:[12,2.5,3.2],van:[5.2,2,2.1],tug:[6,2.7,1.6],fuel:[10,2.6,3],fol:[4.6,1.9,1.7],cat:[8,2.5,3.6],truck:[9,2.5,3],cart:[3,1.6,1.4],belt:[7.5,2,1.6],tbl:[8,3.4,1.6]};
 const SVC=[['bus','#e7e5da'],['bus','#5a8fc8'],['van','#f2f2ee'],['tug','#e3b62c'],['fuel','#dcdcd2'],['fol','#f0c419'],['cat','#e8edef'],['truck','#d4d0c4'],['van','#e3b62c']];
 let VEH=[],VL=[],VK=new Map(),PARK=[];
-function vline(P,Z,cls){if(P.length<4)return;const cum=[0];for(let i=2;i<P.length;i+=2)cum.push(cum[cum.length-1]+Math.hypot(P[i]-P[i-2],P[i+1]-P[i-1]));const o={P,Z,cum,len:cum[cum.length-1],cls};if(o.len<4)return;VL.push(o);
+function vline(P,Z,cls){if(P.length<4)return;const cum=[0];for(let i=2;i<P.length;i+=2)cum.push(cum[cum.length-1]+Math.hypot(P[i]-P[i-2],P[i+1]-P[i-1]));const o={P,Z,cum,len:cum[cum.length-1],cls,id:VL.length,turn:new Float32Array(P.length/2)};if(o.len<4)return;for(let i=1;i<P.length/2-1;i++){const ax=P[i*2]-P[i*2-2],ay=P[i*2+1]-P[i*2-1],bx=P[i*2+2]-P[i*2],by=P[i*2+3]-P[i*2+1],la=Math.hypot(ax,ay)||1,lb=Math.hypot(bx,by)||1;o.turn[i]=Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by)/(la*lb))))}VL.push(o);
  for(const [e,i] of[[0,0],[1,P.length-2]]){const k=Math.round(P[i]/4)+','+Math.round(P[i+1]/4);if(!VK.has(k))VK.set(k,[]);VK.get(k).push([o,e])}}
 function mkVeh(l,s0,dir,r){let ty='car',col=CARC[Math.floor(r()*CARC.length)];const c=l.cls;
  if(c==='s'){const v=SVC[Math.floor(r()*SVC.length)];ty=v[0];col=v[1]}else if(c==='deck'||c==='curb'){const q=r();if(q<.28){ty='taxi';col='#e47f2a'}else if(q<.4){ty='bus';col=q<.34?'#2f6fb0':'#3a8b57'}}else{const q=r();if(q<.06){ty='bus';col='#2f6fb0'}else if(q<.14){ty='truck';col='#c9c5b8'}}
- if(c==='deck'||c==='curb')dir=1;return{l,s:s0,dir,v:({m:25,p:14,t:12,s:8,deck:7,curb:6}[c]||10)*(.8+r()*.4),ty,col,stop:0,ln:Math.floor(r()*4)}}
+ if(c==='deck'||c==='curb')dir=1;const v0=({m:25,p:14,t:12,s:8,deck:7,curb:6}[c]||10)*(.82+r()*.36);return{l,s:s0,dir,v:v0,v0,ty,col,ln:Math.floor(r()*4),gap:999,leadV:0,hx:0,hy:0,loff:null}}
 function initVehicles(){VEH=[];VL=[];VK=new Map();let sd=11;const r=()=>(sd=sd*16807%2147483647)/2147483647,near=(f,R)=>Math.hypot((f.x0+f.x1)/2-400,(f.y0+f.y1)/2-560)<R;
  const cen=f=>[(f.x0+f.x1)/2,(f.y0+f.y1)/2],segD=(p,a,b)=>{const vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/(vx*vx+vy*vy)));return Math.hypot(p[0]-a[0]-vx*t,p[1]-a[1]-vy*t)},AC=[400,-560],corr=f=>{const c=cen(f);if(Math.hypot(c[0]-AC[0],c[1]-AC[1])<6000)return true;for(const b of M.bridges){const e=[b.c[0]+(b.c[0]-AC[0])*.18,b.c[1]+(b.c[1]-AC[1])*.18];if(segD(c,AC,e)<1600)return true}return false},nearT=(f,R)=>{const c=cen(f);return Math.hypot(c[0]-M.tc[0],c[1]-M.tc[1])<R||Math.hypot(c[0]-M.t2c[0],c[1]-M.t2c[1])<R};
  for(const f of M.road.m||[])if(corr(f))vline(f.pts[0],null,'m');for(const f of M.road.l||[])if(corr(f))vline(f.pts[0],null,'p');for(const c of['p','t'])for(const f of M.road[c]||[])if(nearT(f,c==='p'?3500:2200))vline(f.pts[0],null,c);
@@ -1046,30 +1046,76 @@ function initVehicles(){VEH=[];VL=[];VK=new Map();let sd=11;const r=()=>(sd=sd*1
  // airside when at least half its points fall inside the airfield area polygon.
  const airside=f=>{const P=f.pts[0];let n=0;for(let i=0;i<P.length;i+=2)if(M.area.some(a=>PIP.isPointInPath(a.p,P[i],P[i+1],'evenodd')))n++;return n*2>=P.length/2};
  for(const f of (M.road.s||[]).concat(M.road.sa||[]))if(near(f,6500)&&airside(f))vline(f.pts[0],null,'s');for(const c of['m','l','p','t','s'])for(const f of (M.road['u'+c]||[]).concat(M.road['o'+c]||[]))if((c==='m'||c==='l'?corr(f):nearT(f,3500))&&(c!=='s'||airside(f))){const n0=VL.length;vline(f.pts[0],null,c==='l'?'p':c);if(VL.length>n0)VL[VL.length-1].tun=1}for(const d of M.curb){const dep=d.lv>=2&&nearT(d,900);if(!(dep||(d.cls==='m'||d.cls==='l'?corr(d):nearT(d,3500))))continue;vline(d.P,d.Z,dep?'deck':d.cls==='l'?'p':d.cls);const o=VL[VL.length-1];if(o&&o.P===d.P&&!d.r)o.dk=d}
- for(const l of VL){const per=({m:170,p:240,t:200,s:125,deck:20,curb:18}[l.cls]||300)/.62,n=Math.floor(l.len/per+r());for(let i=0;i<n;i++)VEH.push(mkVeh(l,r()*l.len,r()<.5?1:-1,r))}
+ for(const l of VL){const per={m:380,p:520,t:460,s:240,deck:55,curb:48}[l.cls]||520,n=Math.floor(l.len/per+r());for(let i=0;i<n;i++)VEH.push(mkVeh(l,(i+.15+r()*.7)/Math.max(1,n)*l.len,r()<.5?1:-1,r))}
  // lots near the terminals get cars driving in and out
  PARK=[];const lots=(M.infra.pk||[]).filter(f=>f.sz>60&&(Math.hypot((f.x0+f.x1)/2-M.tc[0],(f.y0+f.y1)/2-M.tc[1])<2500||Math.hypot((f.x0+f.x1)/2-M.t2c[0],(f.y0+f.y1)/2-M.t2c[1])<2500));
  const pub=VL.filter(l=>l.cls!=='deck');for(const f of lots){const cx=(f.x0+f.x1)/2,cy=(f.y0+f.y1)/2;let best=null,bd=1e9;for(const l of pub)for(let i=0;i<l.P.length;i+=2){const d=Math.hypot(l.P[i]-cx,l.P[i+1]-cy);if(d<bd){bd=d;best=[l.P[i],l.P[i+1]]}}if(best&&bd<700)PARK.push({f,e:best,t:r()*6})}}
-function stepVeh(dt){for(const c of VEH){if(c.out!=null){c.t-=dt;if(c.t<0){c.s+=c.v*dt*c.dir;if(c.s>=c.path.len||c.s<=0){if(c.dir>0){c.dir=-1;c.t=25+Math.random()*50;c.s=c.path.len}else c.dead=1}}continue}
-  if(c.stop>0){c.stop-=dt;if(c.stop<=0&&c.flip){c.flip=0;c.dir*=-1}continue}
-  c.s+=c.dir*c.v*dt;if((c.l.cls==='deck'||c.l.cls==='curb')&&Math.random()<dt*.045)c.stop=3+Math.random()*9;
-  if(c.s>c.l.len||c.s<0){const end=c.s>c.l.len?1:0,i=end?c.l.P.length-2:0,ex=c.l.P[i],ey=c.l.P[i+1];
-   // join a line whose end meets this one (within 16 m, so junctions mapped a few metres apart still join),
-   // never crossing between airside service roads and public roads, and preferring to carry straight on
-   const j=end?i-2:2,hx=ex-c.l.P[j],hy=ey-c.l.P[j+1],hl=Math.hypot(hx,hy)||1,opts=[];
+// traffic flow: cruise speed per vehicle, gentle acceleration and braking, slowing for the vehicle
+// ahead and for bends, a pause at the kerb on the terminal decks, and a slow turn round at a dead end
+let vehGapT=0;
+function vehGaps(){const groups=new Map();for(const c of VEH){if(c.out!=null)continue;const k=c.l.id*4+(c.dir>0?2:0)+((c.l.cls==='deck'||c.l.cls==='curb')?c.ln%2:0);let g=groups.get(k);if(!g)groups.set(k,g=[]);g.push(c)}
+ for(const g of groups.values()){g.sort((a,b)=>(a.s-b.s)*a.dir);for(let i=0;i<g.length;i++){const c=g[i],lead=g[i+1];if(!lead){c.gap=999;c.leadV=0;continue}c.gap=(lead.s-c.s)*c.dir-((VT[lead.ty]||VT.car)[0]+(VT[c.ty]||VT.car)[0])/2;c.leadV=lead.v}}}
+function vehSeg(c){const cum=c.l.cum;let lo=0,hi=cum.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(cum[mid]<=c.s)lo=mid;else hi=mid}return[lo,hi]}
+function stepVeh(dt){vehGapT-=dt;if(vehGapT<=0){vehGapT=.2;vehGaps()}
+ for(const c of VEH){
+  if(c.out!=null){ // driving into or out of a parking bay
+   if(c.t>0){c.t-=dt;c.v=0;continue}
+   const remain=c.dir>0?c.path.len-c.s:c.s,vt=Math.min(5,Math.sqrt(4*Math.max(0,remain))+.4);
+   c.v+=Math.max(-3*dt,Math.min(2*dt,vt-c.v));c.s+=c.dir*c.v*dt;
+   if(c.s>=c.path.len){c.s=c.path.len;c.dir=-1;c.t=25+Math.random()*50;c.v=0}else if(c.s<=0&&c.dir<0)c.dead=1;
+   vehHead(c,dt);continue}
+  const l=c.l,[lo,hi]=vehSeg(c);let vt=c.v0;
+  if(c.gap<60){c.gap-=(c.v-c.leadV)*dt;vt=Math.min(vt,Math.max(0,c.leadV+(c.gap-7)*.55))}
+  const vtx=c.dir>0?hi:lo,dnv=Math.abs(l.cum[vtx]-c.s),ang=l.turn[vtx]||0;
+  if(ang>.22&&dnv<70){const vcap=Math.max(3.2,c.v0*(1-.62*Math.min(1,ang/1.7)));vt=Math.min(vt,Math.sqrt(vcap*vcap+6*Math.max(0,dnv-5)))}
+  if(l.cls==='deck'||l.cls==='curb'){
+   if(c.stopAt!=null){const dist=(c.stopAt-c.s)*c.dir;vt=Math.min(vt,Math.sqrt(5*Math.max(0,dist)));
+    if(dist<.4&&c.v<.25){c.stopAt=null;c.dwell=3+Math.random()*8;c.v=0}}
+   else if(c.dwell>0){c.dwell-=dt;vt=0}
+   else if(Math.random()<dt*.03&&c.v>2.5)c.stopAt=c.s+c.dir*(c.v*c.v/5+3)}
+  if(c.turnT>0){c.turnT-=dt;vt=0}
+  const dv=vt-c.v;c.v+=Math.max(-4.5*dt,Math.min((l.cls==='m'?1.5:2.1)*dt,dv));if(vt===0&&c.v<.06)c.v=0;
+  c.s+=c.dir*c.v*dt;
+  if(c.s>l.len||c.s<0){const end=c.s>l.len?1:0,i=end?l.P.length-2:0,ex=l.P[i],ey=l.P[i+1],ez=l.Z?l.Z[end?l.Z.length-1:0]:(l.cls==='m'?bridgeLift(ex,ey):0);
+   const grp=o=>o.cls==='s'?'s':(o.cls==='deck'||o.cls==='curb')?'d':'p',j=end?i-2:2,hx=ex-l.P[j],hy=ey-l.P[j+1],hl=Math.hypot(hx,hy)||1,opts=[];
    for(let gx=-1;gx<=1;gx++)for(let gy=-1;gy<=1;gy++)for(const [o,e] of VK.get((Math.round(ex/4)+gx)+','+(Math.round(ey/4)+gy))||[]){
-    if(o===c.l||((c.l.cls==='s')!==(o.cls==='s')))continue;const k=e?o.P.length-2:0,ox=o.P[k],oy=o.P[k+1];
-    if(Math.hypot(ox-ex,oy-ey)>16)continue;const m=e?k-2:2,dx=o.P[m]-ox,dy=o.P[m+1]-oy,dl=Math.hypot(dx,dy)||1;
-    const straight=(hx*dx+hy*dy)/(hl*dl);if(straight>-.35)opts.push([straight,o,e])}
-   if(opts.length){opts.sort((a,b)=>b[0]-a[0]);const pick=opts[Math.floor(Math.random()*Math.min(3,opts.length))]; // one of the three straightest ways on
-    c.l=pick[1];if(pick[2]===0){c.s=0;c.dir=1}else{c.s=pick[1].len;c.dir=-1}}
-   else if(c.l.cls==='deck'||c.l.cls==='curb')c.s=end?0:c.l.len;
-   else{c.s=end?c.l.len:0;c.stop=2+Math.random()*3;c.flip=1}}} // dead end: pause and turn round, never jump elsewhere
+    if(o===l||grp(o)!==grp(l))continue;const k=e?o.P.length-2:0,ox=o.P[k],oy=o.P[k+1];
+    if(Math.hypot(ox-ex,oy-ey)>16)continue;
+    const oz=o.Z?o.Z[e?o.Z.length-1:0]:(o.cls==='m'?bridgeLift(ox,oy):0);if(Math.abs(oz-ez)>4)continue; // never climb from a ground road onto a deck, bridge or roof road
+    const m=e?k-2:2,dx=o.P[m]-ox,dy=o.P[m+1]-oy,dl=Math.hypot(dx,dy)||1,straight=(hx*dx+hy*dy)/(hl*dl);
+    if(straight>-.35)opts.push([straight,o,e])}
+   let joined=false;
+   if(opts.length){opts.sort((a,b)=>b[0]-a[0]);const pick=opts[Math.floor(Math.random()*Math.min(3,opts.length))],o=pick[1],nd=pick[2]===0?1:-1,ns=pick[2]===0?0:o.len;
+    // wait for a gap rather than merging on top of another vehicle
+    const blocked=VEH.some(q=>q!==c&&q.out==null&&q.l===o&&q.dir===nd&&Math.abs(q.s-ns)<16);
+    if(!blocked){c.l=o;c.s=ns;c.dir=nd;c.gap=999;joined=true}}
+   if(!joined){if(l.cls==='deck'||l.cls==='curb'){c.s=end?0:l.len} // terminal loop: carry on round
+    else{c.s=end?l.len:0;if(c.turnT==null||c.turnT<=0){c.dir*=-1;c.turnT=2.6;c.v=0}}}} // dead end: turn round slowly
+  vehHead(c,dt)}
  if(VEH.some(c=>c.dead))VEH=VEH.filter(c=>!c.dead);
- for(const P of PARK){P.t-=dt;if(P.t>0)continue;P.t=4+Math.random()*7;const cars=carsIn(P.f,0);if(!cars.length)continue;const b=cars[Math.floor(Math.random()*cars.length)],tx=b[0]+b[2]*5.2,ty=b[1]+b[3]*5.2,P2=new Float32Array([P.e[0],P.e[1],tx,ty,b[0]+b[2]*.3,b[1]+b[3]*.3]),cum=[0,Math.hypot(tx-P.e[0],ty-P.e[1])];cum.push(cum[1]+5);
-  VEH.push({out:1,path:{P:P2,cum,len:cum[2],Z:null},l:{P:P2,cum,len:cum[2],Z:null,cls:'p'},s:0,dir:1,v:5+Math.random()*2,t:0,ty:'car',col:CARC[Math.floor(Math.random()*CARC.length)],ln:0,stop:0})}}
-function vpos(c){const l=c.l,cum=l.cum;let lo=0,hi=cum.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(cum[mid]<=c.s)lo=mid;else hi=mid}const f=Math.max(0,Math.min(1,(c.s-cum[lo])/((cum[hi]-cum[lo])||1))),P=l.P,ax=P[lo*2],ay=P[lo*2+1],bx=P[hi*2],by=P[hi*2+1];let dx=(bx-ax)*c.dir,dy=(by-ay)*c.dir;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
- const cl=l.cls,lane=c.out?0:cl==='m'?2.6:cl==='deck'||cl==='curb'?(c.ln%2?1.7:-1.7):cl==='s'?2.2:2.4,x=ax+(bx-ax)*f-dy*lane,y=ay+(by-ay)*f+dx*lane,z=l.Z?l.Z[lo]+(l.Z[hi]-l.Z[lo])*f:(cl==='m'?bridgeLift(x,y):0);return[x,y,dx,dy,z]}
+ for(const P of PARK){P.t-=dt;if(P.t>0)continue;P.t=5+Math.random()*8;
+  if(VEH.filter(c=>c.out!=null&&c.lot===P.f).length>=2)continue;
+  const cars=carsIn(P.f,0),st=P.f.stalls||[];if(!st.length)continue;
+  // an empty bay, reached without crossing a building: road point, aisle in front of the bay, then in
+  for(let tries=0;tries<8;tries++){const k=Math.floor(Math.random()*(st.length/4))*4,bx=st[k],by=st[k+1],nx=st[k+2],ny=st[k+3];
+   if(cars.some(q=>Math.hypot(q[0]-bx,q[1]-by)<2.2))continue;
+   const fx=bx+nx*6.2,fy=by+ny*6.2;if(!hitc.isPointInPath(P.f.p,fx,fy,'evenodd'))continue;
+   let clear=true;const D=Math.hypot(fx-P.e[0],fy-P.e[1]);if(D>420)continue;
+   for(let d=10;d<D&&clear;d+=9){const x=P.e[0]+(fx-P.e[0])*d/D,y=P.e[1]+(fy-P.e[1])*d/D;
+    for(const b of M.bld)if(b.p&&b.kind!=='p'&&b.h>3&&x>b.bx0&&x<b.bx1&&y>b.by0&&y<b.by1&&hitc.isPointInPath(b.p,x,y,'evenodd')){clear=false;break}}
+   if(!clear)continue;
+   const P2=new Float32Array([P.e[0],P.e[1],fx,fy,bx+nx*.3,by+ny*.3]),cum=[0,D];cum.push(D+5.9);
+   VEH.push({out:1,lot:P.f,path:{P:P2,cum,len:cum[2],Z:null},l:{P:P2,cum,len:cum[2],Z:null,cls:'p',id:-1,turn:new Float32Array(3)},s:0,dir:1,v:0,v0:5,t:0,ty:'car',col:CARC[Math.floor(Math.random()*CARC.length)],ln:0,gap:999,leadV:0,hx:0,hy:0,loff:0});
+   break}}}
+// heading eases round bends and junctions instead of snapping to the next segment
+function vehHead(c,dt){const l=c.l,[lo,hi]=vehSeg(c),P=l.P;let dx=(P[hi*2]-P[lo*2]),dy=(P[hi*2+1]-P[lo*2+1]);const L=Math.hypot(dx,dy)||1,sg=c.out!=null&&c.dir<0?1:c.dir;dx=dx/L*sg;dy=dy/L*sg;
+ if(!c.hx&&!c.hy){c.hx=dx;c.hy=dy;return}
+ const cross=c.hx*dy-c.hy*dx,dot=c.hx*dx+c.hy*dy,ang=Math.atan2(cross,dot),max=(c.turnT>0?Math.PI/2.6:1.9)*dt,turn=Math.max(-max,Math.min(max,ang)),cs=Math.cos(turn),sn=Math.sin(turn),hx=c.hx*cs-c.hy*sn,hy=c.hx*sn+c.hy*cs;c.hx=hx;c.hy=hy}
+function vpos(c){const l=c.l,cum=l.cum,[lo,hi]=vehSeg(c),f=Math.max(0,Math.min(1,(c.s-cum[lo])/((cum[hi]-cum[lo])||1))),P=l.P,ax=P[lo*2],ay=P[lo*2+1],bx=P[hi*2],by=P[hi*2+1];
+ let dx=c.hx,dy=c.hy;if(!dx&&!dy){dx=(bx-ax)*c.dir;dy=(by-ay)*c.dir;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;c.hx=dx;c.hy=dy}
+ const cl=l.cls,lane=c.out?0:cl==='m'?2.6:cl==='deck'||cl==='curb'?(c.ln%2?1.7:-1.7):cl==='s'?2.2:2.4;
+ if(c.loff==null)c.loff=lane;c.loff+=(lane-c.loff)*.08;
+ const x=ax+(bx-ax)*f-dy*c.loff,y=ay+(by-ay)*f+dx*c.loff,z=l.Z?l.Z[lo]+(l.Z[hi]-l.Z[lo])*f:(cl==='m'?bridgeLift(x,y):0);return[x,y,dx,dy,z]}
 // ground support equipment around a parked aircraft, in the aircraft's frame (nose toward -y, right wing +x)
 function gseOf(p,md){if(p.gse)return p.gse;const h=Math.abs(Math.sin(p.x*.013+p.y*.007)*1e4)%1,F=md.F,L=md.L,out=[];const add=(x,y,ang,ty,col)=>out.push([x,y,ang,ty,col]);
  add(F/2+3.2,-L/2+L*.14,90,'cat','#e8edef');add(F/2+1.4,-L/2+L*.3,62,'belt','#e0b23a');for(let i=0;i<3;i++)add(F/2+6+i*3.4,-L/2+L*.3+3.5+i*.6,90,'cart','#7d8790');
@@ -1111,8 +1157,10 @@ const VM={
 function vModel(g,x,y,hx,hy,ty,col,z){const P=VM[ty];if(!P)return false;const nx=-hy,ny=hx,top=shade(col,1.12);
  const L=P.map(q=>{const cx=x+hx*q[0]+nx*q[2],cy=y+hy*q[0]+ny*q[2];return[cx*CAM[0]+cy*CAM[1],q,cx,cy]}).sort((a,b)=>a[0]-b[0]||a[1][4]-b[1][4]);
  for(const [,q,cx,cy] of L){const c=q[6]==='B'?col:q[6]==='L'?top:VC[q[6]],t=q[7]==null?null:q[7]==='B'?col:q[7]==='L'?top:q[7][0]==='#'?q[7]:VC[q[7]];box3(g,cx,cy,hx,hy,q[1],q[3],z+q[4],q[5],c,t)}return true}
-function drawVeh(g,q,S){const [x,y,dx,dy,z,c]=q,d=VT[c.ty]||VT.car,X=x+UP[0]*z,Y=y+UP[1]*z;if(S>.25){g.fillStyle='rgba(18,22,16,.25)';boxShadow(g,X,Y,dx,dy,d[0],d[1],d[2])}if(S>.55&&vModel(g,x,y,dx,dy,c.ty,c.col,z))return;box3(g,x,y,dx,dy,d[0],d[1],z,d[2],c.col);
- if(S>.9&&(c.ty==='bus'||c.ty==='taxi'||c.ty==='car')){const hz=z+d[2]+.01;g.fillStyle='rgba(30,44,56,.75)';const fx=x+dx*d[0]*.18,fy=y+dy*d[0]*.18;g.save();g.translate(fx+UP[0]*hz,fy+UP[1]*hz);g.transform(dx,dy,-dy,dx,0,0);g.fillRect(-d[0]*.12,-d[1]*.42,d[0]*.16,d[1]*.84);g.restore()}}
+function drawVeh(g,q,S){const [x,y,dx,dy,z,c]=q,d=VT[c.ty]||VT.car,X=x+UP[0]*z,Y=y+UP[1]*z;if(S>.22){g.fillStyle='rgba(18,22,16,.22)';boxShadow(g,X,Y,dx,dy,d[0],d[1],d[2])}if(S>.38&&vModel(g,x,y,dx,dy,c.ty,c.col,z))return;
+ if(c.ty==='car'||c.ty==='taxi'||c.ty==='fol'){box3(g,x,y,dx,dy,d[0],d[1],z,d[2]*.46,c.col);box3(g,x-dx*d[0]*.06,y-dy*d[0]*.06,dx,dy,d[0]*.52,d[1]*.88,z+d[2]*.46,d[2]*.54,'#28343c',shade(c.col,1.1))}
+ else if(c.ty==='bus'||c.ty==='van'){box3(g,x,y,dx,dy,d[0],d[1],z,d[2]*.34,c.col);box3(g,x,y,dx,dy,d[0]*.97,d[1]*.98,z+d[2]*.34,d[2]*.42,'#2c3a44');box3(g,x,y,dx,dy,d[0],d[1],z+d[2]*.76,d[2]*.24,c.col,shade(c.col,1.12))}
+ else box3(g,x,y,dx,dy,d[0],d[1],z,d[2],c.col)}
 
 // ---- static map render into a cached layer; redrawn sharper whenever the view settles ----
 function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh/DPR,m=mat(v,w,h),T=()=>setM(g,m),px=n=>n/s;
@@ -1259,8 +1307,8 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
    if(s>.3)for(let j=0;j<4;j++)dot(ox-dx*sg*300-nx*sg*(r.w/2+14+j*4.5),oy-dy*sg*300-ny*sg*(r.w/2+14+j*4.5),j<2?'#ffffff':'rgba(255,60,45,.9)',1.7); // PAPI beside the touchdown point
    for(let d=60;d<=900;d+=s>.2?30:90){dot(ox+dx*sg*d,oy+dy*sg*d,'#ffffff',1.8);if(d%300===0&&s>.2)for(let j=-3;j<=3;j++)dot(ox+dx*sg*d+nx*j*4,oy+dy*sg*d+ny*j*4,'#ffffff',1.4)}}}
  if(s>.12)for(const f of M.taxi)if(vis(f))along(f.pts[0],s>.5?22:60,(x,y)=>{if(onPave(x,-y))dot(x,y,'rgba(80,230,140,.7)',1.2)});
- if(s>.02){const every=s>.3?1:s>.1?3:6,pool=s>.3?LPOOL():null,R=16*s;for(const q of lamps()){if(q[4]%every)continue;const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;const hx=x-nx*2.2,hy=y-ny*2.2;
-  if(pool){const [X,Y]=pj(m,hx-nx*2,hy-ny*2);l.drawImage(pool,X-R,Y-R*.75,R*2,R*1.5)}dot(hx+UP[0]*10,hy+UP[1]*10,'#ffd9a0',s>.3?1.8:1.4)}}
+ if(s>.02){const every=s>.3?1:s>.1?2:4,pool=s>.1?LPOOL():null,pool2=s>.1?LPOOL2():null,R=Math.max(3.2,17*s);for(const q of lamps()){if(q[4]%every)continue;const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;const hx=x-nx*2.2,hy=y-ny*2.2,cool=q[4]%5===0;
+  if(pool){const [X,Y]=pj(m,hx-nx*2,hy-ny*2);l.globalAlpha=s>.3?.85:.5;l.drawImage(cool?pool2:pool,X-R,Y-R*.72,R*2,R*1.44);l.globalAlpha=1}dot(hx+UP[0]*10,hy+UP[1]*10,cool?'#e2efff':'#ffd9a0',s>.3?1.9:1.5)}}
  if(s>.04)for(const q of gates){const qx=q.rem?q.x:q.gx,qy=q.rem?q.y:q.gy;if(qx<X0-200||qx>X1+200||-qy<Y0-200||-qy>Y1+200)continue;const [X,Y]=pj(m,q.x,-q.y),R=82*s,gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,'rgba(255,205,140,.11)');gr.addColorStop(1,'rgba(255,196,120,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2)}
  setM(l,m);const HOTEL={par:1,pal:1,pcv:1,ins:1,hp:1,hpg:1,arn:1,arc:1,dom:1};
  for(const b of B){if(b.kind==='tower'||b.sz*s<2||b.layer)continue;const hotel=HOTEL[b.kind]||/호텔|하얏트|파라다이스|인스파이어|리조트/.test(b.name||'');
@@ -1271,12 +1319,21 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
    if(s>.12){l.strokeStyle='rgba(255,214,150,.75)';l.lineWidth=px(1);l.setLineDash([px(1.6),px(2.2)]);l.stroke(b.fl);l.setLineDash([])}
    if(b.h>=14&&s>.06){const [X,Y]=pj(m,b.cx+UP[0]*b.h,b.cy+UP[1]*b.h),R=Math.max(6,26*s),gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,arena?'rgba(150,200,255,.4)':'rgba(255,205,140,.42)');gr.addColorStop(1,'rgba(255,205,140,0)');l.setTransform(DPR,0,0,DPR,0,0);l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2);setM(l,m)}}
   else if(b.hash<.65&&b.h*HB*s>2&&s>.08){l.strokeStyle=b.hash<.15?'rgba(200,225,255,.5)':'rgba(255,207,133,.5)';l.lineWidth=px(.9);l.setLineDash([px(1.5),px(2.5)]);l.stroke(b.fl);l.setLineDash([])}}
- l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.bridges){const W2=b.kind==='ib'?17:13;for(let d=BX[b.kind][0]+50;d<=BX[b.kind][1]-50;d+=s>.05?50:150)for(const t of[-W2,W2]){const z=bridgeZ(b.kind,d);dot(b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z,'#fff1cf',1.4)}for(const D of b.kind==='ib'?[-400,400]:[-150,150]){const z=b.kind==='ib'?232:108;dot(b.c[0]+b.u[0]*D+UP[0]*z,b.c[1]+b.u[1]*D+UP[1]*z,'#ff3a2a',2.2)}}
+ l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.bridges){const W2=b.kind==='ib'?17:13,[lo,hi]=BX[b.kind],BP=(d,t,z)=>pj(m,b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z);
+  l.strokeStyle='rgba(255,205,140,.13)';l.lineWidth=Math.max(3,W2*2.1*s);l.beginPath();for(let d=lo+30;d<=hi-30;d+=40){const [X,Y]=BP(d,0,bridgeZ(b.kind,d)+1);d===lo+30?l.moveTo(X,Y):l.lineTo(X,Y)}l.stroke();
+  for(const t of[-W2,W2]){l.strokeStyle='rgba(255,220,165,.62)';l.lineWidth=Math.max(1.4,3*s);l.beginPath();for(let d=lo+30;d<=hi-30;d+=40){const [X,Y]=BP(d,t,bridgeZ(b.kind,d)+1);d===lo+30?l.moveTo(X,Y):l.lineTo(X,Y)}l.stroke();
+   l.strokeStyle='rgba(255,205,140,.2)';l.lineWidth=Math.max(1.6,7*s);l.beginPath();for(let d=lo+80;d<=hi-80;d+=110){const [X,Y]=BP(d,t,bridgeZ(b.kind,d));l.moveTo(X,Y+2);l.lineTo(X,Y+7+9*s)}l.stroke()} // reflection streaks on the water
+  for(let d=lo+50;d<=hi-50;d+=s>.05?50:120)for(const t of[-W2,W2]){const z=bridgeZ(b.kind,d);dot(b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*(z+7),b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*(z+7),'#ffe9bd',s>.05?2.2:1.9)}
+  if(b.kind==='ib')for(const D of[-400,400])for(let j=0;j<13;j++){const zt=168+j*4.8;for(const dir of[-1,1]){const dd=D+dir*(28+j*29);for(const t of[-15,15])for(const f of[.35,.7]){const z=zt+(bridgeZ('ib',dd)-zt)*f;dot(b.c[0]+b.u[0]*(D+(dd-D)*f)+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*(D+(dd-D)*f)+b.n[1]*t+UP[1]*z,'rgba(195,224,255,.75)',1.15)}}}
+  else for(const t of[-13,13])for(let d=-262;d<=262;d+=25){const cab=Math.abs(d)>=150?107-(Math.abs(d)-150)/125*75:42+65*(d/150)**2;dot(b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*cab,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*cab,'rgba(195,224,255,.8)',1.2)}
+  for(const D of b.kind==='ib'?[-400,400]:[-150,150]){const z=b.kind==='ib'?232:108,[X,Y]=BP(D,0,z),R=Math.max(10,90*s),gr=l.createRadialGradient(X,Y+R*.55,0,X,Y+R*.55,R);gr.addColorStop(0,'rgba(255,220,170,.34)');gr.addColorStop(1,'rgba(255,220,170,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R*.45,R*2,R*2);
+   l.strokeStyle='rgba(255,232,195,.5)';l.lineWidth=Math.max(.8,2*s);l.beginPath();const [X0,Y0]=BP(D,0,bridgeZ(b.kind,D));l.moveTo(X0,Y0);l.lineTo(X,Y);l.stroke();dot(b.c[0]+b.u[0]*D+UP[0]*z,b.c[1]+b.u[1]*D+UP[1]*z,'#ff3a2a',2.4)}}
  // ships: lit bridge windows, a masthead light and deck floodlights
  if(s>.03)for(const b of M.ships){if(b.x<X0-200||b.x>X1+200||b.y<Y0-200||b.y>Y1+200)continue;const {x,y,u,n,L,F,t}=b,h=L/2,a=t==='cc'?h*.66:-h+L*.075,zt=F+(t==='cc'?Math.min(24,L*.12):0)+Math.min(26,8+L*.08);
   for(const c of[-.5,-.2,.2,.5])dot(x+u[0]*a+n[0]*c*b.B+UP[0]*(zt-4),y+u[1]*a+n[1]*c*b.B+UP[1]*(zt-4),'#fff1cf',1.3);dot(x+u[0]*h*.9+UP[0]*(F+12),y+u[1]*h*.9+UP[1]*(F+12),'#ffffff',1.5);
   if(s>.15)for(let k=-2;k<=2;k++)dot(x+u[0]*k*L*.16+UP[0]*(F+3),y+u[1]*k*L*.16+UP[1]*(F+3),'#ffd9a0',1.2)}
- for(const b of M.curb){for(let i=0;i<b.Z.length;i+=2)dot(b.P[i*2]+UP[0]*(b.Z[i]+3),b.P[i*2+1]+UP[1]*(b.Z[i]+3),'#ffe0a8',1.5)}
+ l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.curb){l.strokeStyle='rgba(255,214,150,.34)';l.lineWidth=Math.max(.8,2.6*s);l.beginPath();for(let i=0;i<b.Z.length;i++){const [X,Y]=pj(m,b.P[i*2]+UP[0]*(b.Z[i]+2.6),b.P[i*2+1]+UP[1]*(b.Z[i]+2.6));i?l.lineTo(X,Y):l.moveTo(X,Y)}l.stroke();
+  for(let i=0;i<b.Z.length;i+=3)dot(b.P[i*2]+UP[0]*(b.Z[i]+3),b.P[i*2+1]+UP[1]*(b.Z[i]+3),'#ffe6b8',1.6)}
  if(TOWER){const [X,Y]=pj(m,TOWER.px+UP[0]*106,TOWER.py+UP[1]*106);l.fillStyle='#ff3a2a';l.fillRect(X-1.5,Y-1.5,3,3);const [X2,Y2]=pj(m,TOWER.px+UP[0]*91,TOWER.py+UP[1]*91);const gr=l.createRadialGradient(X2,Y2,0,X2,Y2,24*s*5);gr.addColorStop(0,'rgba(140,230,220,.45)');gr.addColorStop(1,'rgba(140,230,220,0)');l.fillStyle=gr;l.fillRect(X2-120*s,Y2-120*s,240*s,240*s)}
  bv={x:v.x,y:v.y,s:v.s,snow:!!E.snow};lastBase=performance.now();dirty=false}
 const PLACES=[['영종도',37.493,126.52],['무의도',37.40,126.415],['신도',37.527,126.445],['송도국제도시',37.39,126.645],['인천항',37.465,126.60],['강화 남단',37.61,126.44],['인천 서구',37.55,126.66],['장봉도',37.535,126.35]];
@@ -1448,7 +1505,7 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
  hits=[];const ground=[],air=[];for(const p of list){const c=pj(m,p.x,-p.y),lf=Math.max(0,(p.alt||0)*.3048*HF*S),pr=Math.max(200,90*S);if(c[0]<-pr||c[0]>W+pr||c[1]-lf<-pr*2||c[1]>H+lf+pr*1.5)continue;(p.alt>200?air:ground).push(p)}
  const GD=new Map(gates.map(q=>[q.id,q])),pdp=p=>{const q=p.ph==='park'&&p.gate!=null?GD.get(p.gate):null;return q&&q.dpo!=null?q.dpo:depth(p.x,-p.y)},items=ground.filter(p=>p.id!==sel).map(p=>({dp:pdp(p),p})),occP=ground.map(p=>[p.x,-p.y,pdp(p),80]);VDOT=[];VSH=[];
  if(S>.04&&VEH.length){const big=S>.2;for(const c of VEH){if(c.l.tun||(c.q??(c.q=Math.random()))>Q.veh)continue;const q=vpos(c);if(q[0]*q[0]+q[1]*q[1]>3.8e8)continue;const sc=pj(m,q[0]+UP[0]*q[4],q[1]+UP[1]*q[4]);if(sc[0]<-30||sc[0]>W+30||sc[1]<-30||sc[1]>H+30)continue;q.push(c);
-   if(!big){VDOT.push([sc[0],sc[1],c.col,q[2],q[3],c]);continue}let dp=depth(q[0],q[1]);if(c.l.dk)dp=Math.max(dp,c.l.dk.dp+.001);else if(q[4]>2)dp=1e12;items.push({dp,v:q});VSH.push(q);if(q[4]<2)occP.push([q[0],q[1],dp,12])}}
+   if(!big){VDOT.push([sc[0],sc[1],c.col,q[2],q[3],c]);continue}let dp=depth(q[0],q[1]);if(c.l.dk)dp=Math.max(dp,c.l.dk.dp+.001);else if(q[4]>2&&c.l.cls==='m')dp=1e12;items.push({dp,v:q});VSH.push(q);if(q[4]<2)occP.push([q[0],q[1],dp,12])}}
  if(S>.22)for(const q of gates){if(q.rem)continue;const c=pj(m,q.x,-q.y);if(c[0]<-120||c[0]>W+120||c[1]<-120||c[1]>H+120)continue;const pp=q.occ&&planes.get(q.occ),a_=q.hdg*Math.PI/180,back=pp&&pp.ph==='park'&&Math.cos(a_)*SB-Math.sin(a_)*CB<0,dp=back?(q.dpo!=null?q.dpo:depth(pp.x,-pp.y))-.0005:q.dpo!=null?q.dpo+.001:depth(q.x,-q.y)+3;items.push({dp,j:q});occP.push([q.gx,-q.gy,dp,30])}
  if(S>.12){const occ=new Set();for(const [x,y,dp,R] of occP){const gx=Math.floor(x/250),gy=Math.floor(y/250);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const cell=M.grid.get((gx+i)+','+(gy+j));if(!cell)continue;for(const b of cell)if(b.dp>dp&&b.bx0<x+R&&b.bx1>x-R&&b.by0<y+R&&b.by1>y-R)occ.add(b)}}{const st=[...occ];while(st.length){const b=st.pop();if(b.fr)for(const c of b.fr)if(!occ.has(c)){occ.add(c);st.push(c)}}}for(const b of occ)items.push({dp:b.dp,b})}
  items.sort((a,b)=>a.dp-b.dp);const lw=1/S*.9;
@@ -1482,10 +1539,14 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
    const on=Math.floor(t*2.2+((x*7+y*3)%10)*.1)%2?1:-1;for(const sg of[-1,1]){const Q=P(-5.5,sg*20.5);if(sg===on){glow(Q[0],Q[1],Math.max(3,S*14),'y',A*.7);dot2(Q,2.2,'#ffcf3a',A)}else dot2(Q,1.6,'#6b5a2a',.5)}
    if(nightF>.1)for(let ly=-15;ly<=15;ly+=3){const Q=P(-6.5,ly);dot2(Q,1.5,'#ff3a2a',nightF*.95)}}}
  g.globalAlpha=1;
- if(nightF>.15){g.globalAlpha=nightF;if(VSH.length){for(const q of VSH){const [x,y,dx,dy,z,c]=q,d=VT[c.ty]||VT.car,hl=d[0]/2,zz=z+d[2]*.45,f=pj(m,x+dx*hl+UP[0]*zz,y+dy*hl+UP[1]*zz),b2=pj(m,x-dx*hl+UP[0]*zz,y-dy*hl+UP[1]*zz),R=Math.max(1,S*1.1);
-   g.fillStyle='#fff3c8';g.fillRect(f[0]-R/2,f[1]-R/2,R,R);g.fillStyle='#ff3020';g.fillRect(b2[0]-R/2,b2[1]-R/2,R,R);const fx=pj(m,x+dx*(hl+9)+UP[0]*z,y+dy*(hl+9)+UP[1]*z);glow(fx[0],fx[1],Math.max(2,S*7),'w',nightF*.35);g.globalAlpha=nightF;
+ if(nightF>.15){g.globalAlpha=nightF;if(VSH.length){for(const q of VSH){const [x,y,dx,dy,z,c]=q,d=VT[c.ty]||VT.car,hl=d[0]/2,hw=d[1]*.36,zz=z+d[2]*.45,R=Math.max(1,S*1.15);
+   for(const sg of[-1,1]){const f=pj(m,x+dx*hl-dy*hw*sg+UP[0]*zz,y+dy*hl+dx*hw*sg+UP[1]*zz),b2=pj(m,x-dx*hl-dy*hw*sg+UP[0]*zz,y-dy*hl+dx*hw*sg+UP[1]*zz);
+    g.fillStyle='#fff6d8';g.fillRect(f[0]-R/2,f[1]-R/2,R,R);g.fillStyle='#ff3826';g.fillRect(b2[0]-R/2,b2[1]-R/2,R,R)}
+   const fx=pj(m,x+dx*(hl+10)+UP[0]*z,y+dy*(hl+10)+UP[1]*z);glow(fx[0],fx[1],Math.max(2.4,S*8.5),'w',nightF*.34);g.globalAlpha=nightF;
+   const bx=pj(m,x-dx*(hl+2)+UP[0]*zz,y-dy*(hl+2)+UP[1]*zz);glow(bx[0],bx[1],Math.max(1.6,S*3.4),'r',nightF*.3);g.globalAlpha=nightF;
    if(c.l.cls==='s'&&(t*2+x*.01)%1<.3){const tp=pj(m,x+UP[0]*(z+d[2]+.3),y+UP[1]*(z+d[2]+.3));g.fillStyle='#ffb020';g.fillRect(tp[0]-R/2,tp[1]-R/2,R,R)}}}
-  for(const [X,Y,col,dx,dy,c] of VDOT){const tw=dx*SB+dy*CB;g.fillStyle=tw<0?'#fff0c0':'#ff4a30';g.fillRect(X-.6,Y-.6,1.2,1.2)}}
+  for(const [X,Y,col,dx,dy,c] of VDOT){let sx=dx*CB+dy*SB,sy=KC*(-dx*SB+dy*CB);const sl=Math.hypot(sx,sy)||1;sx/=sl;sy/=sl;
+   g.fillStyle='#fff2c4';g.fillRect(X+sx*1.7-.6,Y+sy*1.7-.6,1.2,1.2);g.fillStyle='#ff4630';g.fillRect(X-sx*1.7-.6,Y-sy*1.7-.6,1.2,1.2)}}
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
  // precipitation
  const want=Math.round((E.rain?240*E.rain:E.snow?190*E.snow:0)*W*H/700000*Q.wx);while(parts.length<want)parts.push({x:Math.random()*W,y:Math.random()*H,z:.5+Math.random()*.8});if(parts.length>want)parts.length=want;
