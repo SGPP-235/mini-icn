@@ -3,7 +3,7 @@ const MON=new Date(Date.now()+9*3600e3).getUTCMonth(),WINTER=MON===11||MON<=1,AU
 const K={sea:'#42646e',sea2:'#587a82',foam:'#9db5b2',shore:'#b3a77e',land:WINTER?'#737a45':'#687c3e',gr:WINTER?'#7c7c4c':'#6c8443',pa:WINTER?'#727a47':'#62843d',airgrass:WINTER?'#7e8448':'#728a45',
  fo:WINTER?'#4d4f35':'#3b5529',lf:WINTER?'#545537':'#465f31',sc:WINTER?'#6c6a45':'#5a6e37',fa:WINTER?'#8f8458':'#848b52',lcr:'#82825a',lb:'#8f876a',ls:'#6d7346',lu:'#8a877c',lw:'#5f7560',we:'#5f7560',
  re:'#8c8a7e',in:'#8f8c82',co:'#9c9173',go:'#6f8c4a',gg:'#86a85a',bu:'#d6c99a',pi:'#6f9a4c',pe:'#a8a497',sp:'#8f9c97',sa:'#cbbd8f',ro:'#8b887e',water:'#55767f',
- apron:'#a8a59b',apronE:'#8c8a82',shoulder:'#7f7e76',twy:'#5f6165',conc:'#b0aca0',rwyC:'#8b8980',rwy:'#3c3d41',rwyS:'#6b6b64',mark:'#efeadb',yel:'#e8bd3a',road:'#4e4e4c',roadE:'#757268',rail:'#4b4945',pk:'#7a7972',br:'#8f8d84',pr:'#9a968a',
+ apron:'#a8a59b',apronE:'#8c8a82',shoulder:'#7f7e76',twy:'#5f6165',conc:'#b0aca0',rwyC:'#8b8980',rwy:'#3c3d41',rwyS:'#6b6b64',mark:'#efeadb',yel:'#e8bd3a',road:'#4e4e4c',roadE:'#8c897f',rail:'#4b4945',pk:'#7a7972',br:'#8f8d84',pr:'#9a968a',
  halo:'#0b0c09',text:'#f2ecd8',mute:'#c8c1aa',acc:'#d23a2c',cloud:'#e3e5df',cloudS:'#b8bdb6',cloudH:'#f7f8f4'};
 const ASPH={B:1,C:1,N:1,P:1},NAMED=360;const GLASS=['#86a7b6','#64808f','#4c6474'],GLASS1=['#8f9aa1','#6d7880','#545e66'],T1K={t1:1,t1v:1,cc:1};
 // ---- textures ----
@@ -134,9 +134,9 @@ function boxShadow(g,cx,cy,hx,hy,L,Wd,H){const nx=-hy,ny=hx,a=L/2,b=Wd/2,ox=SHD[
 // ---- curbside roads: departures one level up, arrivals on the ground ----
 function deckPath(b,dz,off=0,zf=1){const P=b.P,Z=b.Z,p=new Path2D();for(let i=0;i<Z.length;i++){const z=Z[i]*zf+dz;let nx=0,ny=0;if(off){const j=Math.min(i+1,Z.length-1),k=Math.max(i-1,0),ex=P[j*2]-P[k*2],ey=P[j*2+1]-P[k*2+1],el=Math.hypot(ex,ey)||1;nx=-ey/el*off;ny=ex/el*off}const x=P[i*2]+nx+UP[0]*z,y=P[i*2+1]+ny+UP[1]*z;i?p.lineTo(x,y):p.moveTo(x,y)}return p}
 // road widths shared by ground roads, ramps and bridges: [casing, fill, min casing px, min fill px, show above scale]
-const RWD={m:[17.5,14,3.2,2.3,0],l:[11.5,8.5,2,1.3,.012],p:[15,12,2.6,1.7,0],t:[10,7.5,1.7,1,.025],s:[7,5,1.3,.75,.08]};
+const RWD={m:[24,20,3.6,2.5,0],l:[11.5,8.5,2,1.3,.012],p:[15,12,2.6,1.7,0],t:[10,7.5,1.7,1,.025],s:[7,5,1.3,.75,.08]};
 // a raised stretch of road. Approach ramps (b.r) sit on an embankment; bridges stand on piers with a parapet.
-function drawRoadDeck(g,b,s,lw,pass=0){const rw=RWD[b.cls]||RWD.p;if(s<=rw[4])return;const wE=Math.max(rw[0],rw[2]/s),wF=Math.max(rw[1],rw[3]/s),far=s<.1;g.lineJoin='round';g.lineCap='round';
+function drawRoadDeck(g,b,s,lw,pass=0){const rw=RWD[b.cls]||RWD.p;if(s<=rw[4])return;const wE=Math.max(rw[0],rw[2]/s),wF=Math.max(rw[1],rw[3]/s),far=s<.1;g.lineJoin='round';g.lineCap='butt';
  if(!b.tp){b.tp=deckPath(b,0);b.mid=deckPath(b,0,0,.5);b.gnd=deckPath(b,0,0,0);b.gd=deckPath(b,-1.4);
   // shadow only under the stretch that is really off the ground
   b.shp=new Path2D();let on=false;for(let i=0;i<b.Z.length;i++){if(b.Z[i]<2.5){on=false;continue}const x=b.P[i*2]+SHD[0]*b.Z[i],y=b.P[i*2+1]+SHD[1]*b.Z[i];on?b.shp.lineTo(x,y):b.shp.moveTo(x,y);on=true}}
@@ -144,16 +144,16 @@ function drawRoadDeck(g,b,s,lw,pass=0){const rw=RWD[b.cls]||RWD.p;if(s<=rw[4])re
    g.strokeStyle=K.roadE;g.lineWidth=wE;g.stroke(b.tp)}
   else{if(!far){g.strokeStyle='rgba(18,22,16,.2)';g.lineWidth=wF;g.stroke(b.shp);
     if(s>.18){g.strokeStyle='#8f8c82';g.lineWidth=2.2;g.beginPath();for(let i=1;i<b.Z.length-1;i+=3){if(b.Z[i]<3)continue;const ex=b.P[i*2+2]-b.P[i*2-2],ey=b.P[i*2+3]-b.P[i*2-1],el=Math.hypot(ex,ey)||1,nx=-ey/el,ny=ex/el;for(const sg of[-.3,.3]){const x=b.P[i*2]+nx*wF*sg,y=b.P[i*2+1]+ny*wF*sg;g.moveTo(x,y);g.lineTo(x+UP[0]*(b.Z[i]-1.2),y+UP[1]*(b.Z[i]-1.2))}}g.stroke()}
-    g.strokeStyle='#6b6960';g.lineWidth=wE;g.stroke(b.gd)}
-   g.strokeStyle=K.roadE;g.lineWidth=wE;g.stroke(b.tp)}}
- if(pass!==1){g.strokeStyle=K.road;g.lineWidth=wF;g.stroke(b.tp);
+    g.strokeStyle='#7f7c70';g.lineWidth=wE;g.stroke(b.gd)}
+   g.strokeStyle='#a09d91';g.lineWidth=wE;g.stroke(b.tp)}}
+ if(pass!==1){g.lineCap='round';g.strokeStyle=K.road;g.lineWidth=wF;g.stroke(b.tp);g.lineCap='butt';
   if(s>.35){if(b.cls==='m'){g.strokeStyle=K.yel;g.lineWidth=.5;g.stroke(b.tp)}else if(b.cls==='p'){g.strokeStyle=K.mark;g.lineWidth=.35;g.setLineDash([3,6]);g.stroke(b.tp);g.setLineDash([])}}}}
 // ---- the two long bridges ----
 const BX={ib:[-1100,1100],yj:[-2200,1100]};
-function bridgeZ(k,d){const [lo,hi]=BX[k];if(d<lo-150||d>hi+150)return 0;if(d<lo)return 4*(1-(lo-d)/150);if(d>hi)return 4*(1-(d-hi)/150);const e=d<0?lo:hi,a=Math.abs(d);if(k==='ib')return a<=450?74:74-(a-450)/(Math.abs(e)-450)*70;const c0=-1600,c1=600;return d>=c0&&d<=c1?30:d<c0?4+(d-lo)/(c0-lo)*26:4+(hi-d)/(hi-c1)*26}
+function bridgeZ(k,d){const [lo,hi]=BX[k];if(d<lo||d>hi)return 0;const e=d<0?lo:hi,a=Math.abs(d);if(k==='ib')return a<=450?74:74-(a-450)/(Math.abs(e)-450)*70;const c0=-1600,c1=600;return d>=c0&&d<=c1?30:d<c0?4+(d-lo)/(c0-lo)*26:4+(hi-d)/(hi-c1)*26}
 function bridgeLift(x,y){for(const b of M.bridges){const dx=x-b.c[0],dy=y-b.c[1],d=dx*b.u[0]+dy*b.u[1],t=dx*b.n[0]+dy*b.n[1];if(Math.abs(t)<34&&d>=BX[b.kind][0]&&d<=BX[b.kind][1])return bridgeZ(b.kind,d)}return 0}
 // street lights: one row on the right-hand kerb of every motorway, link, main and local road, at a fixed spacing that runs on across joins
-let LPOOLC=null,LPOOLW=null;const mkPool=c=>tex(32,(g,n)=>{const gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,`rgba(${c},.42)`);gr.addColorStop(.55,`rgba(${c},.16)`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(0,0,n,n)}),LPOOL=()=>LPOOLC||(LPOOLC=mkPool('255,205,130')),LPOOL2=()=>LPOOLW||(LPOOLW=mkPool('205,228,255'));
+let LPOOLC=null;const LPOOL=()=>LPOOLC||(LPOOLC=tex(32,(g,n)=>{const gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,'rgba(255,214,150,.30)');gr.addColorStop(.6,'rgba(255,214,150,.10)');gr.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=gr;g.fillRect(0,0,n,n)}));
 let LAMPS=null;function lamps(){if(LAMPS)return LAMPS;const SP={m:42,l:36,p:36,t:32},OF={m:8.8,l:5.6,p:7.6,t:4.8},out=[],ends=new Map(),grid=new Map(),key=(x,y)=>Math.round(x/2)+','+Math.round(y/2);
  const onBridge=(x,y)=>M.bridges.some(b=>{const [lo,hi]=BX[b.kind],dx=x-b.c[0],dy=y-b.c[1],d=dx*b.u[0]+dy*b.u[1],t=dx*b.n[0]+dy*b.n[1];return d>lo&&d<hi&&Math.abs(t)<40});
  const near=(x,y,R)=>{const cx=Math.floor(x/20),cy=Math.floor(y/20);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const c=grid.get((cx+i)+','+(cy+j));if(c)for(const q of c)if(Math.hypot(q[0]-x,q[1]-y)<R)return true}return false};
@@ -196,37 +196,19 @@ function drawShip(g,b,s,lw){const {x,y,u,n,L,B,t,F}=b,rnd=k=>{const v=Math.sin(b
  const ws=shades(hc);shipBox(g,H,0,F,deck,ws);
  items.sort((p,q)=>depth((p[0][0]+p[2][0])/2,(p[0][1]+p[2][1])/2)-depth((q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2));
  for(const it of items)shipBox(g,it.slice(0,4),it[4],it[5],it[6],shades(it[6]));if(craneNear)cranes()}
-let BCLIP=null;function bridgeClip(){if(BCLIP)return BCLIP;const p=new Path2D();p.rect(-90000,-90000,180000,180000);for(const b of M.bridges){const [lo,hi]=BX[b.kind],w=20;const c=(d,t)=>[b.c[0]+b.u[0]*d+b.n[0]*t,b.c[1]+b.u[1]*d+b.n[1]*t];p.moveTo(...c(lo+15,-w));p.lineTo(...c(hi-15,-w));p.lineTo(...c(hi-15,w));p.lineTo(...c(lo+15,w));p.closePath()}return BCLIP=p}
-function bridgeCW(b){if(b.cw)return b.cw;const k=b.kind,[lo,hi]=BX[k],out=[];
- for(const f of M.rd.m||[]){const d=f.pts[0];let run=null;
-  for(let i=0;i<d.length;i+=2){const x=d[i],y=d[i+1],dx=x-b.c[0],dy=y-b.c[1],dd=dx*b.u[0]+dy*b.u[1],t=dx*b.n[0]+dy*b.n[1];
-   if(dd>=lo-340&&dd<=hi+340&&Math.abs(t)<42){if(!run)run=[];run.push([x,y,bridgeZ(k,dd)])}
-   else{if(run&&run.length>1)out.push(run);run=null}}
-  if(run&&run.length>1)out.push(run)}
- return b.cw=out}
+let BCLIP=null;function bridgeClip(){if(BCLIP)return BCLIP;const p=new Path2D();p.rect(-90000,-90000,180000,180000);for(const b of M.bridges){const [lo,hi]=BX[b.kind],w=34;const c=(d,t)=>[b.c[0]+b.u[0]*d+b.n[0]*t,b.c[1]+b.u[1]*d+b.n[1]*t];p.moveTo(...c(lo+15,-w));p.lineTo(...c(hi-15,-w));p.lineTo(...c(hi-15,w));p.lineTo(...c(lo+15,w));p.closePath()}return BCLIP=p}
 function drawBridge(g,b,s,lw,E){const k=b.kind,W=k==='ib'?33:26,P=(d,t,z)=>[b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z],st=Math.max(25,Math.round(2/s/25)*25);
  const line=(pts,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
- const [lo,hi]=BX[k],deck=[],sh=[];for(let d=lo-150;d<=hi+150+1e-6;d+=st){const z=bridgeZ(k,d);deck.push([d,z]);sh.push([b.c[0]+b.u[0]*d+SHD[0]*z,b.c[1]+b.u[1]*d+SHD[1]*z])}
- g.lineCap='round';g.lineJoin='round';
- const cw=bridgeCW(b),rib=(dz,col,w,off=0)=>{g.strokeStyle=col;g.lineWidth=w;
-   for(const run of cw)for(let i=1;i<run.length;i++){const z=Math.min(run[i-1][2],run[i][2]);if(z<.4)continue;g.globalAlpha=Math.min(1,z/7);
-    g.beginPath();for(const j of[i-1,i]){const q=run[j],a=run[Math.max(0,j-1)],c=run[Math.min(run.length-1,j+1)],ex=c[0]-a[0],ey=c[1]-a[1],el=Math.hypot(ex,ey)||1;
-     const x=q[0]-ey/el*off+UP[0]*(q[2]+dz),y=q[1]+ex/el*off+UP[1]*(q[2]+dz);j===i-1?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}
-   g.globalAlpha=1};
- for(const run of cw)for(let i=1;i<run.length;i++){const z=Math.min(run[i-1][2],run[i][2]);if(z<2)continue;
-  g.strokeStyle=`rgba(18,24,26,${.2*Math.min(1,z/14)})`;g.lineWidth=17.5;g.beginPath();
-  for(const j of[i-1,i]){const q=run[j];j===i-1?g.moveTo(q[0]+SHD[0]*q[2],q[1]+SHD[1]*q[2]):g.lineTo(q[0]+SHD[0]*q[2],q[1]+SHD[1]*q[2])}g.stroke()}
+ const [lo,hi]=BX[k],deck=[],sh=[];for(let d=lo;d<=hi+1e-6;d=d<hi&&d+st>hi?hi:d+st){const z=bridgeZ(k,d);deck.push([d,z]);sh.push([b.c[0]+b.u[0]*d+SHD[0]*z,b.c[1]+b.u[1]*d+SHD[1]*z])}
+ g.lineCap='butt';g.lineJoin='round';line(sh,'rgba(18,24,26,.22)',W);
  // piers
  const pc=k==='ib'?'#b9bab4':'#d6d7d1';g.strokeStyle=pc;g.lineWidth=Math.max(3,lw*2);g.beginPath();for(let d=lo+50;d<=hi-50;d+=k==='ib'?150:100){if(k==='ib'&&Math.abs(d)<740&&Math.abs(Math.abs(d)-660)>40)continue;const z=bridgeZ(k,d);for(const t of[-W*.3,W*.3]){const a=P(d,t,0),c=P(d,t,z-2);g.moveTo(...a);g.lineTo(...c)}}g.stroke();
  const side=(b.n[0]*CAM[0]+b.n[1]*CAM[1])>0?1:-1;
- if(k==='yj'){// double-deck truss, white; fades out where the deck comes down to the approach
-  for(let i=1;i<deck.length;i++){const z=Math.min(deck[i-1][1],deck[i][1]);if(z<5)continue;g.globalAlpha=Math.min(1,(z-5)/15);
-   line([P(deck[i-1][0],0,deck[i-1][1]-11),P(deck[i][0],0,deck[i][1]-11)],'#c9ccc8',W)}g.globalAlpha=1;
-  const tr=[];for(let d=lo+20;d<=hi-20;d+=14){const z=bridgeZ(k,d);tr.push(P(d,side*W/2,(Math.round(d/14)%2)?z-11:z))}line(tr,'#f4f5f1',Math.max(.6,lw*.8));
-  line(deck.filter(([d,z])=>d>=lo+20&&d<=hi-20&&z>8).map(([d,z])=>P(d,side*W/2,z-11)),'#eceee9',1.4)}
- rib(-2,'#7c7a70',17.5);rib(0,K.road,14.5);
- if(s>.3)rib(.1,'rgba(232,189,58,.75)',.45);
- rib(.7,'#d8d6cc',.9,7.6);rib(.7,'#d8d6cc',.9,-7.6);
+ if(k==='yj'){// double-deck truss, white
+  line(deck.map(([d,z])=>P(d,0,z-11)),'#c9ccc8',W);const tr=[];for(let d=lo+20;d<=hi-20;d+=14){const z=bridgeZ(k,d),z2=z-((d/14)%2?0:11);tr.push(P(d,side*W/2,(Math.round(d/14)%2)?z-11:z))}line(tr,'#f4f5f1',Math.max(.6,lw*.8));line(deck.filter(([d])=>d>=lo+20&&d<=hi-20).map(([d,z])=>P(d,side*W/2,z-11)),'#eceee9',1.4)}
+ line(deck.map(([d,z])=>P(d,0,z-2)),k==='ib'?'#bdbcb4':'#e3e5e0',W+.6);line(deck.map(([d,z])=>P(d,0,z)),'#55565a',W-1);
+ if(s>.12){g.setLineDash([6,9]);for(const t of[-W/4,W/4])line(deck.map(([d,z])=>P(d,t,z)),'rgba(240,236,220,.6)',.35);g.setLineDash([])}
+ line(deck.map(([d,z])=>P(d,W/2,z+.6)),'#d8d6cc',1);line(deck.map(([d,z])=>P(d,-W/2,z+.6)),'#d8d6cc',1);
  if(k==='ib'){for(const D of[-400,400]){const legs=[P(D,-24,0),P(D,24,0)],J=P(D,0,150),T=P(D,0,230);
    const cw=Math.max(.35,lw*.65);g.strokeStyle='rgba(236,240,240,.85)';g.lineWidth=cw;g.beginPath();for(let j=0;j<13;j++){const zt=168+j*4.8;for(const dir of[-1,1]){const dd=D+dir*(28+j*29),zd=bridgeZ(k,dd);for(const t of[-15,15]){const a=P(D,0,zt),c=P(dd,t,zd);g.moveTo(...a);g.lineTo(...c)}}}g.stroke();
    for(const L of legs){line([L,J],'#9ea09b',Math.max(9,lw*3.8));line([L,J],'#e4e6e1',Math.max(7,lw*2.8))}line([J,T],'#a3a5a0',Math.max(10,lw*4));line([J,T],'#eceee9',Math.max(8,lw*3));
@@ -444,18 +426,14 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  // roads that serve the airport, and rail
  if(M.infra.pk&&s>.06)fill(M.infra.pk,K.pk,2);
  if(M.infra.pk&&s>.3)for(const f of M.infra.pk)if(vis(f)&&f.sz>18){const C=carsIn(f,0);if(s>.7)drawStalls(g,f,0,s);drawCars(g,C.filter(c=>c[0]>X0&&c[0]<X1&&c[1]>Y0&&c[1]<Y1),0,s)}
- {const sm=s>.045,tm=s>.016;if(tm){g.globalAlpha=.45;fill(M.tpC,K.roadE,1);g.globalAlpha=1}if(sm)stroke(M.rd.s,K.roadE,7,1.3);if(tm)stroke(M.rd.t,K.roadE,10,1.7);stroke(M.rd.p,K.roadE,15,2.6);
-  if(M.stitch){if(sm)stroke(M.stitch.s,K.roadE,7,1.3);if(tm)stroke(M.stitch.t,K.roadE,10,1.7);stroke(M.stitch.p,K.roadE,15,2.6)}
-  if(sm)stroke(M.rd.s,K.road,5,.75);if(tm)stroke(M.rd.t,K.road,7.5,1);stroke(M.rd.p,K.road,12,1.7);
-  if(M.stitch){if(sm)stroke(M.stitch.s,K.road,5,.75);if(tm)stroke(M.stitch.t,K.road,7.5,1);stroke(M.stitch.p,K.road,12,1.7)}}
- if(s>.012){stroke(M.rd.l,K.roadE,11.5,2);if(M.stitch)stroke(M.stitch.l,K.roadE,11.5,2)}
- g.save();g.clip(bridgeClip(),'evenodd');stroke(M.rd.m,K.roadE,17.5,3.2);if(M.stitch)stroke(M.stitch.m,K.roadE,17.5,3.2);stroke(M.rd.m,K.road,14,2.3);if(M.stitch)stroke(M.stitch.m,K.road,14,2.3);
- if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}g.restore();if(s>.012){stroke(M.rd.l,K.road,8.5,1.3);if(M.stitch)stroke(M.stitch.l,K.road,8.5,1.3)}if(s>.025)fill(M.tpF,K.road,1);
+ {const sm=s>.08,tm=s>.025;if(tm)fill(M.tpC,K.roadE,1);if(sm)stroke(M.rd.s,K.roadE,7,1.3);if(tm)stroke(M.rd.t,K.roadE,10,1.7);stroke(M.rd.p,K.roadE,15,2.6);if(sm)stroke(M.rd.s,K.road,5,.75);if(tm)stroke(M.rd.t,K.road,7.5,1);stroke(M.rd.p,K.road,12,1.7)}
+ if(s>.012)stroke(M.rd.l,K.roadE,11.5,2);
+ g.save();g.clip(bridgeClip(),'evenodd');stroke(M.rd.m,K.roadE,17.5,3.2);stroke(M.rd.m,K.road,14,2.3);
+ if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}g.restore();if(s>.012)stroke(M.rd.l,K.road,8.5,1.3);if(s>.025)fill(M.tpF,K.road,1);
   // near the airport the ground roads are one fused surface: kerb islands, a light kerb edge, then asphalt, then lane marks
   if(M.rsF.length&&s>.06){g.save();g.clip(bridgeClip(),'evenodd');if(s>.12)fill(M.rsI,K.pe,0);fill(M.rsC,K.roadE,0);fill(M.rsF,K.road,0);
    if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}
    if(s>.8){g.globalAlpha=.55;g.setLineDash([2.5,5]);stroke(M.rd.t,K.mark,.22);stroke(M.rd.l,K.mark,.22);g.setLineDash([]);g.globalAlpha=1}g.restore()}
- if(s>.03&&M.junc&&M.junc.length){g.fillStyle=K.road;g.beginPath();for(const [x,y,r] of M.junc){if(x<X0||x>X1||y<Y0||y>Y1)continue;g.moveTo(x+r,y);g.arc(x,y,r,0,7)}g.fill()}
  if(s>.03)for(const [k,w] of[['um',14],['ul',8.5],['up',12],['ut',7.5],['us',5]]){const U=M.road[k]||[];if(!U.length||(k==='us'&&s<.12))continue;stroke(U,'rgba(28,28,26,.17)',w,1,'butt');
   if(s>.2&&k!=='us'){g.setLineDash([4,5]);stroke(U,'rgba(226,221,204,.3)',.5,0,'butt');g.setLineDash([])}
   if(s>.06&&k!=='us'){for(const f of U){if(!vis(f)||f.sz<25)continue;const P=f.pts[0];for(const [i,j] of[[0,2],[P.length-2,P.length-4]]){if(j<0||j>=P.length)continue;const x=P[i],y=P[i+1],dx=P[j]-x,dy=P[j+1]-y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,h=w/2+1.2;g.save();g.translate(x,y);g.transform(ux,uy,-uy,ux,0,0);g.fillStyle='#242422';g.fillRect(0,-h+1,3,h*2-2);g.fillStyle='#9a978b';g.fillRect(-1.4,-h,1.4,h*2);g.restore()}}}}
@@ -559,8 +537,8 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
    if(s>.3)for(let j=0;j<4;j++)dot(ox-dx*sg*300-nx*sg*(r.w/2+14+j*4.5),oy-dy*sg*300-ny*sg*(r.w/2+14+j*4.5),j<2?'#ffffff':'rgba(255,60,45,.9)',1.7); // PAPI beside the touchdown point
    for(let d=60;d<=900;d+=s>.2?30:90){dot(ox+dx*sg*d,oy+dy*sg*d,'#ffffff',1.8);if(d%300===0&&s>.2)for(let j=-3;j<=3;j++)dot(ox+dx*sg*d+nx*j*4,oy+dy*sg*d+ny*j*4,'#ffffff',1.4)}}}
  if(s>.12)for(const f of M.taxi)if(vis(f))along(f.pts[0],s>.5?22:60,(x,y)=>{if(onPave(x,-y))dot(x,y,'rgba(80,230,140,.7)',1.2)});
- if(s>.02){const every=s>.3?1:s>.1?2:4,pool=s>.1?LPOOL():null,pool2=s>.1?LPOOL2():null,R=Math.max(3.2,13*s);for(const q of lamps()){if(q[4]%every)continue;const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;const hx=x-nx*2.2,hy=y-ny*2.2,cool=q[4]%5===0;
-  if(pool){const [X,Y]=pj(m,hx-nx*2,hy-ny*2);l.globalAlpha=s>.3?.45:.38;l.drawImage(cool?pool2:pool,X-R,Y-R*.72,R*2,R*1.44);l.globalAlpha=1}dot(hx+UP[0]*10,hy+UP[1]*10,cool?'#e2efff':'#ffd9a0',s>.3?1.9:1.5)}}
+ if(s>.02){const every=s>.3?1:s>.1?3:6,pool=s>.3?LPOOL():null,R=16*s;for(const q of lamps()){if(q[4]%every)continue;const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;const hx=x-nx*2.2,hy=y-ny*2.2;
+  if(pool){const [X,Y]=pj(m,hx-nx*2,hy-ny*2);l.drawImage(pool,X-R,Y-R*.75,R*2,R*1.5)}dot(hx+UP[0]*10,hy+UP[1]*10,'#ffd9a0',s>.3?1.8:1.4)}}
  if(s>.04)for(const q of gates){const qx=q.rem?q.x:q.gx,qy=q.rem?q.y:q.gy;if(qx<X0-200||qx>X1+200||-qy<Y0-200||-qy>Y1+200)continue;const [X,Y]=pj(m,q.x,-q.y),R=82*s,gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,'rgba(255,205,140,.11)');gr.addColorStop(1,'rgba(255,196,120,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2)}
  setM(l,m);const HOTEL={par:1,pal:1,pcv:1,ins:1,hp:1,hpg:1,arn:1,arc:1,dom:1};
  for(const b of B){if(b.kind==='tower'||b.sz*s<2||b.layer)continue;const hotel=HOTEL[b.kind]||/호텔|하얏트|파라다이스|인스파이어|리조트/.test(b.name||'');
@@ -571,28 +549,12 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
    if(s>.12){l.strokeStyle='rgba(255,214,150,.75)';l.lineWidth=px(1);l.setLineDash([px(1.6),px(2.2)]);l.stroke(b.fl);l.setLineDash([])}
    if(b.h>=14&&s>.06){const [X,Y]=pj(m,b.cx+UP[0]*b.h,b.cy+UP[1]*b.h),R=Math.max(6,26*s),gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,arena?'rgba(150,200,255,.4)':'rgba(255,205,140,.42)');gr.addColorStop(1,'rgba(255,205,140,0)');l.setTransform(DPR,0,0,DPR,0,0);l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2);setM(l,m)}}
   else if(b.hash<.65&&b.h*HB*s>2&&s>.08){l.strokeStyle=b.hash<.15?'rgba(200,225,255,.5)':'rgba(255,207,133,.5)';l.lineWidth=px(.9);l.setLineDash([px(1.5),px(2.5)]);l.stroke(b.fl);l.setLineDash([])}}
- l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.bridges){const W2=b.kind==='ib'?17:13,[lo,hi]=BX[b.kind],BP=(d,t,z)=>pj(m,b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z);
-  const cw=bridgeCW(b),cwl=(off,col,w)=>{l.strokeStyle=col;l.lineWidth=w;
-    for(const run of cw)for(let i=1;i<run.length;i++){const z=Math.min(run[i-1][2],run[i][2]);if(z<.4)continue;l.globalAlpha=Math.min(1,z/7);
-     l.beginPath();for(const j of[i-1,i]){const q=run[j],a=run[Math.max(0,j-1)],c=run[Math.min(run.length-1,j+1)],ex=c[0]-a[0],ey=c[1]-a[1],el=Math.hypot(ex,ey)||1;
-      const [X,Y]=pj(m,q[0]-ey/el*off+UP[0]*(q[2]+1),q[1]+ex/el*off+UP[1]*(q[2]+1));j===i-1?l.moveTo(X,Y):l.lineTo(X,Y)}l.stroke()}
-    l.globalAlpha=1};
-  cwl(0,'rgba(255,205,140,.12)',Math.max(3,15*s));
-  cwl(7.6,'rgba(255,220,165,.55)',Math.max(1.2,2.6*s));cwl(-7.6,'rgba(255,220,165,.55)',Math.max(1.2,2.6*s));
-  for(const t of[-W2,W2]){l.strokeStyle='rgba(255,205,140,.18)';l.lineWidth=Math.max(1.6,7*s);l.beginPath();for(let d=lo+80;d<=hi-80;d+=110){const [X,Y]=BP(d,t,bridgeZ(b.kind,d));l.moveTo(X,Y+2);l.lineTo(X,Y+7+9*s)}l.stroke()} // reflection streaks
-  for(const run of cw){let acc=0;for(let i=1;i<run.length;i++){acc+=Math.hypot(run[i][0]-run[i-1][0],run[i][1]-run[i-1][1]);if(acc<50)continue;acc=0;
-   const a=run[i-1],c=run[Math.min(run.length-1,i+1)],ex=c[0]-a[0],ey=c[1]-a[1],el=Math.hypot(ex,ey)||1;
-   for(const off of[-7.6,7.6])dot(run[i][0]-ey/el*off+UP[0]*(run[i][2]+7),run[i][1]+ex/el*off+UP[1]*(run[i][2]+7),'#ffe9bd',s>.05?2.2:1.9)}}
-  if(b.kind==='ib')for(const D of[-400,400])for(let j=0;j<13;j++){const zt=168+j*4.8;for(const dir of[-1,1]){const dd=D+dir*(28+j*29);for(const t of[-15,15])for(const f of[.35,.7]){const z=zt+(bridgeZ('ib',dd)-zt)*f;dot(b.c[0]+b.u[0]*(D+(dd-D)*f)+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*(D+(dd-D)*f)+b.n[1]*t+UP[1]*z,'rgba(195,224,255,.75)',1.15)}}}
-  else for(const t of[-13,13])for(let d=-262;d<=262;d+=25){const cab=Math.abs(d)>=150?107-(Math.abs(d)-150)/125*75:42+65*(d/150)**2;dot(b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*cab,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*cab,'rgba(195,224,255,.8)',1.2)}
-  for(const D of b.kind==='ib'?[-400,400]:[-150,150]){const z=b.kind==='ib'?232:108,[X,Y]=BP(D,0,z),R=Math.max(10,90*s),gr=l.createRadialGradient(X,Y+R*.55,0,X,Y+R*.55,R);gr.addColorStop(0,'rgba(255,220,170,.34)');gr.addColorStop(1,'rgba(255,220,170,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R*.45,R*2,R*2);
-   l.strokeStyle='rgba(255,232,195,.5)';l.lineWidth=Math.max(.8,2*s);l.beginPath();const [X0,Y0]=BP(D,0,bridgeZ(b.kind,D));l.moveTo(X0,Y0);l.lineTo(X,Y);l.stroke();dot(b.c[0]+b.u[0]*D+UP[0]*z,b.c[1]+b.u[1]*D+UP[1]*z,'#ff3a2a',2.4)}}
  // ships: lit bridge windows, a masthead light and deck floodlights
  if(s>.03)for(const b of M.ships){if(b.x<X0-200||b.x>X1+200||b.y<Y0-200||b.y>Y1+200)continue;const {x,y,u,n,L,F,t}=b,h=L/2,a=t==='cc'?h*.66:-h+L*.075,zt=F+(t==='cc'?Math.min(24,L*.12):0)+Math.min(26,8+L*.08);
   for(const c of[-.5,-.2,.2,.5])dot(x+u[0]*a+n[0]*c*b.B+UP[0]*(zt-4),y+u[1]*a+n[1]*c*b.B+UP[1]*(zt-4),'#fff1cf',1.3);dot(x+u[0]*h*.9+UP[0]*(F+12),y+u[1]*h*.9+UP[1]*(F+12),'#ffffff',1.5);
   if(s>.15)for(let k=-2;k<=2;k++)dot(x+u[0]*k*L*.16+UP[0]*(F+3),y+u[1]*k*L*.16+UP[1]*(F+3),'#ffd9a0',1.2)}
- l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.curb){l.strokeStyle='rgba(255,214,150,.1)';l.lineWidth=Math.max(.7,1.6*s);l.beginPath();for(let i=0;i<b.Z.length;i++){const [X,Y]=pj(m,b.P[i*2]+UP[0]*(b.Z[i]+1.1),b.P[i*2+1]+UP[1]*(b.Z[i]+1.1));i?l.lineTo(X,Y):l.moveTo(X,Y)}l.stroke();
-  for(let i=0;i<b.Z.length;i+=3)dot(b.P[i*2]+UP[0]*(b.Z[i]+3),b.P[i*2+1]+UP[1]*(b.Z[i]+3),'#ffe6b8',1.6)}
+ l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.bridges){const W2=b.kind==='ib'?17:13;for(let d=BX[b.kind][0]+50;d<=BX[b.kind][1]-50;d+=s>.05?50:150)for(const t of[-W2,W2]){const z=bridgeZ(b.kind,d);dot(b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z,'#fff1cf',1.4)}for(const D of b.kind==='ib'?[-400,400]:[-150,150]){const z=b.kind==='ib'?232:108;dot(b.c[0]+b.u[0]*D+UP[0]*z,b.c[1]+b.u[1]*D+UP[1]*z,'#ff3a2a',2.2)}}
+ for(const b of M.curb){for(let i=0;i<b.Z.length;i+=2)dot(b.P[i*2]+UP[0]*(b.Z[i]+3),b.P[i*2+1]+UP[1]*(b.Z[i]+3),'#ffe0a8',1.5)}
  if(TOWER){const [X,Y]=pj(m,TOWER.px+UP[0]*106,TOWER.py+UP[1]*106);l.fillStyle='#ff3a2a';l.fillRect(X-1.5,Y-1.5,3,3);const [X2,Y2]=pj(m,TOWER.px+UP[0]*91,TOWER.py+UP[1]*91);const gr=l.createRadialGradient(X2,Y2,0,X2,Y2,24*s*5);gr.addColorStop(0,'rgba(140,230,220,.45)');gr.addColorStop(1,'rgba(140,230,220,0)');l.fillStyle=gr;l.fillRect(X2-120*s,Y2-120*s,240*s,240*s)}
  bv={x:v.x,y:v.y,s:v.s,snow:!!E.snow};lastBase=performance.now();dirty=false}
 const PLACES=[['영종도',37.493,126.52],['무의도',37.40,126.415],['신도',37.527,126.445],['송도국제도시',37.39,126.645],['인천항',37.465,126.60],['강화 남단',37.61,126.44],['인천 서구',37.55,126.66],['장봉도',37.535,126.35]];
