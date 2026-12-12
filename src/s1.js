@@ -186,7 +186,7 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
   M.stitch={m:[],l:[],p:[],t:[],s:[]};M.junc=[];
   RL.forEach(([base,P],li)=>{for(const end of[0,1]){const i=end?P.length-2:0,j=end?i-2:2,x=P[i],y=P[i+1];
    const [d,q,bc]=nearSeg(x,y,li);if(!q)continue;
-   if(d<=3){M.junc.push([x,y,Math.max(RWID[base],RWID[bc])/2]);continue}
+   if(d<=3){if(bc!==base)M.junc.push([x,y,Math.max(RWID[base],RWID[bc])/2]);continue}
    const lim='mlp'.includes(base)?26:18;if(d>lim)continue;
    if((base==='s'&&(bc==='m'||bc==='l'))||(bc==='s'&&(base==='m'||base==='l')))continue;
    const hx=x-P[j],hy=y-P[j+1],hl=Math.hypot(hx,hy)||1,align=(hx*(q[0]-x)+hy*(q[1]-y))/(hl*d);

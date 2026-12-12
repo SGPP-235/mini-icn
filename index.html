@@ -384,7 +384,7 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
   M.stitch={m:[],l:[],p:[],t:[],s:[]};M.junc=[];
   RL.forEach(([base,P],li)=>{for(const end of[0,1]){const i=end?P.length-2:0,j=end?i-2:2,x=P[i],y=P[i+1];
    const [d,q,bc]=nearSeg(x,y,li);if(!q)continue;
-   if(d<=3){M.junc.push([x,y,Math.max(RWID[base],RWID[bc])/2]);continue}
+   if(d<=3){if(bc!==base)M.junc.push([x,y,Math.max(RWID[base],RWID[bc])/2]);continue}
    const lim='mlp'.includes(base)?26:18;if(d>lim)continue;
    if((base==='s'&&(bc==='m'||bc==='l'))||(bc==='s'&&(base==='m'||base==='l')))continue;
    const hx=x-P[j],hy=y-P[j+1],hl=Math.hypot(hx,hy)||1,align=(hx*(q[0]-x)+hy*(q[1]-y))/(hl*d);
@@ -1234,8 +1234,7 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
   if(M.rsF.length&&s>.06){g.save();g.clip(bridgeClip(),'evenodd');if(s>.12)fill(M.rsI,K.pe,0);fill(M.rsC,K.roadE,0);fill(M.rsF,K.road,0);
    if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}
    if(s>.8){g.globalAlpha=.55;g.setLineDash([2.5,5]);stroke(M.rd.t,K.mark,.22);stroke(M.rd.l,K.mark,.22);g.setLineDash([]);g.globalAlpha=1}g.restore()}
- if(s>.03&&M.junc&&M.junc.length){for(const [col,rr] of[[K.roadE,1],[K.road,.8]]){g.fillStyle=col;g.beginPath();
-   for(const [x,y,r] of M.junc){if(x<X0||x>X1||y<Y0||y>Y1)continue;const R=r*rr+(rr===1?1.6:0);g.moveTo(x+R,y);g.arc(x,y,R,0,7)}g.fill()}}
+ if(s>.03&&M.junc&&M.junc.length){g.fillStyle=K.road;g.beginPath();for(const [x,y,r] of M.junc){if(x<X0||x>X1||y<Y0||y>Y1)continue;g.moveTo(x+r,y);g.arc(x,y,r,0,7)}g.fill()}
  if(s>.03)for(const [k,w] of[['um',14],['ul',8.5],['up',12],['ut',7.5],['us',5]]){const U=M.road[k]||[];if(!U.length||(k==='us'&&s<.12))continue;stroke(U,'rgba(28,28,26,.17)',w,1,'butt');
   if(s>.2&&k!=='us'){g.setLineDash([4,5]);stroke(U,'rgba(226,221,204,.3)',.5,0,'butt');g.setLineDash([])}
   if(s>.06&&k!=='us'){for(const f of U){if(!vis(f)||f.sz<25)continue;const P=f.pts[0];for(const [i,j] of[[0,2],[P.length-2,P.length-4]]){if(j<0||j>=P.length)continue;const x=P[i],y=P[i+1],dx=P[j]-x,dy=P[j+1]-y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,h=w/2+1.2;g.save();g.translate(x,y);g.transform(ux,uy,-uy,ux,0,0);g.fillStyle='#242422';g.fillRect(0,-h+1,3,h*2-2);g.fillStyle='#9a978b';g.fillRect(-1.4,-h,1.4,h*2);g.restore()}}}}
