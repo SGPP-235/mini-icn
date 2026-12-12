@@ -14,38 +14,45 @@
    COLOUR fixed world palette: charcoal UI, bone text, olive grass, slate sea; signal red for selection, rust for arrivals, steel blue for departures
    TYPE Galmuri pixel fonts (Galmuri14 titles, Galmuri11 text, GalmuriMono11 figures)
    LAYOUT laptop: map left, worn panel right; phone: title, map, panel stacked */
-:root{color-scheme:dark;--bg:#131411;--ink:#ddd6c1;--mute:#958f7b;--line:#33342d;--panel:#1b1c18;--panel2:#23241f;
---acc:#d23a2c;--arr:#e08a3c;--dep:#79a6cf;--gnd:#a9a38d;--cru:#7c7868;--ok:#8cb84f}
+:root{color-scheme:dark;--bg:#131411;--ink:#ddd6c1;--mute:#aaa38d;--line:#33342d;--panel:#1b1c18;--panel2:#23241f;
+--acc:#d23a2c;--arr:#e08a3c;--dep:#79a6cf;--gnd:#a9a38d;--cru:#7c7868;--ok:#8cb84f;--amber:#ffd28a;--head:44px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");color:var(--ink);font:13px/1.6 Galmuri11,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;-webkit-font-smoothing:none}
 .mono{font-family:GalmuriMono11,Galmuri11,monospace}
-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;padding:6px 12px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;padding:5px 12px;min-height:var(--head);background:linear-gradient(#1d1e19,#141511)}
 h1{margin:0;font:700 22px/1 Galmuri14,Galmuri11,sans-serif;letter-spacing:0;text-shadow:2px 2px 0 #000;white-space:nowrap}
 h1 em{font-style:normal;color:var(--acc)}
 .foot a{color:inherit;text-decoration:underline dotted}#stTxt a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}h1 .mini{font:400 13px/1 Galmuri11,sans-serif;letter-spacing:.5px;color:var(--mute,#c8c1aa);margin-right:1px;vertical-align:2px}
 .sub{display:none}
-.stats{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}
+.stats{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.stat{background:rgba(35,36,31,.75);border:1px solid #000;padding:1px 7px;box-shadow:inset 1px 1px 0 #3c3d35}
 .stat{display:flex;gap:5px;align-items:baseline;white-space:nowrap}.stat b{font:400 15px/1.2 GalmuriMono11,monospace;text-shadow:1px 1px 0 #000}
 .stat span{color:var(--mute);font-size:12px}
 .wx b{font-size:15px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 320px;border-top:2px solid #000}
-.fig{position:relative;height:calc(100vh - 42px);min-height:420px;background:#2c4447;overflow:hidden;touch-action:none;cursor:grab}
+main{display:grid;grid-template-columns:minmax(0,1fr) 332px;border-top:2px solid #000}
+.fig{position:relative;height:calc(100vh - var(--head));min-height:420px;background:#2c4447;overflow:hidden;touch-action:none;cursor:grab}
+.fig::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 58%,rgba(5,8,7,.20) 100%),linear-gradient(rgba(255,244,214,.05),transparent 18%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.55)}
 .fig>#cv{position:absolute;inset:0;width:100%;height:100%}
-#mini{position:absolute;right:8px;bottom:8px;width:132px;height:132px;image-rendering:pixelated;cursor:crosshair;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.5))}
-.ctl{position:absolute;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none}.ctl>*{pointer-events:auto}.seg{display:flex}.seg button+button{margin-left:-1px}
+#mini{position:absolute;z-index:3;right:8px;bottom:8px;border:1px solid rgba(0,0,0,.7);width:132px;height:132px;image-rendering:pixelated;cursor:crosshair;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.5))}
+.ctl{position:absolute;z-index:4;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none}.ctl>*{pointer-events:auto}.seg{display:flex}.seg button+button{margin-left:-1px}
 .ctl .sp{flex:1}
-button,select{font:12px Galmuri11,sans-serif;min-height:28px;padding:0 8px;border:1px solid #000;border-radius:0;background:var(--panel2);color:var(--ink);cursor:pointer;box-shadow:inset 1px 1px 0 #3c3d35,inset -1px -1px 0 #0d0e0b}
+button,select{font:12px Galmuri11,sans-serif;min-height:30px;padding:0 9px;border:1px solid #000;border-radius:0;background:rgba(35,36,31,.94);color:var(--ink);cursor:pointer;box-shadow:inset 1px 1px 0 #45463c,inset -1px -1px 0 #0d0e0b,2px 2px 0 rgba(0,0,0,.28)}
+button:hover,select:hover{background:#2e2f28;color:#fff3d6}
+button:disabled{opacity:.45;cursor:default}
 button[aria-pressed=true]{background:var(--ink);color:#111;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #8d8672}
 button:active{box-shadow:inset -1px -1px 0 #3c3d35,inset 1px 1px 0 #0d0e0b}
 select{padding:0 4px;max-width:112px}#selQ{max-width:136px}
 button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.status{position:absolute;left:8px;bottom:8px;right:150px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
-.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(14,15,12,.82);border:1px solid #000;padding:0 7px;max-width:100%;font-size:11px;line-height:20px;white-space:nowrap}
+.status{position:absolute;z-index:3;left:8px;bottom:8px;right:150px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(14,15,12,.88);border:1px solid #000;box-shadow:inset 1px 1px 0 rgba(255,255,255,.08),2px 2px 0 rgba(0,0,0,.3);padding:1px 8px;max-width:100%;font-size:11px;line-height:20px;white-space:nowrap}
 .dot{width:6px;height:6px;flex:none;background:var(--gnd)}
-.live .dot{background:var(--ok)}
-aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(100vh - 42px);min-height:420px;background:var(--panel)}
-.card{padding:8px 10px;border-bottom:2px solid #000;min-height:98px;background:var(--panel2);line-height:1.45}
+.live .dot{background:var(--ok);box-shadow:0 0 6px var(--ok);animation:pulse 2.2s infinite}
+@keyframes pulse{50%{opacity:.45}}
+aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(100vh - var(--head));min-height:420px;background:linear-gradient(180deg,#1e1f1a,var(--panel) 180px)}
+.card{padding:9px 11px;border-bottom:2px solid #000;min-height:98px;background:linear-gradient(135deg,#26271f,var(--panel2));line-height:1.45}
+.card:has(.cardBtns){box-shadow:inset 3px 0 0 var(--acc)}
+.cardBtns{display:flex;gap:6px;margin-top:8px}.cardBtns button{flex:1}.cardBtns button[aria-pressed=true]{background:var(--amber);color:#171510}
 .card h2{margin:0;font:700 16px/1.2 Galmuri14,Galmuri11,sans-serif;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
 .card .al{color:var(--mute);margin:1px 0 5px;font-size:12px}
 .fd{margin:6px 0 0;color:var(--mute);font-size:12px;line-height:1.5}.fd b{color:var(--ink,inherit)}
@@ -54,9 +61,12 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
 .empty{color:var(--mute);margin:0}
 .sw{width:10px;height:10px;flex:none;display:inline-block;border:1px solid #000}
 .tabs{display:flex;padding:6px 8px}.tabs button{flex:1}.tabs button+button{margin-left:-1px}
-.list{flex:1;overflow:auto;padding:0 4px 8px;scrollbar-width:thin}
-.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:3px 6px;cursor:pointer;border:1px solid transparent;line-height:1.4}
-.row:hover{background:#262721}.row.on{border-color:var(--acc);background:#262721}
+.list{flex:1;overflow:auto;padding:0 4px 8px;scrollbar-width:thin;scrollbar-color:#55564c transparent}
+.list::-webkit-scrollbar{width:8px}.list::-webkit-scrollbar-thumb{background:#4a4b42;border:2px solid var(--panel)}
+.row{display:grid;width:100%;text-align:left;background:transparent;box-shadow:none;grid-template-columns:10px minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:5px 7px;cursor:pointer;border:1px solid transparent;border-left:3px solid transparent;line-height:1.4;min-height:44px}
+button.row:hover{background:#2a2b24}
+.phPill{display:inline-block;padding:0 4px;border:1px solid currentColor;font-size:11px;line-height:1.35;vertical-align:1px}
+.row.on{border-color:var(--acc);border-left-color:var(--acc);background:#2d2a22}
 .row .cs{font-family:GalmuriMono11,monospace}
 .row small{display:block;color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .num{text-align:right;font:11px/1.4 GalmuriMono11,monospace;white-space:nowrap}
@@ -65,11 +75,28 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
 .grp{margin:8px 4px 4px;display:flex;justify-content:space-between;font-weight:700;font-size:12px}
 .grp span{color:var(--mute);font-weight:400}
 .gates{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:3px;padding:0 4px}
-.g{padding:2px 5px;background:#20211c;border:1px solid #000;font-size:11px;line-height:1.35;cursor:pointer;min-height:44px}
+.g{padding:4px 6px;background:#20211c;border:1px solid #000;font-size:11px;line-height:1.35;cursor:pointer;min-height:46px;text-align:left;box-shadow:none;width:100%}
+button.g:hover{background:#2a2b24}
 .g b{font:11px GalmuriMono11,monospace;color:var(--mute);font-weight:400}
 .g i{display:flex;gap:4px;align-items:center;font:11px GalmuriMono11,monospace;font-style:normal;white-space:nowrap;overflow:hidden}
 .g.free{opacity:.5;cursor:default}
 .g.on{border-color:var(--acc)}
+.tools{padding:6px 8px 2px;border-bottom:1px solid #000;background:rgba(0,0,0,.14)}
+.searchWrap{display:flex;gap:5px}.searchWrap input{flex:1;min-width:0;min-height:32px;padding:0 8px;border:1px solid #000;background:#141511;color:var(--ink);font:12px Galmuri11,sans-serif;box-shadow:inset 1px 1px 0 #000}
+.searchWrap input::placeholder{color:#8d8874}.searchWrap input:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}.chips button{min-height:24px;padding:0 7px;font-size:11px;box-shadow:none}
+.chips button[aria-pressed=true]{background:var(--amber);color:#171510;font-weight:700}
+#resN{margin-left:auto;color:var(--mute);font-size:11px;white-space:nowrap}.tools.gt .chips{display:none}
+#tip{position:absolute;z-index:6;pointer-events:none;background:rgba(14,15,12,.94);border:1px solid #000;border-left:3px solid var(--amber);padding:3px 7px;font-size:11px;line-height:1.45;white-space:nowrap;box-shadow:2px 2px 0 rgba(0,0,0,.4)}
+#tip[hidden],#hint[hidden],#help[hidden],#followPill[hidden]{display:none}
+#hint{position:absolute;z-index:5;left:50%;bottom:38px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;max-width:min(92%,560px);background:rgba(14,15,12,.9);border:1px solid #000;border-left:3px solid var(--amber);padding:5px 6px 5px 10px;font-size:12px;white-space:nowrap;box-shadow:2px 2px 0 rgba(0,0,0,.4)}
+#hint button{min-height:24px;box-shadow:none;white-space:nowrap;flex:none}
+#help{position:absolute;z-index:7;left:8px;top:46px;width:min(92%,350px);background:rgba(27,28,24,.97);border:1px solid #000;box-shadow:3px 3px 0 rgba(0,0,0,.45);padding:10px 12px;font-size:12px;line-height:1.75}
+#help h2{margin:0 0 4px;font:700 14px Galmuri14,sans-serif}#help p{margin:0;color:var(--mute)}#help b{color:var(--ink)}
+kbd{font:11px GalmuriMono11,monospace;background:#111;border:1px solid #4a4b42;border-bottom-width:2px;padding:0 4px;color:var(--amber)}
+#compass{position:absolute;z-index:4;right:8px;top:46px;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:rgba(20,21,17,.88);font:700 11px GalmuriMono11,monospace}
+#compass svg{display:block;width:100%;height:100%}
+#followPill{position:absolute;z-index:5;left:50%;top:46px;transform:translateX(-50%);background:rgba(74,24,18,.94);border-color:#000;color:#ffe2d8;white-space:nowrap}
 .foot{padding:12px 12px 20px;border-top:2px solid #000;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 28px;color:var(--mute);font-size:12px}
 .foot h3{margin:0 0 2px;font:700 13px Galmuri11,sans-serif;color:var(--ink)}
 .foot p{margin:0}.foot .copy{grid-column:1/-1;margin-top:6px;padding-top:8px;border-top:1px solid rgba(0,0,0,.35);font-size:11px}
@@ -82,9 +109,10 @@ aside{border-left:2px solid #000;display:flex;flex-direction:column;height:calc(
 @media(max-width:600px) and (min-width:701px){#mini{width:96px;height:96px}.status{right:112px}select{max-width:92px}}
 .opts{display:contents}.optB,.infoB,.sheetH{display:none}
 @media(max-width:700px){
-header{flex-wrap:nowrap;height:40px;padding:0 10px;gap:10px;overflow:hidden}h1{font-size:18px}.stats{flex-wrap:nowrap;gap:12px}.stat:nth-child(2),.stat:nth-child(3),#dayTxt,#wxTxt{display:none}
+:root{--head:40px}header{flex-wrap:nowrap;height:40px;padding:0 10px;gap:10px;overflow:hidden}h1{font-size:18px}.stats{flex-wrap:nowrap;gap:12px}.stat:nth-child(2),.stat:nth-child(3),#dayTxt,#wxTxt{display:none}
 main{display:block;position:relative;overflow:hidden}
-.fig{height:calc(100vh - 42px);height:calc(100dvh - 42px);min-height:320px}
+.fig{height:calc(100vh - var(--head));height:calc(100dvh - var(--head));min-height:320px}
+#hint{bottom:104px;font-size:11px;max-width:94%;white-space:normal;text-align:center}#compass{top:52px;width:40px;height:40px;min-height:40px}#followPill{top:52px;max-width:72%;overflow:hidden;text-overflow:ellipsis}
 .ctl{gap:6px}.optB{display:block}
 .opts{display:none;position:absolute;top:44px;left:0;z-index:9;flex-direction:column;align-items:stretch;gap:6px;min-width:200px;max-height:calc(100vh - 200px);max-height:calc(100dvh - 200px);overflow:auto;background:var(--panel2);border:1px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.5);padding:8px}
 .opts.open{display:flex}.opts .sp{display:none}.opts select{max-width:none}.opts .txtm{position:static;box-shadow:none;margin-top:4px}.opts .txtw>button{width:100%}.infoB{display:block}
@@ -95,7 +123,7 @@ aside.open{transform:none}.list{max-height:none}
 #mini{width:88px;height:88px;bottom:58px}.status{bottom:58px;right:104px}#wxPill{display:none}
 .row{padding:7px 6px}.g{min-height:48px}
 }
-@media(max-width:700px) and (prefers-reduced-motion:reduce){aside,.sheetH .chev{transition:none}}
+@media(prefers-reduced-motion:reduce){aside,.sheetH .chev{transition:none}.live .dot{animation:none}}
 @media(pointer:coarse){button,select{min-height:38px}.txtm label{line-height:2.4}}
 </style>
 </head>
@@ -112,10 +140,10 @@ aside.open{transform:none}.list{max-height:none}
 </header>
 <main>
   <div class="fig" id="fig">
-    <canvas id="cv"></canvas>
+    <canvas id="cv" role="img" aria-label="인천국제공항 주변 지도. 끌어서 이동하고, 휠이나 핀치로 확대하며, 항공기를 눌러 선택할 수 있습니다."></canvas>
     <div class="ctl">
       <div class="seg nav"><button id="vAirport" aria-pressed="true">공항</button><button id="vArea" aria-pressed="false">20km</button></div>
-      <div class="seg nav"><button id="zIn" aria-label="확대" title="확대">＋</button><button id="zOut" aria-label="축소" title="축소">－</button></div>
+      <div class="seg nav"><button id="zIn" aria-label="확대" title="확대 (+)">＋</button><button id="zOut" aria-label="축소" title="축소 (-)">－</button></div>
       <button id="optB" class="optB" aria-expanded="false" aria-controls="opts">설정</button>
       <div class="opts" id="opts">
       <button id="spd" aria-pressed="false" title="시뮬레이션 4배속">×4</button>
@@ -129,7 +157,7 @@ aside.open{transform:none}.list{max-height:none}
           <label><input type="checkbox" data-k="twy" checked>유도로 표지판</label>
           <div class="all"><button data-all="1">모두 켜기</button><button data-all="0">모두 끄기</button></div>
         </div></div>
-      <button id="fsB" aria-pressed="false" title="전체화면 (10km 고정)">전체화면</button>
+      <button id="fsB" aria-pressed="false" title="전체화면 (10km 고정)">전체화면</button><button id="helpB" aria-expanded="false" aria-controls="help" title="사용법과 단축키 (?)">도움말</button>
       <span class="sp"></span>
       <select id="selT" aria-label="시각 미리보기"><option value="auto">시각: 실시간</option><option value="6.2">새벽</option><option value="9">아침</option><option value="13">한낮</option><option value="17.1">노을</option><option value="18">해 진 직후</option><option value="22">밤</option></select>
       <select id="selW" aria-label="날씨 미리보기"><option value="auto">날씨: 실시간</option><option value="clear">맑음</option><option value="cloudy">구름 조금</option><option value="overcast">흐림</option><option value="rain">비</option><option value="storm">뇌우</option><option value="snow">눈</option><option value="fog">안개</option></select>
@@ -137,15 +165,24 @@ aside.open{transform:none}.list{max-height:none}
       <button id="infoB" class="infoB">정보·출처 보기</button>
       </div>
     </div>
+    <button id="compass" title="북쪽은 오른쪽 위입니다. 누르면 공항 중심으로 돌아갑니다." aria-label="북쪽은 오른쪽 위, 공항 중심으로 돌아가기"><svg viewBox="0 0 46 46" aria-hidden="true"><line x1="13" y1="29" x2="33" y2="21" stroke="#ffd28a" stroke-width="2"/><path d="M33 21 L26 20 M33 21 L31 27" stroke="#ffd28a" stroke-width="2" fill="none"/><text x="7" y="19" fill="#ffd28a" font-size="11" font-family="monospace" font-weight="700">N</text></svg></button>
+    <button id="followPill" hidden></button>
+    <div id="tip" hidden></div>
+    <div id="hint" hidden><span>끌어 이동 · 휠/핀치 확대 · 목록에서 고르면 따라갑니다</span><button id="hintX" aria-label="안내 닫기">닫기</button></div>
+    <div id="help" hidden><h2>mini ICN 사용법</h2><p><b>지도</b> 끌어서 이동, 휠·핀치·두 번 눌러 확대, 항공기에 마우스를 올리면 미리보기, 누르면 선택합니다. 목록에서 고른 항공기는 따라갑니다.<br><b>찾기</b> 오른쪽 목록에서 편명·항공사·노선·기종·게이트로 검색하고 상태별로 거를 수 있습니다.<br><b>단축키</b> <kbd>/</kbd> 검색 <kbd>+</kbd>/<kbd>-</kbd> 확대·축소 <kbd>0</kbd> 공항 중심 <kbd>f</kbd> 따라가기 <kbd>?</kbd> 도움말 <kbd>Esc</kbd> 선택 해제</p></div>
     <div class="status"><span class="pill" id="st"><span class="dot"></span><span id="stTxt">데이터 연결 중…</span></span><span class="pill" id="wxPill"><span class="dot"></span><span id="wxSt">날씨 연결 중…</span></span></div>
     <canvas id="mini" width="132" height="132" aria-label="미니맵"></canvas>
   </div>
   <aside id="side">
     <button class="sheetH" id="sheetH" aria-expanded="false" aria-controls="side"><span class="grab"></span><span id="sheetTxt">항공편 목록</span><span class="chev">▲</span></button>
-    <div class="card" id="card"><p class="empty">지도나 목록에서 항공기를 누르면 자세한 정보가 여기에 나옵니다.</p></div>
+    <div class="card" id="card" aria-live="polite"><p class="empty">지도나 목록에서 항공기를 누르면 자세한 정보가 여기에 나옵니다.</p></div>
     <div class="tabs">
       <button id="tFl" aria-pressed="true">항공편</button>
       <button id="tGt" aria-pressed="false">주기장</button>
+    </div>
+    <div class="tools" id="tools">
+      <div class="searchWrap"><input id="q" type="search" placeholder="편명·항공사·노선·게이트 검색  ( / )" aria-label="항공편 검색" autocomplete="off"><button id="qX" aria-label="검색 지우기" title="검색 지우기">지우기</button></div>
+      <div class="chips" id="chips" role="group" aria-label="상태 필터"><button data-f="all" aria-pressed="true">전체</button><button data-f="arr" aria-pressed="false">도착</button><button data-f="dep" aria-pressed="false">출발</button><button data-f="taxi" aria-pressed="false">지상</button><button data-f="park" aria-pressed="false">주기</button><span id="resN"></span></div>
     </div>
     <div class="list" id="list"></div>
   </aside>
@@ -154,7 +191,7 @@ aside.open{transform:none}.list{max-height:none}
   <div><h3>지도 데이터</h3><p>활주로, 유도로, 계류장, 게이트, 건물 1만 3천여 동, 해안선, 공항을 오가는 도로, 숲과 농지는 <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a> 2026년 11월판(© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자, ODbL)의 실제 좌표입니다. 산 음영은 Mapzen Terrain 고도 자료로 만들었고 바다와 공항에는 넣지 않았습니다. 반경 20km 밖은 구름으로 덮었고, 해안의 갯벌과 얕은 물은 해안선에서 거리로 그린 표현입니다. 제1터미널의 은색 분절 지붕과 청록 탑승동, 제2터미널의 흰 본관과 민트색 테두리는 항공사진을 참고해 직접 그렸고, 높이 자료가 없는 건물은 용도와 크기로 추정했습니다.</p></div>
   <div><h3>항공 데이터</h3><p>실시간 모드는 공개 ADS-B 데이터(무료, 키 없음)를 8초마다 받습니다. <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>, <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>, <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>, <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> 순서로 시도하고 출발·도착 공항은 adsb.lol 노선 자료로 채웁니다. 주소에 ?api=프록시주소를 붙이면 그 프록시를 먼저 씁니다. 모두 안 되면 실제 유도로망을 따라 움직이는 시뮬레이션으로 바뀌고, 바람 방향에 맞춰 활주로 방향을 고릅니다. 기체는 기종별 실제 길이, 날개폭, 엔진 수, 날개 끝 모양(샤클렛, 윙렛, 레이크드 팁)으로 그렸고 항공사 색은 단순화한 표현입니다.</p>
     <div class="src"><button id="retry">실시간 다시 시도</button><button id="toSim">시뮬레이션 보기</button></div></div>
-  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다. 위쪽 '글자' 메뉴로 항공기 정보, 건물 이름, 게이트 번호 같은 글자를 따로 끌 수 있고, '전체화면'은 공항 중심 10km 폭을 고정된 화면으로 보여 줍니다(Esc로 나가기). 미니맵 위 막대와 1:N 숫자는 지금 화면의 축척입니다(화면 1픽셀을 0.26mm로 본 값). '화질'은 휴대폰이나 느린 컴퓨터에서 낮추면 부드러워지고, 자동으로 두면 화면이 버벅일 때 스스로 한 단계씩 낮춥니다. 휴대폰에서는 지도를 두 번 두드려 확대하고, 아래쪽 막대를 눌러 항공편 목록을 엽니다.</p></div>
+  <div><h3>시각과 날씨</h3><p>시각은 인천(KST) 기준이고 일출·일몰에 맞춰 새벽, 노을, 밤 조명이 바뀝니다. 날씨는 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>(무료, 키 없음, CC BY 4.0)에서 10분마다 받아 비, 눈, 안개, 구름을 그립니다. 오른쪽 위 메뉴로 다른 시각과 날씨를 미리 볼 수 있습니다. 휠이나 핀치로 확대하고 끌어서 이동합니다. 위쪽 '글자' 메뉴로 항공기 정보, 건물 이름, 게이트 번호 같은 글자를 따로 끌 수 있고, '전체화면'은 공항 중심 10km 폭을 고정된 화면으로 보여 줍니다(Esc로 나가기). 미니맵 위 막대와 1:N 숫자는 지금 화면의 축척입니다(화면 1픽셀을 0.26mm로 본 값). '화질'은 휴대폰이나 느린 컴퓨터에서 낮추면 부드러워지고, 자동으로 두면 화면이 버벅일 때 스스로 한 단계씩 낮춥니다. 휴대폰에서는 지도를 두 번 두드려 확대하고, 아래쪽 막대를 눌러 항공편 목록을 엽니다. 목록 위 검색창에서 편명·항공사·노선·기종·게이트를 찾고 상태별로 거를 수 있으며, 지도 위 '도움말' 버튼과 단축키(/ 검색, +/- 확대·축소, 0 공항 중심, f 따라가기, Esc 선택 해제)도 쓸 수 있습니다. 나침반의 N은 이 비스듬한 시점에서 북쪽이 오른쪽 위임을 알려 주고, 누르면 공항 중심으로 돌아갑니다.</p></div>
   <p class="copy">© 2026 상호 (<a href="https://github.com/SGPP-235" target="_blank" rel="noopener">SGPP-235</a>). mini ICN의 디자인, 그림, 코드의 저작권은 상호에게 있으며 무단 복제와 재배포를 금합니다. 지도 데이터(map.json)는 OpenStreetMap 기여자와 Overture Maps의 ODbL 자료이고, 항공·날씨 자료는 각 제공처의 조건을 따릅니다.</p>
 </section>
 <script>
