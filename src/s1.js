@@ -156,6 +156,35 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
  {let cut=0;for(let u=0;u<G.x.length;u++){if(G.rw[u])continue;G.adj[u]=G.adj[u].filter(([v])=>{if(G.rw[v])return true;const ok=offPave(G.x[u],G.y[u],G.x[v],G.y[v])<.15;if(!ok)cut++;return ok})}G.cut=cut/2;
   for(const f of M.taxi){const p=new Path2D(),d=f.pts[0];let on=false;for(let i=0;i<d.length-2;i+=2){const ax=d[i],ay=d[i+1],bx=d[i+2],by=d[i+3],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/4));
     for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n,o=onPave(x,-y);if(o){on?p.lineTo(x,y):p.moveTo(x,y)}on=o}}f.pd=p}}
+ // road continuity: audit every road end against the rest of the network. Where an end stops a few
+ // metres short of the road it plainly continues into (same direction, compatible class), stitch the
+ // gap so the road does not look broken; where classes meet, remember a junction disc so the width
+ // steps down smoothly instead of pinching. Cul-de-sacs and parallel carriageways are left alone:
+ // the end must point at its continuation, and a stitch never crosses the movement area.
+ {const RWID={m:14,l:8.5,p:12,t:7.5,s:5},RL=[],grid=new Map(),key=(x,y)=>Math.floor(x/100)+','+Math.floor(y/100);
+  for(const cls in M.road){const base=cls[cls.length-1];if(!RWID[base]||cls==='sa')continue;
+   for(const f of M.road[cls]){const li=RL.length;RL.push([base,f.pts[0]]);
+    const P=f.pts[0];for(let i=0;i<P.length-2;i+=2){const ax=P[i],ay=P[i+1],bx=P[i+2],by=P[i+3];
+     for(let gx=Math.floor(Math.min(ax,bx)/100);gx<=Math.floor(Math.max(ax,bx)/100);gx++)
+      for(let gy=Math.floor(Math.min(ay,by)/100);gy<=Math.floor(Math.max(ay,by)/100);gy++){
+       const k=gx+','+gy;if(!grid.has(k))grid.set(k,[]);grid.get(k).push([li,ax,ay,bx,by])}}}}
+  const nearSeg=(x,y,li)=>{let bd=1e9,bq=null,bc=null;const seen=new Set();
+   for(let gx=Math.floor(x/100)-1;gx<=Math.floor(x/100)+1;gx++)for(let gy=Math.floor(y/100)-1;gy<=Math.floor(y/100)+1;gy++)
+    for(const sg of grid.get(gx+','+gy)||[]){if(sg[0]===li||seen.has(sg))continue;seen.add(sg);
+     const vx=sg[3]-sg[1],vy=sg[4]-sg[2],L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((x-sg[1])*vx+(y-sg[2])*vy)/L)):0,
+      qx=sg[1]+vx*t,qy=sg[2]+vy*t,d=Math.hypot(x-qx,y-qy);
+     if(d<bd){bd=d;bq=[qx,qy];bc=RL[sg[0]][0]}}
+   return[bd,bq,bc]};
+  M.stitch={m:[],l:[],p:[],t:[],s:[]};M.junc=[];
+  RL.forEach(([base,P],li)=>{for(const end of[0,1]){const i=end?P.length-2:0,j=end?i-2:2,x=P[i],y=P[i+1];
+   const [d,q,bc]=nearSeg(x,y,li);if(!q)continue;
+   if(d<=3){if(bc!==base)M.junc.push([x,y,Math.max(RWID[base],RWID[bc])/2]);continue}
+   const lim='mlp'.includes(base)?26:18;if(d>lim)continue;
+   if((base==='s'&&(bc==='m'||bc==='l'))||(bc==='s'&&(base==='m'||base==='l')))continue;
+   const hx=x-P[j],hy=y-P[j+1],hl=Math.hypot(hx,hy)||1,align=(hx*(q[0]-x)+hy*(q[1]-y))/(hl*d);
+   if(align<.55||onPave((x+q[0])/2,-(y+q[1])/2))continue;
+   const pth=new Path2D();pth.moveTo(x,y);pth.lineTo(q[0],q[1]);
+   M.stitch[base].push({p:pth,x0:Math.min(x,q[0])-20,x1:Math.max(x,q[0])+20,y0:Math.min(y,q[1])-20,y1:Math.max(y,q[1])+20,sz:60})}})}
  const HT={t1:22,t2:22,tc:14};for(const b of D.bld)if(b[0]==='b'&&b[1]===11){const r=b[2][0];let x=0,y=0;for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1]}if(Math.hypot(x/10-1230,y/10+1722)<160){b[0]='tc';b[1]=9}}M.bld=D.bld.map(b=>mkBuilding(HT[b[0]]?[b[0],HT[b[0]],b[2],b[3]]:b,b[4]||0));
  const T=D.term||{};M.trim={};for(const k in T.trim||{})M.trim[k]=lines(T.trim[k]);
  for(const [k,pk,z0,h] of[['t1v','t1',22,36],['t2v','t2',22,34],['tcb','tc',14,30]]){const par=M.bld.find(b=>b.kind===pk);for(const r of T[k]||[]){const b=mkBuilding([k,h,r],z0);if(par)b.dp=par.dp+.01;M.bld.push(b)}}
@@ -306,30 +335,30 @@ function drStep(p,dt){const c=rwyOf(p),v=(p.gs||0)*KT*dt;
  if(!p.alt)return;// on the ground an aircraft moves only along taxi routes (cont), never straight across grass
  if(p.tr){p.trk=(p.trk+p.tr*dt+360)%360;p.tr*=Math.exp(-dt/14)}// a turn seen between reports carries on, easing off
  const r=(p.trk||0)*Math.PI/180;p.x+=Math.sin(r)*v;p.y+=Math.cos(r)*v;
- if(p.alt>0&&p.vr){const na=p.alt+p.vr*dt/60;p.alt=Math.max(p.vr<0?Math.min(p.alt,1200):1,na)}}
+ if(p.alt>0&&p.vr){const na=p.alt+p.vr*dt/60;p.alt=Math.max(p.vr<0?Math.min(p.alt,500):1,na)}}
 // ---- live aircraft between reports ----
 // The ghost carries the last report on: in the air by dead reckoning (with the turn seen between reports) and runway capture,
 // on the ground along the taxi line it is on, taking the straightest way at junctions and stopping where that is unclear.
 // The aircraft on screen chases the ghost: it steers towards a point ahead of it with a limited turn rate and changes speed
 // to close the gap, but never moves backwards; it waits instead when it is ahead.
-function ghostOf(p){const Q={x:p.x,y:p.y,alt:p.alt,trk:p.trk,gs:p.gs,vr:p.vr,ph:p.ph,roll:p.roll,landed:p.landed,tr:p.tr||0,t0:p.t0,mv:0,e:null,left:0};if(!Q.alt&&!Q.roll&&Q.gs>=3&&Q.gs<=40)gMatch(Q);return Q}
-function gMatch(Q){const E=gEdges(),h=hv(Q.trk),i0=Math.floor(Q.x/40),j0=Math.floor(Q.y/40);let best=null,bd=30;
+function ghostOf(p){const Q={x:p.x,y:p.y,alt:p.alt,trk:p.trk,gs:p.alt>0?Math.max(p.gs||0,120):p.gs,vr:p.vr,ph:p.ph,roll:p.roll,landed:p.landed,tr:p.tr||0,t0:p.t0,mv:0,e:null,left:0};if(!Q.alt&&!Q.roll&&Q.gs>=3&&Q.gs<=40)gMatch(Q);return Q}
+function gMatch(Q){const E=gEdges(),h=hv(Q.trk),i0=Math.floor(Q.x/40),j0=Math.floor(Q.y/40);let best=null,bd=48;
  for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++)for(const k of E.grid.get(i+','+j)||[]){const a=E.fr[k],b=E.to[k],c=E.dx[k]*h[0]+E.dy[k]*h[1];if(Math.abs(c)<.7)continue;
   const L=Math.hypot(G.x[b]-G.x[a],G.y[b]-G.y[a]),t=Math.max(0,Math.min(L,(Q.x-G.x[a])*E.dx[k]+(Q.y-G.y[a])*E.dy[k])),px=G.x[a]+E.dx[k]*t,py=G.y[a]+E.dy[k]*t,d=Math.hypot(Q.x-px,Q.y-py)+(1-Math.abs(c))*20;
   if(d<bd){bd=d;best=c>0?[a,b,px,py]:[b,a,px,py]}}
  if(best){Q.e=[best[0],best[1]];Q.x=best[2];Q.y=best[3]}}
 function gWalk(Q,d){let n=0;while(d>1e-3&&Q.e&&n++<50){const [u,v]=Q.e,rx=G.x[v]-Q.x,ry=G.y[v]-Q.y,r=Math.hypot(rx,ry);
   if(d<r){Q.x+=rx/r*d;Q.y+=ry/r*d;Q.trk=(Math.atan2(rx,ry)*180/Math.PI+360)%360;return}
-  Q.x=G.x[v];Q.y=G.y[v];d-=r;const din=unit(G.x[v]-G.x[u],G.y[v]-G.y[u]);let w=-1,bc=.6;
+  Q.x=G.x[v];Q.y=G.y[v];d-=r;const din=unit(G.x[v]-G.x[u],G.y[v]-G.y[u]);let w=-1,bc=.15; // straightest way on; only a near-reversal stops it
   if(din)for(const [q] of G.adj[v]){if(q===u)continue;const o=unit(G.x[q]-G.x[v],G.y[q]-G.y[v]);if(!o)continue;const c=o[0]*din[0]+o[1]*din[1];if(c>bc){bc=c;w=q}}
   Q.e=w>=0?[v,w]:null}}
 function ghostStep(p,Q,dt){const x=Q.x,y=Q.y;if(Q.alt>0||Q.roll||Q.gs>40)drStep(Q,dt);
  Q.mv=Math.hypot(Q.x-x,Q.y-y)/Math.max(dt,1e-3);if(Q.t0===0)p.t0=0}
 // a taxiing aircraft shown well behind its new report catches up along the taxi lines (a little faster), instead of jumping there
-function catchUp(p,o){const Q=p.gh;if(o.alt>0||p.alt>0||p.roll||p.ph!=='taxi'||!Q.e)return false;const dx=Q.x-o.x,dy=Q.y-o.y,D=Math.hypot(dx,dy),h=hv(o.trk);if(D<8||dx*h[0]+dy*h[1]<0)return false;
+function catchUp(p,o){const Q=p.gh;if(o.alt>0||p.alt>0||p.roll||p.ph!=='taxi')return false;const dx=Q.x-o.x,dy=Q.y-o.y,D=Math.hypot(dx,dy),h=hv(o.trk);if(D<8||dx*h[0]+dy*h[1]<0)return false;
  const len=a=>{let L=0;for(let i=1;i<a.length;i++)L+=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]);return L};let line=null;
  // along the taxi lines when that is not a detour; else on a smooth curve across the apron if it stays on pavement; else a jump
- const sn=startNode(o.x,o.y,o.trk);if(sn.n>=0){const rt=route(sn.n,Q.e[0],sn.h0,unit(G.x[Q.e[1]]-G.x[Q.e[0]],G.y[Q.e[1]]-G.y[Q.e[0]]));if(rt){const a=[[o.x,o.y]];if(sn.at&&Math.hypot(sn.at[0]-o.x,sn.at[1]-o.y)>2)a.push(sn.at);for(const n of rt)a.push([G.x[n],G.y[n]]);a.push([Q.x,Q.y]);if(len(a)<=1.6*D+100)line=a}}
+ const sn=startNode(o.x,o.y,o.trk),tgt=Q.e?Q.e[0]:nearNode(Q.x,Q.y,hv(Q.trk));if(sn.n>=0&&tgt>=0){const rt=route(sn.n,tgt,sn.h0,Q.e?unit(G.x[Q.e[1]]-G.x[Q.e[0]],G.y[Q.e[1]]-G.y[Q.e[0]]):hv(Q.trk));if(rt){const a=[[o.x,o.y]];if(sn.at&&Math.hypot(sn.at[0]-o.x,sn.at[1]-o.y)>2)a.push(sn.at);for(const n of rt)a.push([G.x[n],G.y[n]]);a.push([Q.x,Q.y]);if(len(a)<=1.6*D+100)line=a}}
  if(!line){const a=dubins(o.x,o.y,o.trk,Q.x,Q.y,Q.trk,30);let off=0;for(let i=1;i<a.length;i++)off=Math.max(off,offPave(a[i-1][0],a[i-1][1],a[i][0],a[i][1]));if(off<.05&&len(a)<=1.6*D+100)line=a}
  if(!line)return false;
  // speed so that it arrives about when the next report is due (the time between this aircraft's reports)
@@ -342,7 +371,7 @@ function chase(p,Q,dt){const air=Q.alt>0||p.alt>0,ex=Q.x-p.x,ey=Q.y-p.y,e=Math.h
   p.x=rc.a[0]+rc.dx*s1+rc.dy*o1;p.y=rc.a[1]+rc.dy*s1-rc.dx*o1;const df=((rc.brg-p.trk+540)%360)-180,om=(Q.alt>0?5:10)*dt;p.trk=(p.trk+Math.max(-om,Math.min(om,df))+360)%360;p.vd=v;
   p.alt=Q.alt>0?Math.max(1,p.alt+(Q.alt-p.alt)*Math.min(1,dt/2)):p.alt>15?p.alt*(1-Math.min(1,dt/1.2)):0;return}
  if(!air&&e>250&&!Q.roll&&Q.gs<=40&&!(p.cuT>Date.now())&&(p.cuT=Date.now()+3000,catchUp(p,{x:p.x,y:p.y,trk:p.trk,alt:0})))return;
- if(e>(air?9000:Q.roll||Q.gs>40?1500:250)||p.trk==null){p.x=Q.x;p.y=Q.y;p.trk=Q.trk;p.alt=Q.alt;return}
+ if(e>(air?16000:Q.roll||Q.gs>40?2500:420)||p.trk==null){p.x=Q.x;p.y=Q.y;p.trk=Q.trk;p.alt=Q.alt;return}
  const vg=Q.mv,gh=hv(Q.trk),la=air?Math.max(700,vg*8):Math.max(12,vg*2.5),tx=Q.x+gh[0]*la,ty=Q.y+gh[1]*la;
  if(air||p.vd>.2||vg>.2){const want=Math.atan2(tx-p.x,ty-p.y)*180/Math.PI,df=((want-p.trk+540)%360)-180,om=air?(e>1500?6:4):Math.min(45,(p.vd||0)/12*57.3);p.trk=(p.trk+Math.max(-om*dt,Math.min(om*dt,df))+360)%360}
  const h=hv(p.trk),al=ex*h[0]+ey*h[1];let v;
@@ -386,7 +415,7 @@ function taxiIn(p,pts,from,g){let hold=false;if(!g){const f=gates.filter(x=>x.no
 function landPts(p,r,g,s0=-1e9){const ux=r.end[0]-r.thr[0],uy=r.end[1]-r.thr[1],L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L,td=Math.max(400,s0+350),pts=[],ex=exitOf(r.ids,r.thr,dx,dy,td);
  if(s0<-60)pts.push(PT(r.thr[0],r.thr[1],Math.min(50,p.alt||50),140,'arr'));pts.push(PT(r.thr[0]+dx*td,r.thr[1]+dy*td,0,132,'taxi'));
  if(ex){pts.push(PT(G.x[ex[0]],G.y[ex[0]],0,34,'taxi'));taxiIn(p,pts,ex[1],g)}else{const x=r.thr[0]+dx*2200,y=r.thr[1]+dy*2200;let id=r.ids[0],bd=1e18;for(const q of r.ids){const e=(G.x[q]-x)**2+(G.y[q]-y)**2;if(e<bd){bd=e;id=q}}pts.push(PT(G.x[id],G.y[id],0,30,'taxi'));taxiIn(p,pts,id,g)}return pts}
-function cont(p){p.cont=1;if(p.ph==='park'||p.path)return;const d=Math.hypot(p.x,p.y),here=PT(p.x,p.y,p.alt||0,Math.max(p.gs||0,p.alt>0?140:8),p.ph);
+function cont(p){if(p.ph==='park'||p.path){p.cont=1;return true}const d=Math.hypot(p.x,p.y),here=PT(p.x,p.y,p.alt||0,Math.max(p.gs||0,p.alt>0?140:8),p.ph);
  const arr=p.ph==='arr'||(p.alt>0&&p.ph!=='dep'&&p.ph!=='cru'&&p.fd&&p.fd.io==='A');let pts;
  const c0=p.alt>0&&arr?rwyOf(p):null;
  if(c0&&c0.s<c0.L*.5)pts=[here,...landPts(p,{thr:c0.a,end:c0.b,ids:c0.rw.ids},standFor(p),c0.s)];// already lined up: straight in
@@ -400,16 +429,29 @@ function cont(p){p.cont=1;if(p.ph==='park'||p.path)return;const d=Math.hypot(p.x
    pts=along(line,p.alt,Math.max(p.gs||0,140),fa,170,'arr')}
   pts.push(...landPts(p,r,standFor(p)))}
  else if(p.alt>0){const a=(p.trk||0)*Math.PI/180,climb=p.ph==='dep'||p.vr>300;pts=[here,PT(p.x+Math.sin(a)*90000,p.y+Math.cos(a)*90000,climb?Math.max(p.alt,17000):p.alt,climb?Math.max(p.gs,300):p.gs,p.ph==='arr'?'cru':p.ph)]}
- else{if(d>9000)return;const c=rwyOf(p),dep=!p.roll&&!p.landed&&(p.ph==='dep'||(p.fd?p.fd.io==='D':!!p.wasPk||p.gs>40&&!!c));
+ else{if(d>9000)return false;const c=rwyOf(p),dep=!p.roll&&!p.landed&&(p.ph==='dep'||(p.fd?p.fd.io==='D':!!p.wasPk||p.gs>40&&!!c));
   const out=(dx,dy,ex,ey,x,y)=>{if(!p.dst||p.dst==='ICN'){p.org='ICN';p.dst=dstOf(p.al)}const b=(AP[p.dst]?brg('ICN',p.dst):Math.atan2(dx,dy))+(rnd()-.5)*.2;pts.push(PT(x,y,0,160,'dep'),PT(ex+dx*7000,ey+dy*7000,4200,215,'dep'),PT(Math.sin(b)*75000,Math.cos(b)*75000,17000,300,'dep'))};
   if(dep&&c&&p.gs>40){// already rolling for take-off: on along the runway and away
    pts=[here];pts[0].ph='dep';const run=Math.max(300,(160-p.gs)*22);out(c.dx,c.dy,c.b[0],c.b[1],p.x+c.dx*run,p.y+c.dy*run)}
-  else if(dep){const sn=startNode(p.x,p.y,p.trk),n0=sn.n;if(n0<0)return;const r=rwyUse(byRef(rnd()<.5?'15R/33L':'16L/34R')),ux=r.end[0]-r.thr[0],uy=r.end[1]-r.thr[1],L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L;let en=r.ids[0];
-   for(const id of r.ids){const q=(G.x[id]-r.thr[0])*dx+(G.y[id]-r.thr[1])*dy;if(q<350&&G.adj[id].some(([v])=>!G.rw[v])){en=id;break}}const rt=route(n0,en,sn.h0,[dx,dy]);if(!rt)return;
+  else if(dep){const sn=startNode(p.x,p.y,p.trk),n0=sn.n;const r=rwyUse(byRef(rnd()<.5?'15R/33L':'16L/34R')),ux=r.end[0]-r.thr[0],uy=r.end[1]-r.thr[1],L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L;let en=r.ids[0];
+   for(const id of r.ids){const q=(G.x[id]-r.thr[0])*dx+(G.y[id]-r.thr[1])*dy;if(q<350&&G.adj[id].some(([v])=>!G.rw[v])){en=id;break}}const rt=n0>=0?route(n0,en,sn.h0,[dx,dy]):null;
+   if(!rt){pts=[here];pts[0].ph='taxi';if(!taxiIn(p,pts,-1,standFor(p)))return false;p.path=mkPath(pts);p.cont=1;set(p,0);return true} // no way to the runway: taxi to a stand instead of stopping
    pts=[here];if(sn.at&&Math.hypot(sn.at[0]-p.x,sn.at[1]-p.y)>2)pts.push(PT(sn.at[0],sn.at[1],0,here.spd,'taxi'));for(const n of rt)pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));pts[pts.length-1].spd=6;pts[pts.length-1].ph='dep';out(dx,dy,r.end[0],r.end[1],G.x[en]+dx*2300,G.y[en]+dy*2300)}
   else{pts=[here];pts[0].ph='taxi';let from=-1;if(c){const ex=exitOf(c.rw.ids,c.a,c.dx,c.dy,c.s);if(ex){pts.push(PT(G.x[ex[0]],G.y[ex[0]],0,Math.min(34,Math.max(20,p.gs||0)),'taxi'));from=ex[1]}}
-   if(!taxiIn(p,pts,from,standFor(p)))return}}
- p.path=mkPath(pts);set(p,0)}
+   if(!taxiIn(p,pts,from,standFor(p)))return false}}
+ p.path=mkPath(pts);p.cont=1;set(p,0);return true}
+// live motion for one frame: follow each ghost while reports are fresh; when they stop, hand the
+// aircraft to cont() so it lands, taxis in or climbs away. If cont() cannot build a path yet, keep
+// following the ghost and try again in a few seconds rather than freezing mid-sky or mid-runway.
+function liveStep(dt){const now=Date.now();
+ for(const p of[...planes.values()]){
+  if(p.path){adv(p,Math.max(p.gs,3)*KT*dt,dt);if(p.catch&&p.gh)ghostStep(p,p.gh,dt);continue}
+  const Q=p.gh;if(!Q){if(p.ph!=='park'&&!cont(p))p.contT=now+4000;continue}
+  if(now-p.t0<(p.lim||20000)||now<(p.contT||0)){ghostStep(p,Q,dt);chase(p,Q,dt);continue}
+  Object.assign(p,{gs:Q.gs,vr:Q.vr,ph:Q.ph,roll:Q.roll,landed:Q.landed});p.alt=Math.round(p.alt);
+  if(!cont(p)){p.contT=now+4000;if(!p.alt&&Math.hypot(p.x,p.y)>9000)planes.delete(p.id)}}
+ if(LAST.at&&now-LAST.at>(LAST.snap?240000:60000))liveToSim();
+ if(now-lastFetch>8000){lastFetch=now;poll().then(ok=>{if(!ok)status(false,'실시간 데이터 갱신 실패 · 다시 시도 중')})}}
 // the last live picture becomes the simulation's starting point; live data is tried again every 2 minutes
 function liveToSim(){mode='sim';for(const p of planes.values()){p.t0=0;if(!p.org&&p.ph!=='cru')p.org=p.ph==='dep'?'ICN':p.org;cont(p)}
  simNext={arr:40,dep:45};status(false,'시뮬레이션 · 마지막 실시간 데이터에서 이어짐')}
@@ -492,6 +534,7 @@ function ingest(ac){const seen=new Set(),age=Math.min(ac.age||0,150);for(const g
  for(const a of ac){if(a.lat==null||a.lon==null||/^(TWR|GND)$/.test(a.t||'')||/^(TWR|GND)\b/.test((a.flight||'').trim()))continue;const id=a.hex,[x,y]=ll2xy(a.lat,a.lon),gnd=a.alt_baro==='ground',cs=(a.flight||'').trim()||(a.r||a.hex).toUpperCase(),k=cs.slice(0,3);
   if(a.org&&a.dst&&cs)RT.set(cs,[a.org,a.dst]);let p=planes.get(id);if(!p){p={id,trail:[],liv:1}; planes.set(id,p)}seen.add(id);const ll=a.lat+','+a.lon;if(p.ll===ll&&p.x!=null&&p.ph!=='park'&&(p.gh||p.path)){if(p.dest)p.dest.res=1;continue}p.ll=ll;const prev=p.ph,old=p.x!=null?{x:p.x,y:p.y,trk:p.trk,alt:p.alt}:null,rk=p.rk,rt=p.rt;
   Object.assign(p,{x,y,cs,al:AL[k]?k:null,t:a.t||'',reg:a.r||'',alt:gnd?0:Math.round(aglOf(a)),gs:Math.round(a.gs||0),trk:a.track??a.true_heading??p.trk??0,vr:a.baro_rate??a.geom_rate??0,sq:a.squawk||'',gate:null,t0:Date.now()-age*1000,lim:gnd&&(a.gs||0)>=3&&(a.gs||0)<=40?90000:ac.age?200000:30000,path:null,dest:null,cont:0,car:0,hold:0,seenT:Date.now()});
+  if(p.alt>0&&p.alt<3000&&p.vr<-150)p.lim=Math.min(p.lim,45000);
   const d=Math.hypot(x,y);p.ph=gnd?(p.gs<3?'park':'taxi'):(p.alt<12000&&d<45000)?(p.vr<-250?'arr':p.vr>250?'dep':(Math.cos((Math.atan2(-x,-y)*180/Math.PI-p.trk)*Math.PI/180)>0?'arr':'dep')):'cru';
   if(!gnd&&!p.alt)p.alt=1;p.roll=!p.alt&&p.gs>40&&(prev==='arr'||(prev==='taxi'&&p.roll)||(p.fd&&p.fd.io==='A'))?1:0;if(p.roll)p.ph='taxi';
   if(!gnd){p.landed=0;p.wasPk=0}else if(p.ph==='park'){p.landed=0;p.wasPk=1;if(!p.pk)p.pk=Date.now()}else{if(prev==='arr')p.landed=1;p.pk=0}
@@ -502,7 +545,10 @@ function ingest(ac){const seen=new Set(),age=Math.min(ac.age||0,150);for(const g
   const sg=p.ph==='park'&&p.fd&&GBY.get(p.fd.st);if(sg&&!sg.occ&&Math.hypot(sg.x-x,sg.y-y)<160){sg.occ=id;p.gate=sg.id}else
   if(p.ph==='park'){let b=null,bd=70;for(const g of gates){const e=Math.hypot(g.x-x,g.y-y);if(e<bd&&!g.occ){bd=e;b=g}}if(b){b.occ=id;p.gate=b.id}}
   // the report goes to a ghost; the aircraft on screen keeps where it is and follows the ghost smoothly (a big gap is a jump)
-  p.gh=ghostOf(p);p.catch=0;if(old){const e=Math.hypot(old.x-p.x,old.y-p.y),lim=p.alt>0?9000:old.alt>0?2000:p.ph==='park'?40:catchUp(p,old)?900:220;if(e<lim){p.x=old.x;p.y=old.y;p.trk=old.trk;p.alt=old.alt}else{p.path=null;p.catch=0}}}
+  p.gh=ghostOf(p);p.catch=0;if(old){const e=Math.hypot(old.x-p.x,old.y-p.y);
+   if(prev==='park'&&p.ph==='park'&&e<160){p.gh.x=old.x;p.gh.y=old.y} // parked: report jitter is not movement
+   const lim=p.alt>0?16000:old.alt>0?2500:p.ph==='park'?160:catchUp(p,old)?1700:420;
+   if(e<lim){p.x=old.x;p.y=old.y;p.trk=old.trk;p.alt=old.alt}else{p.path=null;p.catch=0}}}
  // an aircraft missing from this report is not dropped while it is landing, taking off, taxiing or parked: it carries on by itself
  // (to its stand, or up and away) until it shows up again
  const nowT=Date.now(),car=[];
@@ -514,7 +560,7 @@ function ingest(ac){const seen=new Set(),age=Math.min(ac.age||0,150);for(const g
   else keep=!!(p.path&&p.cont)||(p.ph==='dep'&&d<20000);
   if(keep)car.push(p);else planes.delete(id)}
  for(const p of car)if(p.ph==='park'&&p.gate){const g=gby(p.gate);if(g&&!g.occ)g.occ=p.id;else{planes.delete(p.id);p.gone=1}}
- for(const p of car){if(p.gone||p.ph==='park')continue;p.car=1;if(p.dest){if(gFree(p.dest))p.dest.res=1;else{p.dest=null;p.path=null}}if(!p.path)cont(p)}
+ for(const p of car){if(p.gone||p.ph==='park')continue;p.car=1;if(p.dest){if(gFree(p.dest))p.dest.res=1;else{p.dest=null;p.path=null}}if(!p.path&&!cont(p))p.contT=Date.now()+4000}
  fillStands()}
 // the simulation starts at once; live data takes over in the background as soon as any source answers
 async function goLive(){SBAD.clear();if(mode!=='live'){startSim();status(false,'시뮬레이션 · 실시간 연결 중…')}poll().then(ok=>{if(ok){sel=null;panel()}else if(mode!=='live')status(false,'시뮬레이션 항공편')})}

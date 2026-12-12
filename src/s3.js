@@ -101,9 +101,7 @@ function frame(now){if(Q.fps<60&&now-last<28){requestAnimationFrame(frame);retur
  const k=reduce?1:1-Math.exp(-dt*6);view.x+=(view.tx-view.x)*k;view.y+=(view.ty-view.y)*k;view.s*=Math.pow(view.ts/view.s,k);
  if(mode==='sim')simStep(dt*speed);
  if(follow){const p=planes.get(sel);if(p&&p.ph!=='park'){focus(p,false);view.x+=(view.tx-view.x)*.5;view.y+=(view.ty-view.y)*.5}else follow=false}
- else if(mode==='live'){const now=Date.now();for(const p of[...planes.values()]){if(p.path){adv(p,Math.max(p.gs,3)*KT*dt,dt);if(p.catch&&p.gh)ghostStep(p,p.gh,dt);continue}const Q=p.gh;if(!Q)continue;if(now-p.t0<(p.lim||20000)){ghostStep(p,Q,dt);chase(p,Q,dt)}else if(!p.cont){Object.assign(p,{gs:Q.gs,vr:Q.vr,ph:Q.ph,roll:Q.roll,landed:Q.landed});p.alt=Math.round(p.alt);cont(p)}}
-  // no new data for a while: the simulation takes over from the last picture
-  if(LAST.at&&now-LAST.at>(LAST.snap?7*60000:60000))liveToSim();if(Date.now()-lastFetch>8000){lastFetch=Date.now();poll().then(ok=>{if(!ok)status(false,'실시간 데이터 갱신 실패 · 다시 시도 중')})}}
+ else if(mode==='live')liveStep(dt); // ghosts, hand-over when reports stop, polling (s1.js)
  trailT+=dt*(mode==='sim'?speed:1);if(trailT>1.2){trailT=0;for(const p of planes.values()){if(p.ph==='park'){p.trail=[];continue}p.trail.push([p.x,p.y,p.alt||0]);while(p.trail.length>27)p.trail.shift()}}
  panelT+=dt;if(panelT>1){panelT=0;panel()}
  stepVeh(Math.min(dt*(mode==='sim'?speed:1),.5));tick(dt);render();requestAnimationFrame(frame)}
