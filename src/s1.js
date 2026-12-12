@@ -52,6 +52,14 @@ const view={x:0,y:0,s:.1,tx:0,ty:0,ts:.1};
 const dec=a=>{const o=new Float32Array(a.length);let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o[i]=x/10;o[i+1]=-y/10}return o};
 function feat(rings,closed){const p=new Path2D();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const pts=[];for(const r of rings){const d=dec(r);pts.push(d);for(let i=0;i<d.length;i+=2){const x=d[i],y=d[i+1];i?p.lineTo(x,y):p.moveTo(x,y);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}if(closed)p.closePath()}return{p,pts,x0,y0,x1,y1,sz:Math.max(x1-x0,y1-y0)}}
 const polys=a=>a.map(r=>feat(r,true)),lines=a=>a.map(l=>feat([l],false));
+// road and rail centrelines come simplified from OSM, so bends are a few long straight chords and look
+// angular when zoomed in. Two rounds of corner cutting (cut capped so junctions and tight ramps stay
+// put, endpoints unchanged) put the curve back; rendering, lamps and vehicles all use the same line.
+function smoothLine(d){let cur=Array.from(d);for(let pass=0;pass<2;pass++){const n=cur.length/2;if(n<3)break;const out=[cur[0],cur[1]];
+  for(let i=0;i<n-1;i++){const ax=cur[i*2],ay=cur[i*2+1],bx=cur[i*2+2],by=cur[i*2+3],L=Math.hypot(bx-ax,by-ay),cut=L?Math.min(.25,16/L):.25;
+   if(i>0)out.push(ax+(bx-ax)*cut,ay+(by-ay)*cut);if(i<n-2)out.push(bx-(bx-ax)*cut,by-(by-ay)*cut)}
+  out.push(cur[cur.length-2],cur[cur.length-1]);cur=out}return new Float32Array(cur)}
+function smoothFeat(f){const d=smoothLine(f.pts[0]);f.pts=[d];const p=new Path2D();for(let i=0;i<d.length;i+=2)i?p.lineTo(d[i],d[i+1]):p.moveTo(d[i],d[i+1]);f.p=p;return f}
 const depth=(px,py)=>-SB*px+CB*py;
 // taxi graph
 const G={key:new Map(),x:[],y:[],adj:[],rw:[]};
@@ -139,7 +147,7 @@ function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux
  const cx=(f.x0+f.x1)/2,cy=(f.y0+f.y1)/2;
  const wcl=WALLC[kind]||col;return Object.assign(f,{kind,h,z0,name,roof,sh:z0?null:sh,walls,fl,ext,dk,dkl,dks,dkc:/대한항공/.test(name||'')?'#2f6fb5':/아시아나/.test(name||'')?'#b5483c':'#5d7d9c',col,wc:[shade(wcl,.86),shade(wcl,.7),shade(wcl,.54)],hash,cx,cy,dp:depth(cx,cy),bx0:Math.min(f.x0,f.x0+ux),bx1:Math.max(f.x1,f.x1+ux),by0:Math.min(f.y0,f.y0+uy),by1:Math.max(f.y1,f.y1+uy)})}
 function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([w,l])=>Object.assign(feat([l],false),{w})),cover:{},infra:{},road:{},tc:[D.tc[0],-D.tc[1]]};
- for(const k in D.cover)M.cover[k]=polys(D.cover[k]);for(const k in D.infra)M.infra[k]=k==='prl'?lines(D.infra[k]):polys(D.infra[k]);for(const k in D.road)M.road[k]=lines(D.road[k]);M.rd={};for(const c of'mlpts')M.rd[c]=(M.road[c]||[]).concat(M.road['o'+c]||[]);{const T=D.road_tp||{};M.tpC=polys(T.c||[]);M.tpF=polys(T.f||[])};{const S=D.road_surf||{};M.rsF=polys(S.f||[]);M.rsC=polys(S.c||[]);M.rsI=polys(S.i||[])}
+ for(const k in D.cover)M.cover[k]=polys(D.cover[k]);for(const k in D.infra)M.infra[k]=k==='prl'?lines(D.infra[k]):polys(D.infra[k]);for(const k in D.road)M.road[k]=lines(D.road[k]).map(smoothFeat);if(M.infra.prl)M.infra.prl=M.infra.prl.map(smoothFeat);M.rd={};for(const c of'mlpts')M.rd[c]=(M.road[c]||[]).concat(M.road['o'+c]||[]);{const T=D.road_tp||{};M.tpC=polys(T.c||[]);M.tpF=polys(T.f||[])};{const S=D.road_surf||{};M.rsF=polys(S.f||[]);M.rsC=polys(S.c||[]);M.rsI=polys(S.i||[])}
  const A=D.air;M.area=polys(A.area);M.apron=polys(A.apron);M.twp=polys(A.twp);M.conc=polys(A.conc||[]);M.heli=polys(A.heli);M.stop=lines(A.stop);M.tsh=polys(A.tsh||[]);M.tedge=lines(A.tedge||[]);M.twpA=polys(A.twpA||[]);M.twpC=polys(A.twpC||[]);M.tws=polys(A.tws||[]);M.brg=A.brg||[];
  // apron service lanes: two white edge lines 3.2 m either side of the mapped centre line
  M.saE=(M.road.sa||[]).map(f=>{const p=new Path2D();for(const d of f.pts){const n=d.length/2;for(const sd of[-3.2,3.2]){for(let i=0;i<n;i++){const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=d[b*2]-d[a*2],dy=d[b*2+1]-d[a*2+1],l=Math.hypot(dx,dy)||1,x=d[i*2]-dy/l*sd,y=d[i*2+1]+dx/l*sd;i?p.lineTo(x,y):p.moveTo(x,y)}}}return{p,x0:f.x0-4,x1:f.x1+4,y0:f.y0-4,y1:f.y1+4,sz:f.sz}});M.hold=A.hold||[];M.tlab=A.tlab||[];
@@ -191,7 +199,12 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
  const LB={};for(const b of M.bld)if(TERM_K[b.kind])LB[b.kind]=LB[b.kind]||b;let li=0;
  for(const [k,z0,z,r] of T.layers||[]){const par=LB[k];const b=mkBuilding([k,z,r],z0);b.layer=1;b.wc=[shade(b.col,.98),shade(b.col,.9),shade(b.col,.8)];b.dp=(par?par.dp:b.dp)+.01+(++li)*1e-5;M.bld.push(b)}
  {const tops={};for(const b of M.bld)if(b.layer)tops[b.kind]=Math.max(tops[b.kind]||0,b.h);for(const b of M.bld)if(b.layer&&b.h>=tops[b.kind]-.01)b.top=1;for(const b of M.bld)if(TERM_K[b.kind]&&!b.layer&&!M.bld.some(o=>o.layer&&o.kind===b.kind))b.top=1}
- M.curb=[];M.ramp=[];M.over=[];for(const d of T.decks||[]){const P=new Float32Array(d.pts.length*2),Z=d.pts.map(q=>q[2]);d.pts.forEach((q,i)=>{P[i*2]=q[0];P[i*2+1]=-q[1]});let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<P.length;i+=2){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1])}
+ M.curb=[];M.ramp=[];M.over=[];for(const d of T.decks||[]){let P=new Float32Array(d.pts.length*2),Z=d.pts.map(q=>q[2]);d.pts.forEach((q,i)=>{P[i*2]=q[0];P[i*2+1]=-q[1]});
+  {let curP=Array.from(P),curZ=Z.slice();for(let pass=0;pass<2;pass++){const n=curZ.length;if(n<3)break;const oP=[curP[0],curP[1]],oZ=[curZ[0]];
+   for(let i=0;i<n-1;i++){const ax=curP[i*2],ay=curP[i*2+1],bx=curP[i*2+2],by=curP[i*2+3],L=Math.hypot(bx-ax,by-ay),cut=L?Math.min(.25,14/L):.25;
+    if(i>0){oP.push(ax+(bx-ax)*cut,ay+(by-ay)*cut);oZ.push(curZ[i]+(curZ[i+1]-curZ[i])*cut)}
+    if(i<n-2){oP.push(bx-(bx-ax)*cut,by-(by-ay)*cut);oZ.push(curZ[i+1]-(curZ[i+1]-curZ[i])*cut)}}
+   oP.push(curP[curP.length-2],curP[curP.length-1]);oZ.push(curZ[n-1]);curP=oP;curZ=oZ}P=new Float32Array(curP);Z=curZ}let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<P.length;i+=2){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1])}
   const zm=Math.max(...Z),o={kind:'deck',cls:d.cls,lv:d.lv,P,Z,w:d.w,x0,y0,x1,y1,sz:Math.max(x1-x0,y1-y0),h:Math.max(8,zm),zm,r:d.r,bx0:x0-20,bx1:x1+20,by0:y0-20-zm,by1:y1+20,dp:depth((x0+x1)/2,(y0+y1)/2)+zm*8};o.f={x0:o.bx0,x1:o.bx1,y0:o.by0,y1:o.by1};const nt=Math.hypot((x0+x1)/2-M.tc[0],(y0+y1)/2-M.tc[1])<900;(d.r?M.ramp:nt?M.bld:M.over).push(o);M.curb.push(o)}M.ramp.sort((a,b)=>a.zm-b.zm);for(const b of M.bld)if(!TERM_K[b.kind]&&Math.hypot(b.cx-420,b.cy-520)>6500)b.far=1;M.over.sort((a,b)=>a.lv-b.lv||a.zm-b.zm);
  M.flabels=(T.labels||[]).map(([x,y,z,t])=>[x,-y,z,t]);
  M.bridges=[];for(const [k,v] of Object.entries(D.bridges||{})){const a=v[2]*Math.PI/180,c=[v[0],-v[1]],u=[Math.cos(a),-Math.sin(a)],n=[-u[1],u[0]],R=2600;M.bridges.push({kind:k,c,u,n,dp:depth(c[0],c[1]),bx0:c[0]-R,bx1:c[0]+R,by0:c[1]-R-300,by1:c[1]+R,sz:R*2,h:230})}for(const b of M.bridges)M.bld.push(b);
