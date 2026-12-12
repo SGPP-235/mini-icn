@@ -201,7 +201,7 @@ const OVER=[['PEK','NRT'],['PVG','NRT'],['PVG','HND'],['PEK','HND'],['TAO','NRT'
 const brg=(a,b)=>{const [la1,lo1]=AP[a].map(v=>v*Math.PI/180),[la2,lo2]=AP[b].map(v=>v*Math.PI/180),y=Math.sin(lo2-lo1)*Math.cos(la2),x=Math.cos(la1)*Math.sin(la2)-Math.sin(la1)*Math.cos(la2)*Math.cos(lo2-lo1);return Math.atan2(y,x)};
 const dstOf=k=>pick((DST[k]||'NRT').split(' '));
 const PH={arr:['도착 접근','var(--arr)'],dep:['이륙 상승','var(--dep)'],taxi:['지상 이동','var(--gnd)'],park:['주기','var(--gnd)'],cru:['통과','var(--cru)']};
-const AREAS=['제1여객터미널','탑승동','제2여객터미널'];
+const AREAS=['제1여객터미널','탑승동','제2여객터미널','화물계류장','원격주기장','정비계류장'];
 const KT=.5144;
 // ---- state ----
 let planes=new Map(),mode='init',speed=1,sel=null,tab='fl',lastFetch=0,simNext={arr:0,dep:0},M=null,gates=[],RW=[],TOWER=null;
@@ -274,8 +274,8 @@ const mkPath=pts=>({pts:roundPts(pts),i:0,d:0});
 // buildings: footprint, oblique walls and roof, precomputed for the fixed camera
 const TERM_K={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcb:1};
 // wall colours where they differ from the roof (resort buildings follow their photos and renders)
-const WALLC={hp:'#d8dad9',hpg:'#d8dad9',ins:'#b9683f',arn:'#27324f',arc:'#c4cbd3',dom:'#3f70b5',par:'#e2d8c6',pal:'#dcd2c0',pcv:'#e2d9c8'},NOFL={dom:1,arc:1,arn:1,ins:1};
-const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#a8b0b4'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],hpg:['#86a565','#7c9c5c'],ins:['#e8e6e0'],arn:['#2a3656'],arc:['#e6e9ec'],dom:['#5d8fd0'],par:['#41464c'],pal:['#4b5056','#53585d'],pcv:['#d6d2c8'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#c3cbd2'],tcb:['#aebbc8'],t1:['#9ccbb6'],t1v:['#d3d6d8'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
+const WALLC={hp:'#d8dad9',hpg:'#d8dad9',ins:'#b9683f',arn:'#27324f',arc:'#c4cbd3',dom:'#3f70b5',par:'#e2d8c6',pal:'#dcd2c0',pcv:'#e2d9c8',wh:'#cdd0d0',h:'#c3c9cd'},NOFL={dom:1,arc:1,arn:1,ins:1,wh:1,h:1};
+const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#cfd5d9','#c6cdd2'],wh:['#dfe2e3','#d5d9db','#e6e5df','#cdd5db','#dad8d0','#e2e4e6'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],hpg:['#86a565','#7c9c5c'],ins:['#e8e6e0'],arn:['#2a3656'],arc:['#e6e9ec'],dom:['#5d8fd0'],par:['#41464c'],pal:['#4b5056','#53585d'],pcv:['#d6d2c8'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#c3cbd2'],tcb:['#aebbc8'],t1:['#9ccbb6'],t1v:['#d3d6d8'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
 const shade=(hex,f)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('');
 function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux=UP[0]*hh,uy=UP[1]*hh,bx0=UP[0]*z0,by0=UP[1]*z0,roof=new Path2D(),sh=new Path2D(),walls=[new Path2D(),new Path2D(),new Path2D()],fl=new Path2D();
  roof.addPath(f.p,new DOMMatrix([1,0,0,1,ux,uy]));sh.addPath(f.p,new DOMMatrix([1,0,0,1,SHD[0]*hh,SHD[1]*hh]));
@@ -285,9 +285,20 @@ function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux
    if(nx*CAM[0]+ny*CAM[1]<=0)continue;const l=nx*LIT[0]+ny*LIT[1],w=walls[l>.35?0:l>-.35?1:2];w.moveTo(ax+bx0,ay+by0);w.lineTo(bx+bx0,by+by0);w.lineTo(bx+ux,by+uy);w.lineTo(ax+ux,ay+uy);w.closePath();
    if(kind==='ins'){for(let t=1.6;t<el;t+=3.2){const x=ax+ex/el*t,y=ay+ey/el*t;fl.moveTo(x+bx0,y+by0);fl.lineTo(x+ux,y+uy)}}
    else if(h>=14&&el>6&&!NOFL[kind])for(let z=z0+3.3;z<h-1;z+=3.3){fl.moveTo(ax+UP[0]*z,ay+UP[1]*z);fl.lineTo(bx+UP[0]*z,by+UP[1]*z)}}}
+ // sheds (cargo terminals, warehouses) and hangars: the long axis for the roof bays, and doors on the walls the camera sees:
+ // one big sliding door where a hangar faces the apron, wide airside doors and smaller truck docks on a cargo shed
+ let ext=null,dk=null,dkl=null,dks=null;
+ if((kind==='wh'||kind==='h')&&!z0){const d=f.pts[0];let ar=0,bl=0,ax=[1,0];for(let i=0;i<d.length-2;i+=2){ar+=d[i]*d[i+3]-d[i+2]*d[i+1];const el=Math.hypot(d[i+2]-d[i],d[i+3]-d[i+1]);if(el>bl){bl=el;ax=[(d[i+2]-d[i])/el,(d[i+3]-d[i+1])/el]}}
+  const sg=ar>0?1:-1;dk=new Path2D();dkl=new Path2D();dks=new Path2D();let a0=1e9,a1=-1e9,n0=1e9,n1=-1e9;for(let i=0;i<d.length;i+=2){const a=d[i]*ax[0]+d[i+1]*ax[1],n=-d[i]*ax[1]+d[i+1]*ax[0];a0=Math.min(a0,a);a1=Math.max(a1,a);n0=Math.min(n0,n);n1=Math.max(n1,n)}
+  for(let i=0;i<d.length-2;i+=2){const px=d[i],py=d[i+1],ex=d[i+2]-px,ey=d[i+3]-py,el=Math.hypot(ex,ey);if(el<22)continue;const nx=sg*ey/el,ny=-sg*ex/el;if(nx*CAM[0]+ny*CAM[1]<=.05)continue;
+   const q=(t,z)=>[px+ex/el*t+UP[0]*z,py+ey/el*t+UP[1]*z],rect=(P,t0,t1,za,zb)=>{P.moveTo(...q(t0,za));P.lineTo(...q(t1,za));P.lineTo(...q(t1,zb));P.lineTo(...q(t0,zb));P.closePath()};
+   const air=!!PAVE&&(onPave(px+ex/2+nx*40,-(py+ey/2+ny*40))||onPave(px+ex/2+nx*75,-(py+ey/2+ny*75)));
+   if(kind==='h'){if(air&&el>40){rect(dk,el*.05,el*.95,0,h*.8);rect(dks,el*.05,el*.95,h*.6,h*.68);const np=Math.max(2,Math.round(el*.9/14));for(let j=0;j<=np;j++){const t=el*.05+el*.9*j/np;dkl.moveTo(...q(t,0));dkl.lineTo(...q(t,h*.8))}}}
+   else{const st=air?15:9,w=air?7.5:3.6,hh=air?5.6:4.2;for(let t=st*.5;t+w<el-2;t+=st)rect(dk,t,t+w,air?0:1.1,hh)}}
+  ext={ax,a0,a1,n0,n1}}
  const hash=Math.abs(Math.sin(f.x0*12.9898+f.y0*78.233)*43758.5453)%1,pal=ROOFS[kind]||ROOFS.b,col=pal[Math.floor(hash*pal.length)];
  const cx=(f.x0+f.x1)/2,cy=(f.y0+f.y1)/2;
- const wcl=WALLC[kind]||col;return Object.assign(f,{kind,h,z0,name,roof,sh:z0?null:sh,walls,fl,col,wc:[shade(wcl,.86),shade(wcl,.7),shade(wcl,.54)],hash,cx,cy,dp:depth(cx,cy),bx0:Math.min(f.x0,f.x0+ux),bx1:Math.max(f.x1,f.x1+ux),by0:Math.min(f.y0,f.y0+uy),by1:Math.max(f.y1,f.y1+uy)})}
+ const wcl=WALLC[kind]||col;return Object.assign(f,{kind,h,z0,name,roof,sh:z0?null:sh,walls,fl,ext,dk,dkl,dks,dkc:/대한항공/.test(name||'')?'#2f6fb5':/아시아나/.test(name||'')?'#b5483c':'#5d7d9c',col,wc:[shade(wcl,.86),shade(wcl,.7),shade(wcl,.54)],hash,cx,cy,dp:depth(cx,cy),bx0:Math.min(f.x0,f.x0+ux),bx1:Math.max(f.x1,f.x1+ux),by0:Math.min(f.y0,f.y0+uy),by1:Math.max(f.y1,f.y1+uy)})}
 function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([w,l])=>Object.assign(feat([l],false),{w})),cover:{},infra:{},road:{},tc:[D.tc[0],-D.tc[1]]};
  for(const k in D.cover)M.cover[k]=polys(D.cover[k]);for(const k in D.infra)M.infra[k]=k==='prl'?lines(D.infra[k]):polys(D.infra[k]);for(const k in D.road)M.road[k]=lines(D.road[k]);M.rd={};for(const c of'mlpts')M.rd[c]=(M.road[c]||[]).concat(M.road['o'+c]||[]);{const T=D.road_tp||{};M.tpC=polys(T.c||[]);M.tpF=polys(T.f||[])};{const S=D.road_surf||{};M.rsF=polys(S.f||[]);M.rsC=polys(S.c||[]);M.rsI=polys(S.i||[])}
  const A=D.air;M.area=polys(A.area);M.apron=polys(A.apron);M.twp=polys(A.twp);M.conc=polys(A.conc||[]);M.heli=polys(A.heli);M.stop=lines(A.stop);M.tsh=polys(A.tsh||[]);M.tedge=lines(A.tedge||[]);M.twpA=polys(A.twpA||[]);M.twpC=polys(A.twpC||[]);M.tws=polys(A.tws||[]);M.brg=A.brg||[];
@@ -340,10 +351,17 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
  M.forest=[...(M.cover.fo||[]),...(M.cover.lf||[])];
  const main=new Uint8Array(G.x.length),st=[RW[0].ids[0]];main[st[0]]=1;while(st.length){const u=st.pop();for(const [v] of G.adj[u])if(!main[v]){main[v]=1;st.push(v)}}G.main=main;
  gates=D.gates.map(g=>({...g,node:nearNode(g.x,g.y),occ:null,res:null}));
+ // stands on the cargo, maintenance and remote aprons: the map gives the stop point at the end of each lead-in line. The lead-in is walked back
+ // to where it leaves the taxilane (node); aircraft taxi in along it and are pushed back along it. These stands have no jet bridge and no real number.
+ {const KN={c:'화물계류장',m:'정비계류장',r:'원격주기장'},SH={c:'화물',m:'정비',r:'원격'},cnt={c:0,m:0,r:0};
+  for(const [sx,sy,hd,k] of D.stands||[]){const n0=G.key.get(Math.round(sx*10)+','+Math.round(sy*10));if(n0==null||!G.main[n0]||G.adj[n0].length!==1)continue;
+   const lead=[[sx,sy]];let u=n0,pv=-1,len=0;while(G.adj[u].length===(pv<0?1:2)&&len<420){const nx=G.adj[u].find(([v])=>v!==pv)[0];len+=Math.hypot(G.x[nx]-G.x[u],G.y[nx]-G.y[u]);pv=u;u=nx;lead.unshift([G.x[u],G.y[u]])}
+   if(u===n0||G.adj[u].length<3)continue;const a=hd*Math.PI/180;
+   gates.push({id:SH[k]+' '+(++cnt[k]),area:KN[k],x:sx-Math.sin(a)*24,y:sy-Math.cos(a)*24,sx,sy,hdg:hd,jb:0,rem:k,lead,node:u,occ:null,res:null})}}
  // a stand whose lead-in crosses a mapped grass strip gets that strip paved (drawn as apron and added to the movement area)
- {const P=new Path2D(),{m,W,H,ox,oy,C}=PAVE;let n=0;for(const g of gates){if(g.node<0)continue;const nx=G.x[g.node],ny=G.y[g.node];if(offPave(g.x,g.y,nx,ny)<.02)continue;P.moveTo(g.x,-g.y);P.lineTo(nx,-ny);n++;
+ {const P=new Path2D(),{m,W,H,ox,oy,C}=PAVE;let n=0;for(const g of gates){if(g.node<0||g.rem)continue;const nx=G.x[g.node],ny=G.y[g.node];if(offPave(g.x,g.y,nx,ny)<.02)continue;P.moveTo(g.x,-g.y);P.lineTo(nx,-ny);n++;
    const L=Math.hypot(nx-g.x,ny-g.y),R=Math.ceil(22/C);for(let t=0;t<=L;t+=2){const x=g.x+(nx-g.x)*t/L,y=-(g.y+(ny-g.y)*t/L),ci=Math.floor((x-ox)/C),cj=Math.floor((y-oy)/C);for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++)if(i*i+j*j<=R*R){const I=ci+i,J=cj+j;if(I>=0&&J>=0&&I<W&&J<H)m[J*W+I]=1}}}M.lead=P;M.leadN=n}
- {const TK={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcb:1};for(const g of gates){const fx=g.gx,fy=-g.gy,BS=M.bld.filter(b=>TK[b.kind]&&b.bx0<fx+15&&b.bx1>fx-15&&b.by0<fy+15&&b.by1>fy-15);if(!BS.length)continue;const behind=depth(g.x,-g.y)<depth(fx,fy);g.dpo=behind?Math.min(...BS.map(b=>b.dp))-.02:Math.max(...BS.map(b=>b.dp))+.02;
+ {const TK={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcb:1};for(const g of gates){if(g.rem)continue;const fx=g.gx,fy=-g.gy,BS=M.bld.filter(b=>TK[b.kind]&&b.bx0<fx+15&&b.bx1>fx-15&&b.by0<fy+15&&b.by1>fy-15);if(!BS.length)continue;const behind=depth(g.x,-g.y)<depth(fx,fy);g.dpo=behind?Math.min(...BS.map(b=>b.dp))-.02:Math.max(...BS.map(b=>b.dp))+.02;
   // on the far side of a terminal its roof hides a strip of apron next to the wall; measure how far it reaches so long aircraft park clear of it
   g.D=Math.hypot(g.x-g.gx,g.y-g.gy);if(!behind)continue;const BW=M.bld.filter(b=>TK[b.kind]&&b.bx0<fx+90&&b.bx1>fx-90&&b.by0<fy+90&&b.by1>fy-90),a=g.hdg*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a);let r=0;
   for(let d=0;d<=40;d+=1){const x=fx-ux*d+UP[0]*4.5,y=fy-uy*d+UP[1]*4.5;if(BW.some(b=>PIP.isPointInPath(b.roof,x,y)||b.walls.some(w=>PIP.isPointInPath(w,x,y))))r=d}g.reach=r}}
@@ -356,23 +374,30 @@ function treesOf(f){if(f.trees)return f.trees;const out=[],SP=11;let s=Math.floo
 // ---- simulation on the real taxiway network ----
 const alKeys=Object.keys(AL);
 const isWide=t=>/^(B77|B78|B74|A33|A35|A38|B76|B772)/.test(t||'');
-function mkFlight(nar){const k=pick(alKeys),a=AL[k];let ty=pick(a[6]);if(nar&&isWide(ty))ty=pick(a[6].filter(t=>!isWide(t)).concat(['A321','B738']));return{cs:k+(100+Math.floor(rnd()*8800)),al:k,t:ty,reg:'HL'+(7000+Math.floor(rnd()*999)),liv:1,org:dstOf(k),dst:'ICN'}}
+// freighters use the cargo aprons, aircraft in maintenance belong to the home carriers, passenger gates get no all-cargo airline
+const CGO={KAL:['B748','B77L'],AAR:['B744','B763'],FDX:['B77L','B763'],UPS:['B748','B763'],PAC:['B748','B77L'],AIH:['B763','B738'],HYT:['B752','B763']},cgKeys=Object.keys(CGO),paxKeys=alKeys.filter(k=>!/^(FDX|UPS|PAC|AIH|HYT)$/.test(k));
+const isCgo=p=>!!p.cgo||/^(FDX|UPS|PAC|AIH|HYT|GTI|CLX|CKS|ABW|NCA|CKK|CAO|SQC|BOX|GEC|ABD|CJT|MSX|SOO|AZG|TAY|BCS)/.test(p.cs||'');
+function mkFlight(nar,kind){const cg=kind==='c',k=cg?pick(cgKeys):kind==='m'?pick(['KAL','KAL','AAR','AAR','JNA','JJA','TWB']):pick(paxKeys),a=AL[k];let ty=cg?pick(CGO[k]):pick(a[6]);if(nar&&isWide(ty))ty=pick((cg?CGO[k]:a[6]).filter(t=>!isWide(t)).concat(cg?['B738']:['A321','B738']));return{cs:k+(100+Math.floor(rnd()*8800)),al:k,t:ty,reg:'HL'+(7000+Math.floor(rnd()*999)),liv:1,org:dstOf(k),dst:'ICN',cgo:cg?1:0}}
 const gFree=g=>!g.occ&&!g.res&&g.blk.every(o=>!o.occ&&!o.res);
-function freeGate(){const f=gates.filter(gFree);return f.length?pick(f):null}
+function freeGate(){const f=gates.filter(g=>gFree(g)&&g.rem!=='m');return f.length?pick(f):null}
 // where an aircraft stops at a gate: the stand, moved back along the lead-in line when its nose would sit under the terminal roof
 const PIP=document.createElement('canvas').getContext('2d');
-function standOf(g,p){const L=p&&typeof MODEL!=='undefined'?MODEL[typeKey(p.t||'')].L:40,off=g.reach!=null?Math.min(30,Math.max(0,g.reach+3+L/2-g.D)):0,a=g.hdg*Math.PI/180;return[g.x-Math.sin(a)*off,g.y-Math.cos(a)*off]}
+function standOf(g,p){const L=p&&typeof MODEL!=='undefined'?MODEL[typeKey(p.t||'')].L:40;if(g.rem){const o=Math.min(36,.38*L),a=g.hdg*Math.PI/180;return[g.sx-Math.sin(a)*o,g.sy-Math.cos(a)*o]}// nose wheel on the stop point
+ const off=g.reach!=null?Math.min(30,Math.max(0,g.reach+3+L/2-g.D)):0,a=g.hdg*Math.PI/180;return[g.x-Math.sin(a)*off,g.y-Math.cos(a)*off]}
 function park(p,g){const [sx,sy]=standOf(g,p);Object.assign(p,{x:sx,y:sy,alt:0,gs:0,trk:g.hdg,ph:'park',gate:g.id,path:null,vr:0,roll:0,landed:0,pk:Date.now()});g.occ=p.id;g.res=null}
 const PT=(x,y,alt,spd,ph,rev)=>({x,y,alt,spd,ph,rev});
+// the last metres into a stand: along the lead-in line where the stand has one, then to the stop position
+const inDir=(g,so)=>g.rem?unit(g.lead[1][0]-g.lead[0][0],g.lead[1][1]-g.lead[0][1]):unit(so[0]-G.x[g.node],so[1]-G.y[g.node]);
+function intoStand(pts,g,so){if(g.rem){const a=g.hdg*Math.PI/180,hx=Math.sin(a),hy=Math.cos(a);for(const q of g.lead.slice(1))if((so[0]-q[0])*hx+(so[1]-q[1])*hy>3)pts.push(PT(q[0],q[1],0,12,'taxi'))}pts.push(PT(so[0],so[1],0,5,'taxi'))}
 function rwyUse(r){const wd=(typeof eff==='function'?eff().wdir:null)??315,fwd=Math.cos((wd-r.brg)*Math.PI/180)>=0;return fwd?{thr:r.a,end:r.b,ids:r.ids,brg:r.brg}:{thr:r.b,end:r.a,ids:[...r.ids].reverse(),brg:(r.brg+180)%360}}
 const byRef=s=>RW.find(r=>r.ref===s)||RW[0];
-function arrival(prog){const g=freeGate();if(!g||g.node<0)return;const f=mkFlight(g.nar),r=rwyUse(byRef(rnd()<.5?'15L/33R':'16R/34L')),ux=(r.end[0]-r.thr[0]),uy=(r.end[1]-r.thr[1]),L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L;
+function arrival(prog){const g=freeGate();if(!g||g.node<0)return;const f=mkFlight(g.nar,g.rem),r=rwyUse(byRef(rnd()<.5?'15L/33R':'16R/34L')),ux=(r.end[0]-r.thr[0]),uy=(r.end[1]-r.thr[1]),L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L;
  const cand=[];for(const id of r.ids){const d=(G.x[id]-r.thr[0])*dx+(G.y[id]-r.thr[1])*dy;if(d<1500||d>2900)continue;for(const [v] of G.adj[id]){if(G.rw[v])continue;const ex=G.x[v]-G.x[id],ey=G.y[v]-G.y[id],el=Math.hypot(ex,ey)||1;if((ex*dx+ey*dy)/el>.25)cand.push([id,v])}}
  let ex=cand.length?pick(cand):null;if(!ex){const id=r.ids[Math.floor(r.ids.length*.7)];ex=[id,id]}
- const so=standOf(g,f),rt=route(ex[1],g.node,unit(G.x[ex[1]]-G.x[ex[0]],G.y[ex[1]]-G.y[ex[0]]),unit(so[0]-G.x[g.node],so[1]-G.y[g.node]));if(!rt)return;g.res=1;
+ const so=standOf(g,f),rt=route(ex[1],g.node,unit(G.x[ex[1]]-G.x[ex[0]],G.y[ex[1]]-G.y[ex[0]]),inDir(g,so));if(!rt)return;g.res=1;
  const bo=brg('ICN',f.org)+(rnd()-.5)*.3,fx=r.thr[0]-dx*18000,fy=r.thr[1]-dy*18000,ix=Math.sin(bo),iy=Math.cos(bo);
  const sx=fx+ix*42000,sy=fy+iy*42000,pts=[...along(dubins(sx,sy,Math.atan2(fx-sx,fy-sy)*180/Math.PI,fx,fy,r.brg,turnR(190)),11000,270,3200,180,'arr'),PT(r.thr[0],r.thr[1],50,140,'arr'),PT(r.thr[0]+dx*400,r.thr[1]+dy*400,0,132,'taxi'),PT(G.x[ex[0]],G.y[ex[0]],0,34,'taxi')];
- for(const n of rt)pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));pts.push(PT(...so,0,5,'taxi'));
+ for(const n of rt)pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));intoStand(pts,g,so);
  const p={id:'s'+f.cs,...f,gate:null,dest:g,path:mkPath(pts),trail:[]};set(p);planes.set(p.id,p);if(prog)adv(p,prog)}
 // pushback: tail first on a curve from the stand onto the taxilane, so the nose ends up pointing the way out; then the tug lets go
 function pushPts(p,g,rt){const N=g.node,S=[p.x,p.y],out=[];let k=1;while(k<rt.length-1&&Math.hypot(G.x[rt[k]]-G.x[N],G.y[rt[k]]-G.y[N])<15)k++;
@@ -383,13 +408,24 @@ function pushPts(p,g,rt){const N=g.node,S=[p.x,p.y],out=[];let k=1;while(k<rt.le
   if(pos&&offPave(pos[0],pos[1],G.x[N],G.y[N])<.05&&offPave(S[0],S[1],pos[0],pos[1])<.1)P=pos}
  const n=10;for(let i=0;i<n;i++){const t=i/n,a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t;out.push(PT(a*S[0]+b*G.x[N]+c*P[0],a*S[1]+b*G.y[N]+c*P[1],0,3,'taxi',1))}
  const e=PT(P[0],P[1],0,4,'taxi');e.w=12;out.push(e);if(Math.hypot(P[0]-G.x[N],P[1]-G.y[N])>1)out.push(PT(G.x[N],G.y[N],0,10,'taxi'));return out}
+// pushback from a stand with a lead-in line: tail first back along the line and on round one of the curves that join the taxilane
+// (the one that leaves the shorter way to the runway), so the nose ends up pointing the way out
+function pushRem(p,g,en,end){const N=g.node,L0=g.lead,a=g.hdg*Math.PI/180,hx=Math.sin(a),hy=Math.cos(a),back=[];
+ for(let i=L0.length-1;i>=1;i--){const q=L0[i];if((p.x-q[0])*hx+(p.y-q[1])*hy>3)back.push(q)}back.push(L0[0]);
+ const din=unit(G.x[N]-L0[1][0],G.y[N]-L0[1][1]);let best=null;
+ for(const [v0] of G.adj[N]){const d0=unit(G.x[v0]-G.x[N],G.y[v0]-G.y[N]);if(!d0||G.rw[v0]||d0[0]*din[0]+d0[1]*din[1]<.2)continue;
+  const br=[];let u=N,v=v0,len=0,ok=true;for(let n=0;n<80;n++){br.push([G.x[v],G.y[v]]);len+=Math.hypot(G.x[v]-G.x[u],G.y[v]-G.y[u]);if(len>150)break;
+   let w=-1;if(G.adj[v].length===2)w=G.adj[v].find(([q])=>q!==u)[0];else if(len<45){const d=unit(G.x[v]-G.x[u],G.y[v]-G.y[u]);let bc=.8;for(const [q] of G.adj[v]){if(q===u||G.rw[q])continue;const o=unit(G.x[q]-G.x[v],G.y[q]-G.y[v]);if(o&&o[0]*d[0]+o[1]*d[1]>bc){bc=o[0]*d[0]+o[1]*d[1];w=q}}}
+   if(w<0)break;u=v;v=w}
+  if(len<30)continue;const rt=route(v,en,unit(G.x[u]-G.x[v],G.y[u]-G.y[v]),end);if(!rt)continue;let c=len;for(let i=1;i<rt.length;i++)c+=Math.hypot(G.x[rt[i]]-G.x[rt[i-1]],G.y[rt[i]]-G.y[rt[i-1]]);if(!best||c<best.c)best={c,br,rt}}
+ if(!best)return null;const pts=[PT(p.x,p.y,0,3,'taxi',1)];for(const q of[...back,...best.br])pts.push(PT(q[0],q[1],0,3,'taxi',1));const e=pts[pts.length-1];e.rev=0;e.spd=4;e.w=12;return{pts,rt:best.rt}}
 // after take-off: on along the runway heading, then a 25° bank turn onto the course to the far point
 function climbOut(x,y,h,x1,y1){return along(turnTo(x,y,h,x1,y1,turnR(230)),4200,215,17000,300,'dep')}
-function departure(prog){const pkd=gates.filter(x=>x.occ&&x.node>=0&&planes.get(x.occ)&&planes.get(x.occ).ph==='park'),old=pkd.filter(x=>!(Date.now()-(planes.get(x.occ).inT||0)<25*60e3)),g=pick(old);if(!g)return;const p=planes.get(g.occ);
+function departure(prog){const pkd=gates.filter(x=>x.occ&&x.node>=0&&x.rem!=='m'&&planes.get(x.occ)&&planes.get(x.occ).ph==='park'),old=pkd.filter(x=>!(Date.now()-(planes.get(x.occ).inT||0)<25*60e3)),g=pick(old);if(!g)return;const p=planes.get(g.occ);
  const r=rwyUse(byRef(rnd()<.5?'15R/33L':'16L/34R')),ux=r.end[0]-r.thr[0],uy=r.end[1]-r.thr[1],L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L;
  let en=r.ids[0];for(const id of r.ids){const d=(G.x[id]-r.thr[0])*dx+(G.y[id]-r.thr[1])*dy;if(d<350&&G.adj[id].some(([v])=>!G.rw[v])){en=id;break}}
- const rt=route(g.node,en,null,[dx,dy]);if(!rt)return;g.occ=null;
- const pts=pushPts(p,g,rt);for(const n of rt.slice(1))pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));
+ let rt,pts;if(g.rem){const r=pushRem(p,g,en,[dx,dy]);if(!r)return;rt=r.rt;pts=r.pts}else{rt=route(g.node,en,null,[dx,dy]);if(!rt)return;pts=pushPts(p,g,rt)}g.occ=null;
+ for(const n of rt.slice(1))pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));
  p.org='ICN';p.dst=dstOf(p.al);const b=brg('ICN',p.dst)+(rnd()-.5)*.2,e0x=G.x[en],e0y=G.y[en];pts[pts.length-1].spd=6;pts[pts.length-1].ph='dep';
  pts.push(PT(e0x+dx*2300,e0y+dy*2300,0,160,'dep'),...climbOut(r.end[0]+dx*7000,r.end[1]+dy*7000,r.brg,Math.sin(b)*75000,Math.cos(b)*75000));
  Object.assign(p,{gate:null,path:mkPath(pts),trail:[]});set(p);if(prog)adv(p,prog)}
@@ -493,7 +529,7 @@ function gby(id){if(!GBY.size)for(const g of gates)GBY.set(g.id,g);return GBY.ge
 const TMA={P01:'제1여객터미널',P02:'탑승동',P03:'제2여객터미널'};
 // the stand for an arrival: the one in the flight list; if it is taken, the nearest free one in the same terminal; else any free one
 function standFor(p){const ok=g=>g.node>=0&&gFree(g),w=isWide(p.t),e=p.fd&&p.fd.io==='A'?p.fd:null,g0=e&&gby(e.st);if(g0&&ok(g0))return g0;
- let f=gates.filter(g=>ok(g)&&(!w||!g.nar));if(!f.length)f=gates.filter(ok);if(!f.length)return null;
+ const cg=isCgo(p),fit=g=>cg?g.rem==='c':!g.rem;let f=gates.filter(g=>ok(g)&&fit(g)&&(!w||!g.nar));if(!f.length)f=gates.filter(g=>ok(g)&&fit(g));if(!f.length)f=gates.filter(g=>ok(g)&&g.rem==='r');if(!f.length)f=gates.filter(g=>ok(g)&&g.rem!=='m');if(!f.length)return null;
  const ar=g0?g0.area:e&&TMA[e.tm],fa=ar?f.filter(g=>g.area===ar):[];if(fa.length)f=fa;
  if(g0){let b=f[0],bd=1e18;for(const g of f){const d=Math.hypot(g.x-g0.x,g.y-g0.y);if(d<bd){bd=d;b=g}}return b}return pick(f)}
 // where a landing aircraft leaves the runway: one of the first two exits it can still make (not before 1,300 m), else the last way off
@@ -504,10 +540,10 @@ function exitOf(ids,thr,dx,dy,s){const c=[];let last=null;for(const id of ids){c
 // taxi from a graph node (or from where the aircraft is) to stand g and into it. With no free stand it holds on the taxilane in front of one;
 // with no taxi route a tug tows it straight there.
 function taxiIn(p,pts,from,g){let hold=false;if(!g){const f=gates.filter(x=>x.node>=0);if(!f.length)return false;g=pick(f);hold=true}
- const z=pts[pts.length-1],sn=from>=0?{n:from,h0:unit(G.x[from]-z.x,G.y[from]-z.y)||hv(p.trk),at:null}:startNode(z.x,z.y,p.trk),n0=sn.n,so=standOf(g,p),rt=n0>=0?route(n0,g.node,sn.h0,unit(so[0]-G.x[g.node],so[1]-G.y[g.node])):null;
+ const z=pts[pts.length-1],sn=from>=0?{n:from,h0:unit(G.x[from]-z.x,G.y[from]-z.y)||hv(p.trk),at:null}:startNode(z.x,z.y,p.trk),n0=sn.n,so=standOf(g,p),rt=n0>=0?route(n0,g.node,sn.h0,inDir(g,so)):null;
  if(rt&&sn.at&&Math.hypot(sn.at[0]-z.x,sn.at[1]-z.y)>2)pts.push(PT(sn.at[0],sn.at[1],0,z.spd,'taxi'));
  if(rt)for(const n of rt)pts.push(PT(G.x[n],G.y[n],0,20,'taxi'));else{z.tow=1;z.spd=Math.min(z.spd,8);const q=PT(G.x[g.node],G.y[g.node],0,8,'taxi');q.tow=hold?0:1;pts.push(q)}
- if(hold){p.hold=1;p.dest=null}else{pts.push(PT(...so,0,5,'taxi'));g.res=1;p.dest=g;p.hold=0}return true}
+ if(hold){p.hold=1;p.dest=null}else{intoStand(pts,g,so);g.res=1;p.dest=g;p.hold=0}return true}
 function landPts(p,r,g,s0=-1e9){const ux=r.end[0]-r.thr[0],uy=r.end[1]-r.thr[1],L=Math.hypot(ux,uy),dx=ux/L,dy=uy/L,td=Math.max(400,s0+350),pts=[],ex=exitOf(r.ids,r.thr,dx,dy,td);
  if(s0<-60)pts.push(PT(r.thr[0],r.thr[1],Math.min(50,p.alt||50),140,'arr'));pts.push(PT(r.thr[0]+dx*td,r.thr[1]+dy*td,0,132,'taxi'));
  if(ex){pts.push(PT(G.x[ex[0]],G.y[ex[0]],0,34,'taxi'));taxiIn(p,pts,ex[1],g)}else{const x=r.thr[0]+dx*2200,y=r.thr[1]+dy*2200;let id=r.ids[0],bd=1e18;for(const q of r.ids){const e=(G.x[q]-x)**2+(G.y[q]-y)**2;if(e<bd){bd=e;id=q}}pts.push(PT(G.x[id],G.y[id],0,30,'taxi'));taxiIn(p,pts,id,g)}return pts}
@@ -539,7 +575,7 @@ function cont(p){p.cont=1;if(p.ph==='park'||p.path)return;const d=Math.hypot(p.x
 function liveToSim(){mode='sim';for(const p of planes.values()){p.t0=0;if(!p.org&&p.ph!=='cru')p.org=p.ph==='dep'?'ICN':p.org;cont(p)}
  simNext={arr:40,dep:45};status(false,'시뮬레이션 · 마지막 실시간 데이터에서 이어짐')}
 function startSim(){mode='sim';planes.clear();seed=Date.now()%2147483646+1;for(const g of gates){g.occ=null;g.res=null}
- for(const g of gates)if(rnd()<.62&&gFree(g)){const f=mkFlight(g.nar),p={id:'s'+f.cs+g.id,...f,trail:[]};p.dst=dstOf(p.al);p.org='ICN';planes.set(p.id,p);park(p,g)}
+ for(const g of gates)if(rnd()<(g.rem==='c'?.5:g.rem==='m'?.6:g.rem?.3:.62)&&gFree(g)){const f=mkFlight(g.nar,g.rem),p={id:'s'+f.cs+g.id,...f,trail:[]};p.dst=dstOf(p.al);p.org='ICN';planes.set(p.id,p);park(p,g)}
  for(let i=0;i<8;i++)arrival(rnd()*62000);for(let i=0;i<6;i++)departure(rnd()*5200);for(let i=0;i<6;i++)cruiser(rnd()*140000);
  simNext={arr:25,dep:30};status(false,'시뮬레이션 항공편')}
 // ---- live ----
@@ -735,7 +771,8 @@ function t1Vault(g,b,R,lw){const ox=M.tc[0]+UP[0]*b.h,oy=M.tc[1]+UP[1]*b.h,st=Ma
  g.restore();if(!b.layer){g.strokeStyle='#7fa79a';g.lineWidth=Math.max(lw*1.4,4);g.stroke(R)}}
 function drawB(g,b,E,s,lw){if(b.kind==='tower')return drawTower(g,b,s,E.snow);if(b.kind==='ship')return drawShip(g,b,s,lw);if(b.kind==='deck')return drawRoadDeck(g,b,s,lw);if(b.kind==='ib'||b.kind==='yj')return drawBridge(g,b,s,lw,E);
  const k=b.kind,term=TERM[k],up=(b.h-(b.z0||0))*HB*s>.9,snow=E.snow&&!term;
- if(up){const wc=b.layer?b.wc:term?(T1K[k]?GLASS1:GLASS):b.wc;for(let i=0;i<3;i++){g.fillStyle=wc[i];g.fill(b.walls[i])}if(k==='ins'&&s>.2){g.strokeStyle='rgba(250,236,222,.55)';g.lineWidth=Math.max(lw*.6,.5);g.stroke(b.fl)}else if(s>.3&&b.h>=14&&!b.layer){g.strokeStyle=term?'rgba(235,250,250,.35)':'rgba(25,25,22,.3)';g.lineWidth=lw*.7;g.stroke(b.fl)}}
+ if(up){const wc=b.layer?b.wc:term?(T1K[k]?GLASS1:GLASS):b.wc;for(let i=0;i<3;i++){g.fillStyle=wc[i];g.fill(b.walls[i])}if(k==='ins'&&s>.2){g.strokeStyle='rgba(250,236,222,.55)';g.lineWidth=Math.max(lw*.6,.5);g.stroke(b.fl)}else if(s>.3&&b.h>=14&&!b.layer){g.strokeStyle=term?'rgba(235,250,250,.35)':'rgba(25,25,22,.3)';g.lineWidth=lw*.7;g.stroke(b.fl)}
+  if(b.dk&&s>.2){g.fillStyle=k==='h'?'#e6ebee':'rgba(50,56,60,.85)';g.fill(b.dk);if(k==='h'){g.fillStyle=b.dkc;g.fill(b.dks);if(s>.35){g.strokeStyle='rgba(60,80,100,.55)';g.lineWidth=Math.max(lw*.5,.4);g.stroke(b.dkl)}}}}
  const R=up||b.z0?b.roof:b.p;g.fillStyle=snow?'#e9ecec':b.col;g.fill(R,'evenodd');
  if(b.sz*s>10&&!b.far){
   if(k==='t1v')t1Vault(g,b,R,lw);
@@ -750,12 +787,23 @@ function drawB(g,b,E,s,lw){if(b.kind==='tower')return drawTower(g,b,s,E.snow);if
   else if(k==='t2'){patFill(g,R,TX.glass,.3,.3,(M.t2ax||0)*180/Math.PI);if(b.top){onRoof(g,M.trim.t2,b.h,'#557284',Math.max(lw*1.4,5));onRoof(g,M.trim.t2,b.h,'rgba(146,184,204,.95)',Math.max(lw*.75,2.4))}g.strokeStyle=b.layer?'rgba(190,198,202,.5)':'#cfd5d7';g.lineWidth=b.layer?Math.max(lw*.7,.9):Math.max(lw*.9,2);g.stroke(R)}
   else if(k==='tcb'){ribs(g,b,M.tc,Math.PI/30,'rgba(234,240,244,.8)',Math.max(lw*.8,1.2),12,150);g.strokeStyle='#e3e8ec';g.lineWidth=Math.max(lw,2);g.stroke(R)}
   else if(k==='tc'){patFill(g,R,TX.glass,.22,.8,30)}
+  else if(b.ext)shedRoof(g,b,R,lw,s);
   else if(k==='h'||k==='c'||k==='i')patFill(g,R,TX.rib,.25,.8,-35);
   else if(k==='par'||k==='pal')patFill(g,R,TX.glass,.22,.35,-35);
   else if(k==='dom'){g.save();g.clip(R,'evenodd');const c=[b.cx+UP[0]*b.h,b.cy+UP[1]*b.h],r=(b.x1-b.x0)/2,gr=g.createRadialGradient(c[0]-r*.35,c[1]-r*.35,0,c[0],c[1],r*1.1);gr.addColorStop(0,'rgba(235,245,255,.75)');gr.addColorStop(.5,'rgba(160,200,240,.2)');gr.addColorStop(1,'rgba(30,60,120,.15)');g.fillStyle=gr;g.fill(R,'evenodd');g.restore()}
   else if(k==='arc'){patFill(g,R,TX.rib,.18,.6,-35);const c=[b.cx+UP[0]*b.h,b.cy+UP[1]*b.h],fs=Math.max(6,(b.x1-b.x0)*.13);g.save();g.translate(c[0],c[1]);g.rotate(-.26);g.font=`bold ${fs}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(38,50,80,.8)';g.fillText('INSPIRE',0,0);g.restore()}
   else if(k==='p'){if(s>.3){const C=carsIn(b,1);if(s>.7)drawStalls(g,b,b.h,s);drawCars(g,C,b.h,s)}else patFill(g,R,TX.bays,.18,.9,-35)}}
  if(b.sz*s>(b.far?16:6)&&!term){g.strokeStyle='rgba(28,30,26,.6)';g.lineWidth=lw;g.stroke(R)}}
+// roof of a shed or hangar: bays along the long axis, each a low gable with one slope in the light and one in shade,
+// standing-seam ribs down the slopes, light ridges, dark valleys and a row of skylights
+function shedRoof(g,b,R,lw,s){const {ax,a0,a1,n0,n1}=b.ext,nx=-ax[1],ny=ax[0],ox=UP[0]*b.h,oy=UP[1]*b.h,wd=n1-n0,nb=b.kind==='h'?1:Math.max(1,Math.round(wd/34)),bw=wd/nb,lit=nx*LIT[0]+ny*LIT[1];
+ const P=(a,n)=>[ax[0]*a+nx*n+ox,ax[1]*a+ny*n+oy],quad=(aa,ab,na,nb_)=>{g.beginPath();g.moveTo(...P(aa,na));g.lineTo(...P(ab,na));g.lineTo(...P(ab,nb_));g.lineTo(...P(aa,nb_));g.closePath();g.fill()};
+ g.save();g.clip(R,'evenodd');patFill(g,R,TX.rib,.2,.5,Math.atan2(ny,nx)*180/Math.PI);
+ for(let i=0;i<nb;i++)for(let hf=0;hf<2;hf++){const l=(hf?1:-1)*lit;g.fillStyle=l>0?`rgba(255,255,255,${(.04+.12*Math.min(1,l)).toFixed(3)})`:`rgba(20,28,36,${(.05+.13*Math.min(1,-l)).toFixed(3)})`;quad(a0-2,a1+2,n0+i*bw+hf*bw/2,n0+i*bw+(hf+1)*bw/2)}
+ if(b.sz*s>26){g.lineWidth=Math.max(lw*.5,.5);g.strokeStyle='rgba(255,255,255,.55)';g.beginPath();for(let i=0;i<nb;i++){const m=n0+(i+.5)*bw;g.moveTo(...P(a0,m));g.lineTo(...P(a1,m))}g.stroke();
+  g.strokeStyle='rgba(40,48,54,.5)';g.beginPath();for(let i=1;i<nb;i++){const m=n0+i*bw;g.moveTo(...P(a0,m));g.lineTo(...P(a1,m))}g.stroke()}
+ if(s>.45){g.fillStyle='rgba(126,158,180,.6)';for(let i=0;i<nb;i++){const m=n0+(i+.5)*bw+bw*.12;for(let a=a0+14;a<a1-14;a+=26)quad(a,a+10,m,m+Math.min(5,bw*.14))}}
+ g.restore()}
 // ---- small 3D boxes (vehicles, jet bridges) in path coordinates ----
 const SHC=new Map();const shades=c=>{let v=SHC.get(c);if(!v){v=[shade(c,1),shade(c,.9),shade(c,.74),shade(c,.6)];SHC.set(c,v)}return v};
 // box centred at (cx,cy), heading (hx,hy), from height z0 up by H
@@ -1015,10 +1063,12 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  {const rv=M.ramp.filter(b=>vis(b.f));for(const b of rv)drawRoadDeck(g,b,s,0,1);for(const b of rv)drawRoadDeck(g,b,s,0,2);
   for(const lv of[1,2,3]){const ov=M.over.filter(b=>b.lv===lv&&vis(b.f));for(const b of ov)drawRoadDeck(g,b,s,0,1);for(const b of ov)drawRoadDeck(g,b,s,0,2)}}
  // airfield
+ // paved shoulders first, then the aprons over them (an apron has no shoulders: taxilanes cross it flush), then the taxiway pavement
+ const twy=M.taxi.filter(f=>f.tw);if(!M.twA){M.twA=twy.filter(f=>ASPH[f.ref]);M.twC=twy.filter(f=>!ASPH[f.ref])}const fine=M.tws.length&&s>.05;
+ if(fine)fill(M.tws,K.shoulder,0);else if(s>.02)stroke(twy,K.shoulder,44,0);
  fill(M.apron,K.apron,0);fill(M.twp,K.apron,0);if(M.lead){g.strokeStyle=K.apron;g.lineWidth=44;g.lineCap='round';g.stroke(M.lead)}if(s>.8)texFill(M.apron,TX.slab,15/64,.7*fade(.8,2));
  // taxiways are concrete except B, C, N and P (asphalt, per the AIP); concrete pads fill the gaps where taxiways bunch
- const twy=M.taxi.filter(f=>f.tw);if(!M.twA){M.twA=twy.filter(f=>ASPH[f.ref]);M.twC=twy.filter(f=>!ASPH[f.ref])}
- if(M.tws.length&&s>.05){fill(M.tws,K.shoulder,0);fill(M.twpA,K.twy,0);fill(M.twpC,K.conc,0)}else{if(s>.02)stroke(twy,K.shoulder,44,0);fill(M.conc,K.conc,0);stroke(M.twA,K.twy,30,.8);stroke(M.twC,K.conc,30,.8)}
+ if(fine){fill(M.twpA,K.twy,0);fill(M.twpC,K.conc,0)}else{fill(M.conc,K.conc,0);stroke(M.twA,K.twy,30,.8);stroke(M.twC,K.conc,30,.8)}
  if(s>.8){g.globalAlpha=.5;texFill(M.twpC.length?M.twpC:M.conc,TX.slab,15/64,.7*fade(.8,2));g.globalAlpha=1}
  if(s>.06&&M.tsh.length)fill(M.tsh,'rgba(16,18,14,.38)',1);
  // taxiway bridges over roads: the deck edge with its side face, a light parapet and short wing walls, so the taxiway reads as flat and the road dips under it
@@ -1086,7 +1136,7 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  g.setTransform(DPR,0,0,DPR,0,0);BLAB=[];let LC='bld';const lab=(x,y,t,col,al='center',font,dy=0)=>BLAB.push([x,y,t,col,al,font,dy,LC]);
  if(s>.04&&s<1.6)for(const b of B)if(b.name&&b.sz*s>70)lab(b.cx+UP[0]*b.h,b.cy+UP[1]*b.h,b.name,K.text);
  if(TOWER&&s>.06)lab(TOWER.px+UP[0]*126,TOWER.py+UP[1]*126,'관제탑',K.text);
- LC='gate';if(s>.55)for(const q of gates){if(q.x<X0||q.x>X1||-q.y<Y0||-q.y>Y1)continue;const a=q.hdg*Math.PI/180;lab(q.x-Math.sin(a)*48,-q.y+Math.cos(a)*48,q.id,K.yel,'center','11px GalmuriMono11,monospace',4)}
+ LC='gate';if(s>.55)for(const q of gates){if(q.rem||q.x<X0||q.x>X1||-q.y<Y0||-q.y>Y1)continue;const a=q.hdg*Math.PI/180;lab(q.x-Math.sin(a)*48,-q.y+Math.cos(a)*48,q.id,K.yel,'center','11px GalmuriMono11,monospace',4)}
  LC='rwy';if(s>.025&&s<.2)for(const r of RW){lab(r.a[0],-r.a[1],r.names[0],K.mark,'center',undefined,14);lab(r.b[0],-r.b[1],r.names[1],K.mark,'center',undefined,-6)}
  LC='bld';if(s<.09&&s>.008)for(const b of M.bridges)lab(b.c[0]+UP[0]*250,b.c[1]+UP[1]*250,b.kind==='ib'?'인천대교':'영종대교',K.text,'center',undefined,-6);
  if(s<.06)for(const [n,la,lo] of PLACES){const [x,y]=ll2xy(la,lo);if(Math.hypot(x,y)>R0-1800)continue;lab(x,-y,n,K.text)}
@@ -1101,7 +1151,7 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(s>.12)for(const f of M.taxi)if(vis(f))along(f.pts[0],s>.5?22:60,(x,y)=>{if(onPave(x,-y))dot(x,y,'rgba(70,200,120,.55)',1.1)});
  if(s>.02){const every=s>.3?1:s>.1?3:6,pool=s>.3?LPOOL():null,R=16*s;for(const q of lamps()){if(q[4]%every)continue;const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;const hx=x-nx*2.2,hy=y-ny*2.2;
   if(pool){const [X,Y]=pj(m,hx-nx*2,hy-ny*2);l.drawImage(pool,X-R,Y-R*.75,R*2,R*1.5)}dot(hx+UP[0]*10,hy+UP[1]*10,'#ffd9a0',s>.3?1.8:1.4)}}
- if(s>.04)for(const q of gates){if(q.gx<X0-200||q.gx>X1+200||-q.gy<Y0-200||-q.gy>Y1+200)continue;const [X,Y]=pj(m,q.x,-q.y),R=110*s,gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,'rgba(255,196,120,.16)');gr.addColorStop(1,'rgba(255,196,120,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2)}
+ if(s>.04)for(const q of gates){const qx=q.rem?q.x:q.gx,qy=q.rem?q.y:q.gy;if(qx<X0-200||qx>X1+200||-qy<Y0-200||-qy>Y1+200)continue;const [X,Y]=pj(m,q.x,-q.y),R=110*s,gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,'rgba(255,196,120,.16)');gr.addColorStop(1,'rgba(255,196,120,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2)}
  setM(l,m);for(const b of B){if(b.kind==='tower'||b.sz*s<2||b.layer)continue;if(TERM[b.kind]){l.strokeStyle='rgba(255,205,130,.32)';l.lineWidth=Math.max(.8,px(.9));l.stroke(b.roof);l.fillStyle='rgba(255,190,110,.04)';l.fill(b.roof,'evenodd');if(s>.25){l.strokeStyle='rgba(255,214,150,.35)';l.lineWidth=px(.8);l.stroke(b.fl)}}
   else if(b.hash<.6&&b.h*HB*s>2&&s>.15){l.strokeStyle=b.hash<.15?'rgba(200,225,255,.45)':'rgba(255,207,133,.45)';l.lineWidth=px(.9);l.setLineDash([px(1.5),px(2.5)]);l.stroke(b.fl);l.setLineDash([])}}
  l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.bridges){const W2=b.kind==='ib'?17:13;for(let d=BX[b.kind][0]+50;d<=BX[b.kind][1]-50;d+=s>.05?50:150)for(const t of[-W2,W2]){const z=bridgeZ(b.kind,d);dot(b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z,'#fff1cf',1.4)}for(const D of b.kind==='ib'?[-400,400]:[-150,150]){const z=b.kind==='ib'?232:108;dot(b.c[0]+b.u[0]*D+UP[0]*z,b.c[1]+b.u[1]*D+UP[1]*z,'#ff3a2a',2.2)}}
@@ -1120,7 +1170,7 @@ const TY={A320:[37.6,35.8,3.95,25,6.1,1.5,.40,[.34],4.4,2.4,12.5,6,0,'sh'],A321:
  B77W:[73.9,64.8,6.2,31.6,13.5,2.6,.38,[.32],7.6,3.9,21.5,10.5,0,'rk'],B772:[63.7,60.9,6.2,31.6,13,2.8,.37,[.32],7,3.6,21.5,10.5,0,'no'],B789:[62.8,60.1,5.77,32.2,11,1.8,.38,[.30],6.4,3.3,19.6,9.5,0,'rk'],B78X:[68.3,60.1,5.77,32.2,11,1.8,.39,[.30],6.4,3.3,19.6,9.5,0,'rk'],
  A332:[58.8,60.3,5.64,30,10.6,2.4,.37,[.33],6,3,19.4,9.5,0,'wl'],A333:[63.7,60.3,5.64,30,10.6,2.4,.38,[.33],6,3,19.4,9.5,0,'wl'],A359:[66.8,64.75,5.96,31.9,12,2.2,.38,[.32],6.8,3.4,18.8,10,0,'cv'],A35K:[73.8,64.75,5.96,31.9,12.5,2.2,.38,[.32],6.8,3.5,19.4,10,0,'cv'],
  B744:[70.7,64.4,6.5,37.5,15,3,.36,[.29,.53],5,2.7,22,12.5,.17,'w4'],B748:[76.3,68.4,6.5,37.5,15,2.6,.36,[.29,.53],5.6,2.9,22,12.5,.2,'rk'],A388:[72.7,79.8,7.1,33.5,17,4,.38,[.29,.53],6.2,3.3,30.4,13,.8,'fe']};
-const typeKey=t=>TY[t]?t:/^A38/.test(t)?'A388':/^B74[0-4]/.test(t)?'B744':/^B74/.test(t)?'B748':/^B77[WL3]/.test(t)?'B77W':/^B77/.test(t)?'B772':/^B78X|^B781/.test(t)?'B78X':/^B78/.test(t)?'B789':/^A35K/.test(t)?'A35K':/^A35/.test(t)?'A359':/^A332/.test(t)?'A332':/^(A33|A34|B76)/.test(t)?'A333':/^(A321|A21)/.test(t)?'A321':/^(A31|A32|A20|A22|BCS)/.test(t)?'A320':/^B3[89]M|^B7M/.test(t)?'B38M':/^(B73|B3)/.test(t)?'B738':'A320';
+const typeKey=t=>TY[t]?t:/^A38/.test(t)?'A388':/^B74[0-4]/.test(t)?'B744':/^B74/.test(t)?'B748':/^B77[WL3]/.test(t)?'B77W':/^B77/.test(t)?'B772':/^B78X|^B781/.test(t)?'B78X':/^B78/.test(t)?'B789':/^A35K/.test(t)?'A35K':/^A35/.test(t)?'A359':/^A332/.test(t)?'A332':/^(A33|A34|B76)/.test(t)?'A333':/^(A321|A21|B75)/.test(t)?'A321':/^(A31|A32|A20|A22|BCS)/.test(t)?'A320':/^B3[89]M|^B7M/.test(t)?'B38M':/^(B73|B3)/.test(t)?'B738':'A320';
 const MODEL={};
 for(const k in TY){const [L,S,F,sw,rc,tc,wy,en,el,ew,hs,fh,hump,tip]=TY[k],n=-L/2,t=Math.tan(sw*Math.PI/180),semi=S/2,y0=n+wy*L,
   fus=new Path2D(),wing=new Path2D(),stab=new Path2D(),eng=new Path2D(),pyl=new Path2D(),intake=new Path2D(),exh=new Path2D(),win=new Path2D(),flap=new Path2D(),fair=new Path2D(),hp=new Path2D(),cone=new Path2D();
@@ -1204,7 +1254,7 @@ function drawPlane(g,m,p,isSel){const s=view.s,md=MODEL[typeKey(p.t||'')],gnd=p.
  if(gnd&&s>.3){g.setTransform(1,0,0,1,0,0);setM(g,m,DPR,0);const list=p.ph==='park'?gseOf(p,md):(p.path&&(p.path.pts[p.path.i].rev||p.path.pts[p.path.i].tow)?[[0,-md.L/2-(md.L>55?5.2:4.2),0,md.L>55?'tbl':'tug','#e3b62c']]:[]);
   for(const [x,y,ang,ty,col] of list){const wx=px+(x*ca-y*sa)*k,wy=py+(x*sa+y*ca)*k,a=h+ang*Math.PI/180,hx=Math.sin(a),hy=-Math.cos(a),d=VT[ty];g.fillStyle='rgba(18,22,16,.25)';boxShadow(g,wx,wy,hx,hy,d[0],d[1],d[2]);if(!(s>.55&&vModel(g,wx,wy,hx,hy,ty,col,0)))box3(g,wx,wy,hx,hy,d[0],d[1],ty==='cat'?1.2:0,ty==='belt'?1:d[2],col)}}
  // 3D model sprite (draft): falls back to the flat drawing while a sprite is being made
- const ppm=k*s,k3=typeKey(p.t||'');let S3=null;if(P3D&&ppm*md.L>8){const lv3=p._lv||(p._lv={key:(p.al||'')+(p.liv?1:0),p,kal,body,bel:kal?(p.liv?'#eef1f3':'#c3c8cc'):null,finC:finC.length===7?finC:'#d0d3d6',acc,at,engC});S3=p3sprite(p,k3,lv3,gnd||(p.alt||0)<2500,h,ppm)||(p._s3&&p._s3.k3===k3?p._s3:null);if(S3){S3.k3=k3;p._s3=S3}}
+ const ppm=k*s,k3=typeKey(p.t||'');let S3=null;if(P3D&&ppm*md.L>8){const lv3=p._lv||(p._lv={key:(p.al||'')+(p.liv?1:0)+(isCgo(p)?'c':''),cg:isCgo(p),p,kal,body,bel:kal?(p.liv?'#eef1f3':'#c3c8cc'):null,finC:finC.length===7?finC:'#d0d3d6',acc,at,engC});S3=p3sprite(p,k3,lv3,gnd||(p.alt||0)<2500,h,ppm)||(p._s3&&p._s3.k3===k3?p._s3:null);if(S3){S3.k3=k3;p._s3=S3}}
  if(S3){const f=ppm/S3.pb,c0=pj(m,px,py);g.setTransform(DPR,0,0,DPR,0,0);g.drawImage(S3.c,c0[0]-S3.ox/S3.dpr*f,c0[1]-lift-S3.oy/S3.dpr*f,S3.w/S3.dpr*f,S3.h/S3.dpr*f)}else{
  // wings with dihedral (each half sheared upward toward the tip), thickness and a lit upper surface; engines are shaded nacelles under them
  const DH=.09,half=(z,sg,fn)=>{base(z);const T=g.getTransform();g.setTransform(T.a,T.b-sg*DH*zs*DPR,T.c,T.d,T.e,T.f);g.save();g.beginPath();g.rect(sg>0?0:-md.S,-md.L,md.S,md.L*2);g.clip();fn();g.restore()};
@@ -1279,7 +1329,7 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
  const GD=new Map(gates.map(q=>[q.id,q])),pdp=p=>{const q=p.ph==='park'&&p.gate!=null?GD.get(p.gate):null;return q&&q.dpo!=null?q.dpo:depth(p.x,-p.y)},items=ground.filter(p=>p.id!==sel).map(p=>({dp:pdp(p),p})),occP=ground.map(p=>[p.x,-p.y,pdp(p),80]);VDOT=[];VSH=[];
  if(S>.04&&VEH.length){const big=S>.2;for(const c of VEH){if(c.l.tun||(c.q??(c.q=Math.random()))>Q.veh)continue;const q=vpos(c);if(q[0]*q[0]+q[1]*q[1]>3.8e8)continue;const sc=pj(m,q[0]+UP[0]*q[4],q[1]+UP[1]*q[4]);if(sc[0]<-30||sc[0]>W+30||sc[1]<-30||sc[1]>H+30)continue;q.push(c);
    if(!big){VDOT.push([sc[0],sc[1],c.col,q[2],q[3],c]);continue}let dp=depth(q[0],q[1]);if(c.l.dk)dp=Math.max(dp,c.l.dk.dp+.001);else if(q[4]>2)dp=1e12;items.push({dp,v:q});VSH.push(q);if(q[4]<2)occP.push([q[0],q[1],dp,12])}}
- if(S>.22)for(const q of gates){const c=pj(m,q.x,-q.y);if(c[0]<-120||c[0]>W+120||c[1]<-120||c[1]>H+120)continue;const pp=q.occ&&planes.get(q.occ),a_=q.hdg*Math.PI/180,back=pp&&pp.ph==='park'&&Math.cos(a_)*SB-Math.sin(a_)*CB<0,dp=back?(q.dpo!=null?q.dpo:depth(pp.x,-pp.y))-.0005:q.dpo!=null?q.dpo+.001:depth(q.x,-q.y)+3;items.push({dp,j:q});occP.push([q.gx,-q.gy,dp,30])}
+ if(S>.22)for(const q of gates){if(q.rem)continue;const c=pj(m,q.x,-q.y);if(c[0]<-120||c[0]>W+120||c[1]<-120||c[1]>H+120)continue;const pp=q.occ&&planes.get(q.occ),a_=q.hdg*Math.PI/180,back=pp&&pp.ph==='park'&&Math.cos(a_)*SB-Math.sin(a_)*CB<0,dp=back?(q.dpo!=null?q.dpo:depth(pp.x,-pp.y))-.0005:q.dpo!=null?q.dpo+.001:depth(q.x,-q.y)+3;items.push({dp,j:q});occP.push([q.gx,-q.gy,dp,30])}
  if(S>.12){const occ=new Set();for(const [x,y,dp,R] of occP){const gx=Math.floor(x/250),gy=Math.floor(y/250);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const cell=M.grid.get((gx+i)+','+(gy+j));if(!cell)continue;for(const b of cell)if(b.dp>dp&&b.bx0<x+R&&b.bx1>x-R&&b.by0<y+R&&b.by1>y-R)occ.add(b)}}{const st=[...occ];while(st.length){const b=st.pop();if(b.fr)for(const c of b.fr)if(!occ.has(c)){occ.add(c);st.push(c)}}}for(const b of occ)items.push({dp:b.dp,b})}
  items.sort((a,b)=>a.dp-b.dp);const lw=1/S*.9;
  if(VDOT.length){const r=S>.1?1.6:1.2;for(const [X,Y,col] of VDOT){g.fillStyle=col;g.fillRect(X-r/2,Y-r/2,r,r)}}
@@ -1434,7 +1484,7 @@ function p3render(k,lv,gear,h,ppm,dpr){const ms=p3mesh(k),ca=Math.cos(h),sa=Math
    // cockpit glass: one visor band across the nose that sweeps back down the sides, with pane posts and a light front half
    const ga=Math.min(ang,1.18)/1.18,gy0=n+gOff+F*(.33+.2*ga),gy1=n+gOff+F*(.62+.3*ga);
    if(ang<1.18&&z>zc&&y>gy0&&y<gy1){const gu=(y-gy0)/(gy1-gy0),post=Math.abs(x)<.07||Math.abs(ang-.52)<.035||Math.abs(ang-.9)<.03,e=Math.min(1,gu/.12,(1-gu)/.12,(1.18-ang)/.07)*(post?.25:1),gc=gu>.14&&gu<.34?[150,188,210]:[24,36,56];r+=(gc[0]-r)*e;g+=(gc[1]-g)*e;bb+=(gc[2]-bb)*e;glass=e>.5?1:0}
-   else if(Math.abs(nx)>.45&&y>wy0&&y<wy1){const zw_=zc+R*HH*.2,dz=Math.abs(z-zw_),decks=ms.a38?[zw_,zc+R*HH*.72]:ms.hmp(y)>R*.3?[zw_,zc+R*HH+ms.hmp(y)*.55]:[zw_];
+   else if(!lv.cg&&Math.abs(nx)>.45&&y>wy0&&y<wy1){const zw_=zc+R*HH*.2,dz=Math.abs(z-zw_),decks=ms.a38?[zw_,zc+R*HH*.72]:ms.hmp(y)>R*.3?[zw_,zc+R*HH+ms.hmp(y)*.55]:[zw_];
     for(const zq of decks){const dz2=Math.abs(z-zq);if(dz2<wH){if(wP>3.2){const e=.45*(1-dz2/wH);r+=(30-r)*e;g+=(42-g)*e;bb+=(60-bb)*e}else{const ph=((y-wy0)/wP)%1;if(ph<.46){r=30;g=42;bb=60;glass=1}}}}}
    if(WM&&Math.abs(nx)>.3&&y>yA&&y<yA+wmL){const zm=zc+R*HH*.52;if(z>zm-wmH/2&&z<zm+wmH/2){const u0=(y-yA)/wmL,u=x<0?u0:1-u0,v=(zm+wmH/2-z)/wmH,ix=Math.floor(u*WM.w),iy=Math.floor(v*WM.h),al=WM.d[(iy*WM.w+ix)*4+3]/255;if(al>0){r+=(8-r)*al;g+=(26-g)*al;bb+=(104-bb)*al}}}}
   else if(mat===4){const tx=fin,ix=Math.floor((y-tx.y0)*tx.ppm),iy=Math.floor((tx.zt-z)*tx.ppm);if(ix>=0&&iy>=0&&ix<tx.w&&iy<tx.h){const d=tx.d[x<0?1:0],o=(iy*tx.w+ix)*4;r=d[o];g=d[o+1];bb=d[o+2]}else[r,g,bb]=wcol}
