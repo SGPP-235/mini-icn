@@ -56,7 +56,7 @@ const polys=a=>a.map(r=>feat(r,true)),lines=a=>a.map(l=>feat([l],false));
 // angular when zoomed in. Two rounds of corner cutting (cut capped so junctions and tight ramps stay
 // put, endpoints unchanged) put the curve back; rendering, lamps and vehicles all use the same line.
 function smoothLine(d){let cur=Array.from(d);for(let pass=0;pass<2;pass++){const n=cur.length/2;if(n<3)break;const out=[cur[0],cur[1]];
-  for(let i=0;i<n-1;i++){const ax=cur[i*2],ay=cur[i*2+1],bx=cur[i*2+2],by=cur[i*2+3],L=Math.hypot(bx-ax,by-ay),cut=L?Math.min(.25,16/L):.25;
+  for(let i=0;i<n-1;i++){const ax=cur[i*2],ay=cur[i*2+1],bx=cur[i*2+2],by=cur[i*2+3],L=Math.hypot(bx-ax,by-ay),cut=L?Math.min(.25,7/L):.25;
    if(i>0)out.push(ax+(bx-ax)*cut,ay+(by-ay)*cut);if(i<n-2)out.push(bx-(bx-ax)*cut,by-(by-ay)*cut)}
   out.push(cur[cur.length-2],cur[cur.length-1]);cur=out}return new Float32Array(cur)}
 function smoothFeat(f){const d=smoothLine(f.pts[0]);f.pts=[d];const p=new Path2D();for(let i=0;i<d.length;i+=2)i?p.lineTo(d[i],d[i+1]):p.moveTo(d[i],d[i+1]);f.p=p;return f}
@@ -201,7 +201,7 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
  {const tops={};for(const b of M.bld)if(b.layer)tops[b.kind]=Math.max(tops[b.kind]||0,b.h);for(const b of M.bld)if(b.layer&&b.h>=tops[b.kind]-.01)b.top=1;for(const b of M.bld)if(TERM_K[b.kind]&&!b.layer&&!M.bld.some(o=>o.layer&&o.kind===b.kind))b.top=1}
  M.curb=[];M.ramp=[];M.over=[];for(const d of T.decks||[]){let P=new Float32Array(d.pts.length*2),Z=d.pts.map(q=>q[2]);d.pts.forEach((q,i)=>{P[i*2]=q[0];P[i*2+1]=-q[1]});
   {let curP=Array.from(P),curZ=Z.slice();for(let pass=0;pass<2;pass++){const n=curZ.length;if(n<3)break;const oP=[curP[0],curP[1]],oZ=[curZ[0]];
-   for(let i=0;i<n-1;i++){const ax=curP[i*2],ay=curP[i*2+1],bx=curP[i*2+2],by=curP[i*2+3],L=Math.hypot(bx-ax,by-ay),cut=L?Math.min(.25,14/L):.25;
+   for(let i=0;i<n-1;i++){const ax=curP[i*2],ay=curP[i*2+1],bx=curP[i*2+2],by=curP[i*2+3],L=Math.hypot(bx-ax,by-ay),cut=L?Math.min(.25,6/L):.25;
     if(i>0){oP.push(ax+(bx-ax)*cut,ay+(by-ay)*cut);oZ.push(curZ[i]+(curZ[i+1]-curZ[i])*cut)}
     if(i<n-2){oP.push(bx-(bx-ax)*cut,by-(by-ay)*cut);oZ.push(curZ[i+1]-(curZ[i+1]-curZ[i])*cut)}}
    oP.push(curP[curP.length-2],curP[curP.length-1]);oZ.push(curZ[n-1]);curP=oP;curZ=oZ}P=new Float32Array(curP);Z=curZ}let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<P.length;i+=2){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1])}
