@@ -1,0 +1,4 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:850}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.goto('http://127.0.0.1:8765/index.html');await p.waitForTimeout(3500);await p.selectOption('#selT','22');
+await p.evaluate(()=>document.body.dataset.go='2450,450,0.5');await p.getByText('주기장',{exact:true}).first().click().catch(e=>console.log('noclick'));await p.waitForTimeout(2500);
+await p.evaluate(()=>{const l=document.querySelector('#list')||document.querySelector('.list');const g=[...document.querySelectorAll('.grp')].find(e=>/화물/.test(e.textContent));if(g)g.scrollIntoView()});await p.waitForTimeout(500);await p.screenshot({path:'/tmp/p4/tab.png'});console.log(errs.slice(0,3));await b.close()})();

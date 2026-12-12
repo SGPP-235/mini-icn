@@ -1,0 +1,4 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch();const p=await b.newPage();const src=process.argv[2];let t0=Date.now();
+const seq=fs.readdirSync(src).filter(f=>/^s\d+\.json$/.test(f)).sort((a,b)=>parseInt(a.slice(1))-parseInt(b.slice(1))).map(f=>JSON.parse(fs.readFileSync(src+'/'+f,'utf8')));
+await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>{const u=r.request().url();if(u.includes('raw.githubusercontent.com')){const k=Math.min(seq.length-1,Math.floor((Date.now()-t0)/25000));return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'text/plain'},body:JSON.stringify({...seq[k],now:Date.now()-5000,fidsAt:Date.now()})})}return r.abort()});
+await p.goto('http://127.0.0.1:8765/index.html');t0=Date.now();await p.waitForTimeout(+process.argv[3]*1000);console.log(JSON.stringify(await p.evaluate(()=>window.__cul)));await b.close()})();

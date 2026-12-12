@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');const J=require('/tmp/look5/map.json');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.goto('http://127.0.0.1:8765/index.html');await p.waitForTimeout(5000);
+const S=J.ships.filter(s=>s[7]);const pts=[];for(const [x,y,h,t,L,B,sd,q] of S){const a=h*Math.PI/180,nx=Math.cos(a),ny=Math.sin(a);/*draw frame n*/for(const d of[B/2+12,B/2+30])pts.push([x+nx*q*d,-y+ny*q*d])}
+const R=await p.evaluate(pts=>window.__PIP(pts),pts);let bad=0;S.forEach((s,i)=>{const r1=R[i*2],r2=R[i*2+1];const L1=r1.land&&!r1.water,L2=r2.land&&!r2.water;if(!L1&&!L2){bad++;console.log('off quay',s.slice(0,5))}});console.log('ships',S.length,'bad',bad);await b.close()})();

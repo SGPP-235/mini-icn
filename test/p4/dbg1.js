@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.goto('http://127.0.0.1:8765/index.html');await p.waitForTimeout(4000);
+console.log(JSON.stringify(await p.evaluate(()=>window.__PV([[37.462331,126.434217],[37.456329,126.444485],[37.449355,126.448293]]))),errs);await b.close()})();

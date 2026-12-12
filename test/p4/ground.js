@@ -1,0 +1,8 @@
+// usage: node ground.js <snapshot|sim> seconds
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+const src=process.argv[2],dur=+process.argv[3]||120;const J=src!=='sim'?JSON.parse(require('fs').readFileSync(src,'utf8')):null;
+await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>{const u=r.request().url();if(J&&u.includes('raw.githubusercontent.com'))return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'text/plain'},body:JSON.stringify({...J,now:Date.now()-5000,fidsAt:Date.now()})});return r.abort()});
+await p.goto('http://127.0.0.1:8765/index.html');if(J)await p.waitForFunction(()=>/실시간/.test(document.getElementById('stTxt').textContent),null,{timeout:30000});await p.waitForTimeout(2000);console.log('mode',await p.evaluate(()=>window.__M()),'planes',await p.evaluate(()=>window.__P().length),await p.evaluate(()=>JSON.stringify(window.__P().slice(0,6).map(q=>[q.cs,q.ph,q.alt]))));console.log('ground now',JSON.stringify(await p.evaluate(()=>window.__GO().map(g=>g.slice(0,5)))));
+if(!J){await p.selectOption('#spd','4').catch(()=>{});}
+let n=0,off=0;const bad={};for(let t=0;t<dur;t+=1){const G=await p.evaluate(()=>window.__GO());for(const g of G){if(g[3]==='park')continue;n++;if(!g[4]){off++;bad[g[0]]=(bad[g[0]]||[]).concat([[t,g[1],g[2],g[3],g[5]]]).slice(-3)}}await p.waitForTimeout(1000)}
+console.log('mode',await p.evaluate(()=>window.__M()),'ground samples',n,'off pavement',off,JSON.stringify(bad).slice(0,1500),errs);await b.close()})();

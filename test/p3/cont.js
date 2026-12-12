@@ -1,0 +1,7 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1200,height:800}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+let n=0;const J=JSON.parse(require('fs').readFileSync('/tmp/p3/real2.json','utf8'));delete J.now;J.fidsAt=Date.now()-120000;
+await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,async r=>{const u=r.request().url();if(u.includes('raw.githubusercontent.com')&&n++<1)return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'text/plain'},body:JSON.stringify(J)});return r.abort()});
+await p.goto('http://127.0.0.1:8765/index.html');await p.waitForTimeout(6000);console.log('st',await p.textContent('#stTxt'),await p.getAttribute('#st','title'),errs);await p.waitForFunction(()=>/실시간/.test(document.getElementById('stTxt').textContent),null,{timeout:30000});
+const snap=async t=>{const rows=await p.$$eval('#list .row',e=>e.map(x=>x.innerText.replace(/\s+/g,' ')));console.log(t,await p.textContent('#stTxt'),'| rows',rows.length);for(const k of ['TWB608','ASV260','JNA236','ARG0104','CCA402','ABL8051'])console.log('  ',(rows.find(r=>r.includes(k))||k+' -'))};
+await snap('t=0');await p.waitForTimeout(40000);await snap('t=40');await p.waitForTimeout(30000);await snap('t=70');await p.waitForTimeout(60000);await snap('t=130');await p.waitForTimeout(60000);await snap('t=190');
+await p.screenshot({path:'/tmp/p3/cont.png'});console.log('errors',errs);await b.close()})();

@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:850}});await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.goto('http://127.0.0.1:8766/index.html');await p.waitForTimeout(4000);await p.selectOption('#selT','13');
+for(const v of process.argv.slice(2)){await p.evaluate(v=>document.body.dataset.go=v,v);await p.waitForTimeout(2500);const r=await p.evaluate(()=>new Promise(res=>{let n=0;const t0=performance.now();const f=()=>{n++;if(performance.now()-t0<3000)requestAnimationFrame(f);else res(n/3)};requestAnimationFrame(f)}));
+const t=await p.evaluate(()=>{const t0=performance.now();document.body.dataset.go='';return 0});console.log(v,'fps',r.toFixed(1))}await b.close()})();

@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1100,height:760}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const J=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'));const watch=(process.argv[3]||'').split(','),dur=+(process.argv[4]||300),stopAfter=+(process.argv[5]||1e9);let n=0;const t00=Date.now();
+{const dd=Math.round((Date.now()-J.now)/60000),sh=v=>{if(!v)return v;const d=new Date(Date.UTC(+v.slice(0,4),v.slice(4,6)-1,+v.slice(6,8),+v.slice(8,10),+v.slice(10,12))+dd*60000);return d.toISOString().replace(/[-T:]/g,'').slice(0,12)};for(const e of J.fids||[]){e.s=sh(e.s);e.e=sh(e.e)}}
+
+await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,async r=>{const u=r.request().url();
+ if(u.includes('raw.githubusercontent.com')){if((Date.now()-t00)/1000>stopAfter)return r.abort();n++;const K={...J,now:Date.now()-5000,fidsAt:Date.now(),ac:n<=1?J.ac:J.ac.filter(a=>!watch.includes((a.flight||'').trim()))};return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'text/plain'},body:JSON.stringify(K)})}
+ if(u.includes('open-meteo'))return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify({current:{temperature_2m:1,weather_code:0,cloud_cover:0,wind_speed_10m:10,wind_direction_10m:330,visibility:20000,pressure_msl:1022},daily:{sunrise:['2026-12-10T07:40'],sunset:['2026-12-10T17:15']}})});
+ return r.abort()});
+await p.goto('http://127.0.0.1:8765/index.html');await p.waitForFunction(()=>/실시간/.test(document.getElementById('stTxt').textContent),null,{timeout:30000});
+const last={};for(let t=0;t<=dur;t+=5){const P=await p.evaluate(()=>window.__P()),m=await p.evaluate(()=>window.__M());for(const w of watch){const q=P.find(q=>q.cs===w);const line=q?`${q.ph} alt ${Math.round(q.alt)} gs ${Math.round(q.gs)} roll ${q.roll||0} path ${q.pi} dest ${q.dest} gate ${q.gate||''} fd ${q.fd||''} car ${q.car||0} hold ${q.hold||0}${q.tow?' TOW':''} d ${Math.round(Math.hypot(q.x,q.y))}`:'GONE';const key=line.replace(/alt \d+ gs \d+|path \d+|d \d+$/g,'');if(last[w]!==key||t%60===0){console.log('t',t,m,w,line);last[w]=key}}await p.waitForTimeout(5000)}
+await p.screenshot({path:'/tmp/p3/carry.png'});console.log('requests',n,errs);await b.close()})();

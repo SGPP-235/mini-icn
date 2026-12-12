@@ -1,0 +1,16 @@
+#!/bin/bash
+# Recreates the scratch folders the test scripts expect (/tmp/b10, /tmp/look5, /tmp/p3, /tmp/p4, /tmp/seq2).
+# Run from anywhere: bash test/setup.sh
+set -e
+T="$(cd "$(dirname "$0")" && pwd)"; R="$(dirname "$T")"
+mkdir -p /tmp/b10 /tmp/look5 /tmp/p3 /tmp/p4 /tmp/seq2
+cp "$T"/b10/* /tmp/b10/ && chmod +x /tmp/b10/mk.sh
+cp "$T"/p3/* /tmp/p3/ && chmod +x /tmp/p3/mk2.sh
+cp "$T"/p4/* /tmp/p4/
+cp "$T"/seq2/* /tmp/seq2/
+cp "$R"/map.json "$R"/hill.png "$R"/sea.png /tmp/look5/
+# the scripts were written with the repository at /home/user/mini-icn
+if [ "$R" != /home/user/mini-icn ]; then
+  grep -rl "/home/user/mini-icn" /tmp/p3 /tmp/p4 | xargs -r sed -i "s#/home/user/mini-icn#$R#g"
+fi
+echo "ready: bash /tmp/p3/mk2.sh builds the debug page and serves it on http://127.0.0.1:8765"

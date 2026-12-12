@@ -1,0 +1,34 @@
+# test/ — 미리보기와 동작 검사 스크립트
+
+배포 전에 화면과 항공기 움직임을 확인할 때 쓰던 스크립트입니다. 일회성 작업 환경에서 만든 것이라 경로가 `/tmp/...`로 고정되어 있습니다. `setup.sh`가 그 폴더들을 다시 만들어 줍니다.
+
+필요한 것: Node.js와 Playwright(Chromium), Python 3. 일부 `.py`는 shapely와 matplotlib을 씁니다.
+
+```bash
+bash test/setup.sh        # /tmp/b10, /tmp/look5, /tmp/p3, /tmp/p4, /tmp/seq2 준비
+bash /tmp/p3/mk2.sh       # src/ 로 디버그 페이지를 만들어 http://127.0.0.1:8765 에서 서비스
+cd /tmp/p4
+node motion.js sim 95         # 시뮬레이션 95초: 후진, 급회전, 방향 튐, 포장면 이탈, 순간이동 횟수
+node motion.js /tmp/seq2 28   # 실제 스냅샷(30초 간격)을 재생하며 같은 검사
+node rem.js 80                # 화물·정비·원격 주기장 출발과 도착 강제 실행
+node ground.js sim 60         # 지상 항공기가 포장면 위에 있는지
+node go.js "420,-520,0.5;2600,900,0.9" 13 shot   # 화면 캡처 (x,y,배율; 시각 13 또는 22; 파일 접두어)
+node fps.js "420,-520,0.25"   # 프레임 속도
+```
+
+- 좌표는 공항 기준 미터이고 북쪽이 +y 입니다. 공항 중심은 대략 (420, -520) 입니다.
+- `map.json`을 바꿔 시험할 때는 `/tmp/look5/map.json`에 복사한 뒤 페이지를 다시 엽니다.
+- 수정 전 소스와 비교하려면 `SRCD=/경로/옛src bash /tmp/p3/mk2.sh` 로 만듭니다.
+
+| 폴더 | 내용 |
+|---|---|
+| `b10/` | `mk.sh`(디버그 빌드: 성능 로그와 `dbg.js` 삽입), `dbg.js`(`document.body.dataset.go="x,y,scale"` 로 화면 이동 등) |
+| `p3/` | `mk2.sh`(빌드 + `harness.js` 삽입 + 서버), `harness.js`(`window.__P`, `__MV`, `__ONE`, `__ONLYREM`, `__ARRREM`, `__tow`, `__sheet`), 연결 끊김(`carry.js`, `cont.js`), 견인(`tow.js`), 착륙(`ldg.js`), 휴대폰 화면(`phone.js`), 항공기 스프라이트 시트(`sheet.js`) |
+| `p4/` | 화면 캡처(`go.js`), 움직임(`motion.js`, `traj.js`, `one.js`), 포장면(`ground.js`), 주기장(`rem.js`, `tab.js`), 성능(`fps.js`), 유도로 그래프 점검(`ends.py`, `edg.js` 등) |
+| `seq2/` | `live` 브랜치의 실제 `live.json` 스냅샷 7개 (2026-12-11) |
+
+몇몇 스크립트는 당시에만 있던 파일(`/tmp/rw/…`, `/tmp/p3/real.json` 등)을 읽으므로 그대로는 돌지 않습니다. 디버그용 `__…` 훅은 배포본에 들어가면 안 됩니다. 배포 전 확인:
+
+```bash
+sh src/build.sh && grep -cE "DBG|__T\b|__PIP|__LC|__GO|__BK" index.html   # 0 이어야 함
+```

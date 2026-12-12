@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.goto('http://127.0.0.1:8765/index.html');await p.waitForTimeout(4000);
+console.log(await p.evaluate(()=>{const out=[];for(const q of[.5,1.5,4]){const t=performance.now();for(let h=0;h<360;h+=30)window.__sheet([['KAL','B77W',h,1]],[q],1);out.push(q+': '+((performance.now()-t)/12).toFixed(1)+' ms')}return out}));await b.close()})();

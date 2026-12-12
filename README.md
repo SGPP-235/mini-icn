@@ -51,6 +51,8 @@ You can also set `window.MINI_ICN_API` in a script before the page's own script 
 - `map.json` holds the vector map within 21.5 km of the airport (Overture Maps 2026-11-18, local metres, delta-encoded).
 - `hill.png` is the hillshade and `sea.png` the shallow-water and tidal-flat tint.
 - `tools/` holds the Python scripts that produced the data, kept for reference. They were written for a one-off sandbox, so their paths need adjusting before they run anywhere else.
+- `docs/HANDOFF.md` (한국어) explains the structure, the build and release steps, the map pipeline and the rules this project follows. Read it before continuing the work elsewhere.
+- `test/` holds the preview and motion-check scripts (Playwright); see `test/README.md`.
 
 ## 업데이트 기록
 
