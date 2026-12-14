@@ -32,6 +32,7 @@ const AL={KAL:['대한항공','#84c4ee','#84c4ee','#061766','kal','#d8dde2',['B7
  PAC:['폴라에어카고','#ffffff','#1d3a6b','#ffffff','dot','#e7e9ea',['B748','B744']],AIH:['에어인천','#ffffff','#0d5fa8','#ffffff','dot','#e7e9ea',['B738']],
  HKE:['홍콩익스프레스','#ffffff','#5b2a86','#ffffff','dot','#e7e9ea',['A21N','A20N','A320']],HYT:['YTO 카고 에어라인','#ffffff','#4a2c7d','#f0b323','dot','#e7e9ea',['B752','B763']]};
 // destinations by airline (IATA) and airport positions for headings
+const MERGED=Date.now()>=Date.UTC(2026,11,16,15); // 2026-12-17 00:00 KST 통합 대한항공 출범
 const DST={KAL:'NRT HND KIX FUK CTS NGO PVG PEK HKG TPE BKK SGN HAN SIN MNL CGK LAX JFK SFO SEA YVR LHR CDG FRA SYD DXB ATL',AAR:'NRT KIX FUK HKG PVG PEK TPE BKK SGN HAN SIN LAX JFK SFO FRA LHR SYD CEB',JJA:'NRT KIX FUK OKA CTS BKK DAD CEB MNL GUM SPN TPE HKG',
  TWB:'NRT KIX FUK OKA CTS DAD BKK TPE GUM SPN SYD',JNA:'NRT KIX FUK OKA CTS DAD BKK CEB GUM HNL',ABL:'KIX FUK NRT CEB DAD',ASV:'NRT KIX FUK OKA DAD TAG',ESR:'NRT KIX FUK BKK DAD TPE',APZ:'LAX JFK SFO NRT BKK HNL',
  CPA:'HKG',JAL:'NRT HND',ANA:'NRT HND',CES:'PVG SHA',CCA:'PEK TFU',CSN:'CAN SZX',SIA:'SIN',UAL:'SFO',DAL:'ATL DTW',UAE:'DXB',QTR:'DOH',DLH:'FRA MUC',AFR:'CDG',FDX:'MEM ANC',UPS:'ANC SDF',EVA:'TPE',VJC:'SGN HAN DAD',HVN:'SGN HAN',PAL:'MNL',THY:'IST',KLM:'AMS',PAC:'ANC',AIH:'KIX NRT PVG',HKE:'HKG',HYT:'HGH NKG'};
@@ -211,12 +212,12 @@ function treesOf(f){if(f.trees)return f.trees;const out=[],SP=11;let s=Math.floo
   for(let k=0;k+1<xs.length;k+=2)for(let x=xs[k]+r()*SP;x<xs[k+1];x+=SP*(.7+r()*.6)){const yy=y+(r()-.5)*SP*.9;if(r()<.1)continue;out.push([x,yy,6+r()*5,Math.floor(r()*TREE_N),depth(x,yy)])}}
  out.sort((a,b)=>a[4]-b[4]);return f.trees=out}
 // ---- simulation on the real taxiway network ----
-const alKeys=Object.keys(AL);
+const alKeys=Object.keys(AL).filter(k=>!(MERGED&&k==='AAR'));
 const isWide=t=>/^(B77|B78|B74|A33|A35|A38|B76|B772)/.test(t||'');
 // freighters use the cargo aprons, aircraft in maintenance belong to the home carriers, passenger gates get no all-cargo airline
-const CGO={KAL:['B748','B77L'],AAR:['B744','B763'],FDX:['B77L','B763'],UPS:['B748','B763'],PAC:['B748','B77L'],AIH:['B763','B738'],HYT:['B752','B763']},cgKeys=Object.keys(CGO),paxKeys=alKeys.filter(k=>!/^(FDX|UPS|PAC|AIH|HYT)$/.test(k));
+const CGO={KAL:MERGED?['B748','B77L','B744','B763']:['B748','B77L'],AAR:['B744','B763'],FDX:['B77L','B763'],UPS:['B748','B763'],PAC:['B748','B77L'],AIH:['B763','B738'],HYT:['B752','B763']},cgKeys=Object.keys(CGO).filter(k=>!(MERGED&&k==='AAR')),paxKeys=alKeys.filter(k=>!/^(FDX|UPS|PAC|AIH|HYT)$/.test(k));
 const isCgo=p=>!!p.cgo||/^(FDX|UPS|PAC|AIH|HYT|GTI|CLX|CKS|ABW|NCA|CKK|CAO|SQC|BOX|GEC|ABD|CJT|MSX|SOO|AZG|TAY|BCS)/.test(p.cs||'');
-function mkFlight(nar,kind){const cg=kind==='c',k=cg?pick(cgKeys):kind==='m'?pick(['KAL','KAL','AAR','AAR','JNA','JJA','TWB']):pick(paxKeys),a=AL[k];let ty=cg?pick(CGO[k]):pick(a[6]);if(nar&&isWide(ty))ty=pick((cg?CGO[k]:a[6]).filter(t=>!isWide(t)).concat(cg?['B738']:['A321','B738']));return{cs:k+(100+Math.floor(rnd()*8800)),al:k,t:ty,reg:'HL'+(7000+Math.floor(rnd()*999)),liv:1,org:dstOf(k),dst:'ICN',cgo:cg?1:0}}
+function mkFlight(nar,kind){const cg=kind==='c',k=cg?pick(cgKeys):kind==='m'?pick(MERGED?['KAL','KAL','KAL','KAL','JNA','JJA','TWB']:['KAL','KAL','AAR','AAR','JNA','JJA','TWB']):pick(paxKeys),a=AL[k];let ty=cg?pick(CGO[k]):pick(a[6]);if(nar&&isWide(ty))ty=pick((cg?CGO[k]:a[6]).filter(t=>!isWide(t)).concat(cg?['B738']:['A321','B738']));return{cs:k+(100+Math.floor(rnd()*8800)),al:k,t:ty,reg:'HL'+(7000+Math.floor(rnd()*999)),liv:1,org:dstOf(k),dst:'ICN',cgo:cg?1:0}}
 const gFree=g=>!g.occ&&!g.res&&g.blk.every(o=>!o.occ&&!o.res);
 function freeGate(){const f=gates.filter(g=>gFree(g)&&g.rem!=='m');return f.length?pick(f):null}
 // where an aircraft stops at a gate: the stand, moved back along the lead-in line when its nose would sit under the terminal roof
@@ -467,7 +468,7 @@ async function poll(){const now=Date.now();
  $('st').title='실시간 연결 실패: '+[...SERR].map(([k,v])=>k+' ('+v+')').join(', ');return false}
 // ---- stands (주기장) from the airport's own flight list, collected together with the live snapshot ----
 // IATA airline codes for matching ADS-B callsigns (ICAO) to flight numbers
-const IA={KAL:'KE',AAR:'OZ',JJA:'7C',JNA:'LJ',ASV:'RS',APZ:'YP',ABL:'BX',TWB:'TW',ESR:'ZE',EOK:'RF',AIH:'KJ',JAL:'JL',ANA:'NH',APJ:'MM',JJP:'GK',SJO:'IJ',TZP:'ZG',CES:'MU',CSN:'CZ',CCA:'CA',CHH:'HU',CXA:'MF',CSZ:'ZH',CQH:'9C',CDG:'SC',CSC:'3U',DKH:'HO',CPA:'CX',HKE:'UO',CRK:'HX',HYT:'YG',AMU:'NX',EVA:'BR',CAL:'CI',TTW:'IT',SJX:'JX',HVN:'VN',VJC:'VJ',PAL:'PR',CEB:'5J',TGW:'TR',SIA:'SQ',MAS:'MH',AXM:'AK',THA:'TG',AIQ:'FD',GIA:'GA',UAE:'EK',QTR:'QR',ETD:'EY',THY:'TK',DLH:'LH',AFR:'AF',KLM:'KL',BAW:'BA',FIN:'AY',UAL:'UA',DAL:'DL',AAL:'AA',ACA:'AC',QFA:'QF',ANZ:'NZ',ETH:'ET',UZB:'HY',MGL:'OM',KZR:'KC',LOT:'LO',AIC:'AI',ALK:'UL',RBA:'BI',FDX:'FX',UPS:'5X',PAC:'PO',GTI:'5Y',CKS:'K4',CLX:'CV',ABW:'RU',NCA:'KZ',HAL:'HA',SVA:'SV',ELY:'LY',VIR:'VS',SWR:'LX',AUA:'OS',ITY:'AZ',IBE:'IB',TAP:'TP'};
+const IA={KAL:'KE',AAR:MERGED?'KE':'OZ',JJA:'7C',JNA:'LJ',ASV:'RS',APZ:'YP',ABL:'BX',TWB:'TW',ESR:'ZE',EOK:'RF',AIH:'KJ',JAL:'JL',ANA:'NH',APJ:'MM',JJP:'GK',SJO:'IJ',TZP:'ZG',CES:'MU',CSN:'CZ',CCA:'CA',CHH:'HU',CXA:'MF',CSZ:'ZH',CQH:'9C',CDG:'SC',CSC:'3U',DKH:'HO',CPA:'CX',HKE:'UO',CRK:'HX',HYT:'YG',AMU:'NX',EVA:'BR',CAL:'CI',TTW:'IT',SJX:'JX',HVN:'VN',VJC:'VJ',PAL:'PR',CEB:'5J',TGW:'TR',SIA:'SQ',MAS:'MH',AXM:'AK',THA:'TG',AIQ:'FD',GIA:'GA',UAE:'EK',QTR:'QR',ETD:'EY',THY:'TK',DLH:'LH',AFR:'AF',KLM:'KL',BAW:'BA',FIN:'AY',UAL:'UA',DAL:'DL',AAL:'AA',ACA:'AC',QFA:'QF',ANZ:'NZ',ETH:'ET',UZB:'HY',MGL:'OM',KZR:'KC',LOT:'LO',AIC:'AI',ALK:'UL',RBA:'BI',FDX:'FX',UPS:'5X',PAC:'PO',GTI:'5Y',CKS:'K4',CLX:'CV',ABW:'RU',NCA:'KZ',HAL:'HA',SVA:'SV',ELY:'LY',VIR:'VS',SWR:'LX',AUA:'OS',ITY:'AZ',IBE:'IB',TAP:'TP'};
 const AI=Object.fromEntries(Object.entries(IA).map(([k,v])=>[v,k]));
 let FD=[];const GBY=new Map(),FBR=new Map(),FBF=new Map();
 const fdNo=f=>{const m=/^([A-Z0-9]{2})0*(\d+)([A-Z]?)$/.exec(f||'');return m?m[1]+m[2]+m[3]:f||''};

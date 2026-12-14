@@ -1,9 +1,9 @@
 // ---- panel ----
 let query='',phaseF='all',hoverId=null;
 const normQ=v=>String(v||'').toLowerCase().replace(/[\s\-→>]/g,'');
-function matchP(p){if(!query)return true;const q=normQ(query);return normQ([p.cs,p.al,alName(p),p.t,p.org,p.dst,p.gate,p.reg,PH[p.ph][0]].join(' ')).includes(q)}
+function matchP(p){if(!query)return true;const q=normQ(query);const hay=normQ([p.cs,p.al,alName(p),p.t,p.org,p.dst,p.gate,p.reg,PH[p.ph][0]].join(' '));return hay.includes(q)||(MERGED&&(q==='oz'||q==='아시아나'||q==='아시아나항공')&&(p.al==='KAL'||p.al==='AAR'))}
 function fmt(p){const d=Math.hypot(p.x,p.y)/1000;return{alt:p.ph==='park'||p.ph==='taxi'?'지상':Math.round(p.alt).toLocaleString('ko-KR')+' ft',d:d.toFixed(d<10?1:0)+' km'}}
-function alName(p){return p.al?AL[p.al][0]:'항공사 미확인'}
+function alName(p){if(!p.al)return'항공사 미확인';return MERGED&&p.al==='AAR'?'대한항공':AL[p.al][0]}
 const swc=p=>{if(!p.al)return'var(--mute)';const a=AL[p.al];return FINSTRIPES[a[4]]?FINSTRIPES[a[4]][0]:a[4]==='kal'?a[1]:a[2]==='#ffffff'?a[3]:a[2]};
 function card(){const p=planes.get(sel),el=$('card');if(!p){el.innerHTML='<p class="empty">지도나 목록에서 항공기를 누르면 정보가 나옵니다. 검색으로 찾을 수도 있어요.</p>';return}const f=fmt(p),ph=PH[p.ph];
  el.innerHTML=`<h2><span class="sw" style="background:${swc(p)}"></span><span class="mono">${esc(p.cs)}</span><span class="ph" style="color:${ph[1]}">${ph[0]}</span></h2>${p.org&&p.dst?`<p class="rt mono">${esc(p.org)} → ${esc(p.dst)}</p>`:''}<p class="al">${esc(alName(p))}${p.t?' · '+esc(p.t):''}${p.reg?' · '+esc(p.reg):''}</p>
