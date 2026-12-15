@@ -212,7 +212,7 @@ const UP=[HB*SB/KC,-HB*CB/KC],CAM=[-SB,CB],LIT=[Math.sin(LAZ),-Math.cos(LAZ)],SH
 const R0=20000;
 // liveries: [name, body, fin, accent, accentType, engine, types]
 const AL={KAL:['대한항공','#84c4ee','#84c4ee','#061766','kal','#d8dde2',['B77W','A333','B789','B78X','A388','B748','A21N','B38M','B739']],
- AAR:['아시아나항공','#dcd8d2','#d9d5ce','','aar','#cfd2d4',['A359','A333','A388','B772','A321','A21N','B77W']],
+ AAR:['아시아나항공','#dcd8d2','#ada497','','aar','#cfd2d4',['A359','A333','A388','B772','A321','A21N','B77W']],
  JJA:['제주항공','#ffffff','#ff6a00','#ffffff','dot','#ff6a00',['B738','B38M']],TWB:['티웨이항공','#ffffff','#d6004c','#ffffff','dot','#e7e9ea',['B738','A333']],
  JNA:['진에어','#ffffff','#9ccc3b','#2e2a5a','dot','#e7e9ea',['B738','B772']],ABL:['에어부산','#ffffff','#0072bc','#ffffff','dot','#0072bc',['A321','A21N']],
  ASV:['에어서울','#ffffff','#00b4ab','#ffffff','dot','#e7e9ea',['A321']],ESR:['이스타항공','#ffffff','#e60012','#ffffff','dot','#e7e9ea',['B738','B38M']],
@@ -1336,8 +1336,12 @@ for(const k in TY){const [L,S,F,sw,rc,tc,wy,en,el,ew,hs,fh,hump,tip]=TY[k],n=-L/
  if(hump>=.5)hp.roundRect(-F*.3,n+F*.9,F*.6,L*.72,F*.3);else if(hump)hp.ellipse(0,n+F*1.2+hump*L*.5,F*.33,hump*L*.55,0,0,7);
  const wh={sh:2.4,bw:2.5,sc:2.9,wl:2.7,cv:1.9,fe:2.4,w4:1.8,rk:0,no:0}[tip]||0;
  MODEL[k]={L,S,F,fh,ens,rc,fus,wing,stab,eng,pyl,intake,exh,win,flap,fair,hp,cone,tips,wh,y0,fin:[[0,.27*L,F*.92],[0,.47*L,F*.92],[0,.5*L,F*.92+fh*.95],[0,.4*L,F*.92+fh*.95]]}}
-const FINSTRIPES={aar:['#c8102e','#f28c28','#f2c12e','#2f6db3','#7a5c45'],uae:['#d71920','#00843d','#ffffff','#111111'],afr:['#002157','#ffffff','#e4002b']};
+const FINSTRIPES={uae:['#d71920','#00843d','#ffffff','#111111'],afr:['#002157','#ffffff','#e4002b']};
 function finPoint(Q,u,v){const a=[Q[0][0]+(Q[1][0]-Q[0][0])*u,Q[0][1]+(Q[1][1]-Q[0][1])*u],b=[Q[3][0]+(Q[2][0]-Q[3][0])*u,Q[3][1]+(Q[2][1]-Q[3][1])*u];return[a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v]}
+// Asiana tail (saekdong): colour regions traced from the airline's tail mark, in fin coordinates (u leading→trailing edge, v root→tip) over a grey base
+const AARFIN=[['#b00042',[-0.25,-0.15,-0.25,0.753,0.031,0.753,0.111,0.715,0.116,0.703,0.176,0.674,0.181,0.661,0.277,0.598,0.272,0.594,0.362,0.511,0.357,0.49,0.337,0.477,0.337,0.46,0.317,0.452,0.317,0.431,0.297,0.423,0.292,0.389,0.277,0.381,0.272,0.347,0.262,0.339,0.267,0.322,0.252,0.31,0.257,0.293,0.242,0.268,0.247,0.251,0.232,0.226,0.237,0.21,0.222,0.184,0.227,0.126,0.217,0.113,0.227,0.097,0.217,0.076,0.217,0.034,0.227,0.026,0.217,0.017,0.227,0.001,0.227,-0.15]],['#ee0010',[0.232,-0.15,0.232,0.001,0.222,0.017,0.232,0.026,0.222,0.034,0.222,0.076,0.232,0.097,0.222,0.113,0.232,0.126,0.227,0.184,0.242,0.21,0.237,0.226,0.252,0.251,0.247,0.268,0.262,0.293,0.257,0.31,0.272,0.322,0.267,0.339,0.277,0.347,0.282,0.381,0.297,0.389,0.302,0.423,0.322,0.431,0.322,0.452,0.342,0.46,0.342,0.477,0.367,0.498,0.402,0.46,0.397,0.456,0.417,0.439,0.412,0.435,0.437,0.414,0.432,0.41,0.472,0.356,0.467,0.347,0.482,0.335,0.482,0.314,0.513,0.268,0.508,0.26,0.518,0.251,0.533,0.189,0.518,0.184,0.523,0.18,0.508,0.164,0.482,0.155,0.487,0.151,0.432,0.101,0.437,0.097,0.407,0.072,0.407,0.055,0.372,0.009,0.382,-0.004,0.382,-0.15]],['#4f1f91',[0.392,-0.15,0.392,0.001,0.382,0.017,0.417,0.042,0.412,0.059,0.422,0.063,0.422,0.076,0.452,0.092,0.447,0.105,0.462,0.109,0.457,0.113,0.477,0.126,0.472,0.13,0.492,0.134,0.482,0.143,0.497,0.155,0.528,0.164,0.518,0.172,0.533,0.184,0.548,0.168,0.543,0.143,0.553,0.134,0.553,0.092,0.563,0.08,0.553,0.072,0.563,0.063,0.558,0.046,0.573,0.001,0.573,-0.15]],['#ffc625',[0.538,0.193,0.523,0.251,0.513,0.26,0.518,0.268,0.508,0.276,0.513,0.281,0.487,0.314,0.487,0.335,0.472,0.347,0.477,0.356,0.462,0.368,0.467,0.373,0.452,0.385,0.452,0.398,0.437,0.41,0.442,0.414,0.402,0.456,0.407,0.46,0.362,0.506,0.402,0.531,0.402,0.548,0.412,0.548,0.422,0.557,0.417,0.561,0.432,0.561,0.447,0.573,0.442,0.577,0.462,0.586,0.457,0.59,0.472,0.59,0.482,0.598,0.477,0.603,0.513,0.611,0.518,0.623,0.533,0.623,0.538,0.636,0.558,0.64,0.548,0.644,0.613,0.665,0.613,0.674,0.638,0.682,0.633,0.686,0.688,0.694,0.688,0.703,0.713,0.707,0.713,0.715,0.748,0.72,0.748,0.728,0.814,0.736,0.814,0.745,0.899,0.761,0.899,0.77,0.959,0.778,1.25,0.778,1.25,0.389,0.934,0.385,0.929,0.377,0.894,0.373,0.894,0.364,0.844,0.356,0.844,0.347,0.809,0.343,0.809,0.335,0.773,0.331,0.773,0.322,0.738,0.314,0.733,0.306,0.713,0.302,0.713,0.293,0.688,0.289,0.688,0.281,0.628,0.26,0.628,0.251,0.583,0.23,0.583,0.222,0.573,0.222,0.563,0.214,0.568,0.21,0.548,0.205]],['#270093',[0.578,-0.15,0.578,0.001,0.563,0.046,0.568,0.063,0.558,0.072,0.568,0.08,0.558,0.092,0.558,0.134,0.548,0.143,0.553,0.168,0.538,0.184,0.593,0.222,0.588,0.226,0.643,0.247,0.663,0.268,0.743,0.302,0.743,0.31,0.824,0.331,0.829,0.339,0.854,0.343,0.854,0.352,0.949,0.373,0.949,0.381,1.25,0.381,1.25,-0.15]]];
+function finAAR(g,Q,lw){g.fillStyle='#ada497';const a=finPoint(Q,-.3,-.2),b=finPoint(Q,1.3,-.2),c=finPoint(Q,1.3,1.2),d=finPoint(Q,-.3,1.2);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.lineTo(...d);g.fill();g.lineJoin='round';g.lineWidth=lw;
+ for(const [cl,pts] of AARFIN){g.fillStyle=g.strokeStyle=cl;g.beginPath();for(let i=0;i<pts.length;i+=2){const q=finPoint(Q,pts[i],pts[i+1]);i?g.lineTo(...q):g.moveTo(...q)}g.closePath();g.fill();g.stroke()}}
 const quadP=(g,Q)=>{g.beginPath();Q.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()};
 // ---- simplified tail logos, drawn in the fin's own frame: x runs front to back along the fin (metres), y runs up ----
 // Korean Air tail mark, traced from the user's reference (unit circle, y up)
@@ -1380,7 +1384,8 @@ const LG=(()=>{const D=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7
  aih:(g,r,H,L,fl)=>{g.strokeStyle='#ffffff';g.lineWidth=r*.26;g.beginPath();g.arc(-r*.3,-r*.8,r*1.3,Math.PI*.15,Math.PI*.55);g.stroke();D(g,r*.3,r*.6,r*.2,'#ffffff')},
  dot:(g,r,H,L,fl,p,acc)=>D(g,0,0,r*.85,acc)}})();
 function finArt(g,Q,md,p,at,acc,zs){g.save();quadP(g,Q);g.clip();
- if(FINSTRIPES[at]){const cols=FINSTRIPES[at];cols.forEach((c,i)=>{const v0=at==='aar'?.1+i*.085:.15+i*.18,v1=v0+(at==='aar'?.085:.18),a=finPoint(Q,-.2,v0),b=finPoint(Q,1.2,v0),c2=finPoint(Q,1.2,v1),d=finPoint(Q,-.2,v1);g.fillStyle=c;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c2);g.lineTo(...d);g.fill()})}
+ if(at==='aar')finAAR(g,Q,.6);
+ else if(FINSTRIPES[at]){const cols=FINSTRIPES[at];cols.forEach((c,i)=>{const v0=at==='aar'?.1+i*.085:.15+i*.18,v1=v0+(at==='aar'?.085:.18),a=finPoint(Q,-.2,v0),b=finPoint(Q,1.2,v0),c2=finPoint(Q,1.2,v1),d=finPoint(Q,-.2,v1);g.fillStyle=c;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c2);g.lineTo(...d);g.fill()})}
  else{const c=finPoint(Q,.5,.48),ch=.2*md.L,e1=[(Q[1][0]-Q[0][0])/ch,(Q[1][1]-Q[0][1])/ch],H=md.fh*.95,r=md.fh*.28,f=LG[(at==='dot'&&LG[(p.al||'').toLowerCase()])?(p.al||'').toLowerCase():at]||LG.dot;
   g.setTransform(DPR*e1[0],DPR*e1[1],0,-DPR*zs,DPR*c[0],DPR*c[1]);f(g,r,H,md.L*.2,e1[0]<0?-1:1,p,acc)}
  g.restore()}
@@ -1604,7 +1609,8 @@ function p3mesh(k){if(P3M[k])return P3M[k];
 function p3fin(k,ms,lv,p,at,acc,finC){const key=k+'|'+(p.al||'')+'|'+(p.liv?1:0);let t=P3X.get(key);if(t)return t;const L=ms.L,fh=ms.fh,ppm=Math.max(8,Math.min(40,260/Math.max(.23*L,fh))),y0=.27*L,zt=ms.zr+fh,w=Math.ceil(.24*L*ppm),h=Math.ceil((fh+1)*ppm);
  const Q=[[ (ms.fy[0]-y0)*ppm,(zt-ms.zr)*ppm],[(ms.fy[1]-y0)*ppm,(zt-ms.zr)*ppm],[(ms.fy[2]-y0)*ppm,0],[(ms.fy[3]-y0)*ppm,0]],out=[];
  for(const fl of[-1,1]){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=finC;g.fillRect(0,0,w,h);
-  if(FINSTRIPES[at]){const cols=FINSTRIPES[at];cols.forEach((cl,i)=>{const v0=at==='aar'?.1+i*.085:.15+i*.18,v1=v0+(at==='aar'?.085:.18),a=finPoint(Q,-.3,v0),b=finPoint(Q,1.3,v0),c2=finPoint(Q,1.3,v1),d=finPoint(Q,-.3,v1);g.fillStyle=cl;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c2);g.lineTo(...d);g.fill()})}
+  if(at==='aar')finAAR(g,Q,1.2);
+  else if(FINSTRIPES[at]){const cols=FINSTRIPES[at];cols.forEach((cl,i)=>{const v0=at==='aar'?.1+i*.085:.15+i*.18,v1=v0+(at==='aar'?.085:.18),a=finPoint(Q,-.3,v0),b=finPoint(Q,1.3,v0),c2=finPoint(Q,1.3,v1),d=finPoint(Q,-.3,v1);g.fillStyle=cl;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c2);g.lineTo(...d);g.fill()})}
   else{const cc=finPoint(Q,.5,.48),f=LG[(at==='dot'&&LG[(p.al||'').toLowerCase()])?(p.al||'').toLowerCase():at]||LG.dot;g.setTransform(ppm,0,0,-ppm,cc[0],cc[1]);try{f(g,fh*.28,fh*.95,L*.2,fl,p,acc)}catch(e){}g.setTransform(1,0,0,1,0,0)}
   out.push(g.getImageData(0,0,w,h).data)}
  t={w,h,ppm,y0,zt,d:out};P3X.set(key,t);return t}
@@ -1644,7 +1650,8 @@ function p3render(k,lv,gear,h,ppm,dpr){const ms=p3mesh(k),ca=Math.cos(h),sa=Math
   else[r,g,bb]=MAT[mat];
   // cartoon shading: light, mid and shadow tones (the shadow is a little cooler), plus a hard highlight on glossy parts
   const dif=Math.max(0,nx*Lx+ny*Ly+nz*Lz),hem=.5+.5*nz,sp=SP[mat],v=.38+.2*hem+.56*dif,hi=sp[0]>.3&&!glass&&nx*Hx+ny*Hy+nz*Hz>(mat===0?.972:.985);
-  const tone=v>.84?1.04:v>.62?.86:.64,cool=tone<.7?1:0;
+  // the Asiana tail art keeps its bright colours: no shadow tone on the fin
+  const tone=v>.84?1.04:v>.62||(mat===4&&lv.at==='aar')?.86:.64,cool=tone<.7?1:0;
   col[i*3]=Math.min(255,r*tone*(cool?.93:1)+(hi?46:0));col[i*3+1]=Math.min(255,g*tone*(cool?.96:1)+(hi?46:0));col[i*3+2]=Math.min(255,bb*tone*(cool?1.05:1)+(hi?46:0))}
  // ink lines: on the far side wherever another part (or a depth step of over 1.4 m) passes in front, and around the outline
  const Lpx=ppm*ms.L,rad=Math.max(1,Math.round((Lpx>260?1.5:1)*SS/2)),inkA=Math.max(.3,Math.min(.82,(Lpx-10)/90)),INK=[30,33,40],ink=new Uint8Array(NP),zT=1.4+3*rad/(ppm*f);
@@ -1665,7 +1672,7 @@ const normQ=v=>String(v||'').toLowerCase().replace(/[\s\-→>]/g,'');
 function matchP(p){if(!query)return true;const q=normQ(query);const hay=normQ([p.cs,p.al,alName(p),p.t,p.org,p.dst,p.gate,p.reg,PH[p.ph][0]].join(' '));return hay.includes(q)||(MERGED&&(q==='oz'||q==='아시아나'||q==='아시아나항공')&&(p.al==='KAL'||p.al==='AAR'))}
 function fmt(p){const d=Math.hypot(p.x,p.y)/1000;return{alt:p.ph==='park'||p.ph==='taxi'?'지상':Math.round(p.alt).toLocaleString('ko-KR')+' ft',d:d.toFixed(d<10?1:0)+' km'}}
 function alName(p){if(!p.al)return'항공사 미확인';return MERGED&&p.al==='AAR'?'대한항공':AL[p.al][0]}
-const swc=p=>{if(!p.al)return'var(--mute)';const a=AL[p.al];return FINSTRIPES[a[4]]?FINSTRIPES[a[4]][0]:a[4]==='kal'?a[1]:a[2]==='#ffffff'?a[3]:a[2]};
+const swc=p=>{if(!p.al)return'var(--mute)';const a=AL[p.al];return a[4]==='aar'?'#b00042':FINSTRIPES[a[4]]?FINSTRIPES[a[4]][0]:a[4]==='kal'?a[1]:a[2]==='#ffffff'?a[3]:a[2]};
 function card(){const p=planes.get(sel),el=$('card');if(!p){el.innerHTML='<p class="empty">지도나 목록에서 항공기를 누르면 정보가 나옵니다. 검색으로 찾을 수도 있어요.</p>';return}const f=fmt(p),ph=PH[p.ph];
  el.innerHTML=`<h2><span class="sw" style="background:${swc(p)}"></span><span class="mono">${esc(p.cs)}</span><span class="ph" style="color:${ph[1]}">${ph[0]}</span></h2>${p.org&&p.dst?`<p class="rt mono">${esc(p.org)} → ${esc(p.dst)}</p>`:''}<p class="al">${esc(alName(p))}${p.t?' · '+esc(p.t):''}${p.reg?' · '+esc(p.reg):''}</p>
  <div class="kv"><div>고도<b>${f.alt}</b></div><div>속도<b>${p.gs} kt</b></div><div>방위<b>${Math.round(p.trk||0)}°</b></div><div>공항까지<b>${f.d}</b></div><div>게이트<b>${esc(p.gate||(p.dest&&mode==='sim'?p.dest.id+' 예정':'–'))}</b></div><div>스쿽<b>${esc(p.sq||'–')}</b></div></div>${p.fd?`<p class="fd">${esc(fdLine(p.fd))}<br>주기장 <b>${esc(p.fd.st||'–')}</b>${p.fd.g&&p.fd.g!==p.fd.st?' · 탑승구 '+esc(p.fd.g):''}${p.fids?' · 운항정보 기준 위치':''}</p>`:''}<div class="cardBtns"><button data-act="follow" aria-pressed="${follow&&p.ph!=='park'}">${p.ph==='park'?'지도에서 보기':follow?'따라가는 중 · 멈추기':'이 항공기 따라가기'}</button><button data-act="close">선택 해제</button></div>`}
