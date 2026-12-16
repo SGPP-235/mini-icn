@@ -54,6 +54,12 @@ const dec=a=>{const o=new Float32Array(a.length);let x=0,y=0;for(let i=0;i<a.len
 function feat(rings,closed){const p=new Path2D();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const pts=[];for(const r of rings){const d=dec(r);pts.push(d);for(let i=0;i<d.length;i+=2){const x=d[i],y=d[i+1];i?p.lineTo(x,y):p.moveTo(x,y);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}if(closed)p.closePath()}return{p,pts,x0,y0,x1,y1,sz:Math.max(x1-x0,y1-y0)}}
 const polys=a=>a.map(r=>feat(r,true)),lines=a=>a.map(l=>feat([l],false));
 const depth=(px,py)=>-SB*px+CB*py;
+// the clip of a wrapping building's second pass at zoom s: the band of each screen column, widened sideways and up and down by a margin
+// (1.2 m plus about 1.6 screen pixels) so the wrapped building's outline, window strokes and edge smoothing are covered too
+const clipPath=(o,s)=>{const k=Math.round(Math.log2(s)*2);let p=o.cps.get(k);if(p)return p;const m=Math.min(8,1.2+1.6/Math.pow(2,k/2)),S=o.smp,st=Math.max(.5,m/2);p=new Path2D();let run=null;
+  const flush=()=>{if(run&&run.length>1){run.forEach(([u,t],i)=>{const x=CB*u-SB*t,y=SB*u+CB*t;i?p.lineTo(x,y):p.moveTo(x,y)});for(let i=run.length-1;i>=0;i--){const [u,,q]=run[i];p.lineTo(CB*u-SB*q,SB*u+CB*q)}p.closePath()}run=null};
+  let j0=0;for(let u=S[0][0]-m;u<=S[S.length-1][0]+m+1e-6;u+=st){while(j0<S.length&&S[j0][0]<u-m)j0++;let t=1e9,q=-1e9;for(let j=j0;j<S.length&&S[j][0]<=u+m;j++)if(S[j][1]!==null){if(S[j][1]<t)t=S[j][1];if(S[j][2]>q)q=S[j][2]}
+   if(t<q)(run||(run=[])).push([u,t-m,q+m]);else flush()}flush();o.cps.set(k,p);return p};
 // taxi graph
 const G={key:new Map(),x:[],y:[],adj:[],rw:[]};
 function node(x,y){const k=Math.round(x*10)+','+Math.round(y*10);let i=G.key.get(k);if(i==null){i=G.x.length;G.key.set(k,i);G.x.push(x);G.y.push(y);G.adj.push([]);G.rw.push(0)}return i}
@@ -170,19 +176,46 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
  {const v=M.bld.find(b=>b.kind==='t2v');if(v){let sxx=0,sxy=0,syy=0,n=0;const d=v.pts[0];for(let i=0;i<d.length;i+=2){const x=d[i]-v.cx,y=d[i+1]-v.cy;sxx+=x*x;sxy+=x*y;syy+=y*y;n++}M.t2ax=T.t2ax!=null?-T.t2ax:.5*Math.atan2(2*sxy,sxx-syy)}}
  const t2=M.bld.find(b=>b.kind==='t2');M.t2c=t2?[t2.cx,t2.cy]:[0,0];
  TOWER=D.tower&&D.tower[0]?{kind:'tower',px:D.tower[0][0],py:-D.tower[0][1],h:100,dp:depth(D.tower[0][0],-D.tower[0][1]),bx0:D.tower[0][0]-26,bx1:D.tower[0][0]+26,by0:-D.tower[0][1]-100,by1:-D.tower[0][1]+10,sz:30}:null;
- // draw order of ordinary buildings: pairs that overlap on screen are ordered by their footprints along the view direction (box centres misorder big next to small)
- {const OB=M.bld.filter(b=>b.pts&&!TERM_K[b.kind]&&!b.layer&&b.kind!=='deck'&&!b.z0),KH=HB/KC,C=new Map(),CS=60;
+ // draw order of buildings: pairs that overlap on screen are ordered by their footprints along the view direction (box centres misorder big next to small).
+ // Buildings standing on a roof (z0) take part too and come after their base. A building whose footprint lies both behind and in front of another's
+ // in the same screen column (an arm reaching into a notch) is drawn before it, then its front part again right after it, clipped to where they meet.
+ // Each "draw b before c" carries a weight (stacks, then wraps, then screen overlap); where the rules go round in a circle the lightest one is dropped.
+ {const OB=M.bld.filter(b=>b.pts&&!TERM_K[b.kind]&&!b.layer&&b.kind!=='deck'),KH=HB/KC,C=new Map(),CS=60,WR=[],EW=new Map();
+  const add=(b,c,w)=>{let m=EW.get(b);if(!m)EW.set(b,m=new Map());if(!m.has(c))(b.fr||(b.fr=[])).push(c);m.set(c,Math.max(m.get(c)||0,w))},del=(b,c)=>{const m=EW.get(b);if(m)m.delete(c)},has=(b,c)=>{const m=EW.get(b);return!!m&&m.has(c)};
   for(const b of OB){let a0=1e9,a1=-1e9,d0=1e9,d1=-1e9;for(const d of b.pts)for(let i=0;i<d.length;i+=2){const a=CB*d[i]+SB*d[i+1],e=-SB*d[i]+CB*d[i+1];if(a<a0)a0=a;if(a>a1)a1=a;if(e<d0)d0=e;if(e>d1)d1=e}Object.assign(b,{a0,a1,d0,d1,tp:d0-b.h*KH,fr:[],dp0:b.dp});
    for(let i=Math.floor(a0/CS);i<=Math.floor(a1/CS);i++)for(let j=Math.floor(b.tp/CS);j<=Math.floor(d1/CS);j++){const k=i*65536+j;let c=C.get(k);if(!c)C.set(k,c=[]);c.push(b)}}
-  const cut=(b,u)=>{let lo=1e9,hi=-1e9;for(const d of b.pts)for(let i=0;i<d.length-2;i+=2){const ax=d[i],ay=d[i+1],bx=d[i+2],by=d[i+3],ua=CB*ax+SB*ay,ub=CB*bx+SB*by;if(ua===ub||(ua-u)*(ub-u)>0)continue;const t=(u-ua)/(ub-ua),e=-SB*(ax+(bx-ax)*t)+CB*(ay+(by-ay)*t);if(e<lo)lo=e;if(e>hi)hi=e}return[lo,hi]};
+  // the footprint's spans along the screen column u, as [back edge, front edge] pairs from back to front
+  const span=(b,u)=>{const o=[];for(const d of b.pts)for(let i=0;i<d.length-2;i+=2){const ax=d[i],ay=d[i+1],bx=d[i+2],by=d[i+3],ua=CB*ax+SB*ay,ub=CB*bx+SB*by;if(ua===ub||(ua-u)*(ub-u)>0)continue;const t=(u-ua)/(ub-ua);o.push(-SB*(ax+(bx-ax)*t)+CB*(ay+(by-ay)*t))}o.sort((x,y)=>x-y);
+   if(o.length%2)return o.length?[[o[0],o[o.length-1]]]:[];const r=[];for(let i=0;i<o.length;i+=2)r.push([o[i],o[i+1]]);return r};
+  // does W have parts both behind and in front of A in this column, and none inside A's depth range?
+  const wraps=(W,A)=>{const l=A[0][0],h=A[A.length-1][1];let bk=0,fw=0;for(const [p,q] of W){if(q<=l+.5)bk=1;else if(p>=h-.5)fw=1;else return 0}return bk&&fw};
   const seen=new Set();for(const c of C.values())for(let x=0;x<c.length;x++)for(let y=x+1;y<c.length;y++){const A=c[x],B=c[y],o0=Math.max(A.a0,B.a0),o1=Math.min(A.a1,B.a1);if(o1-o0<.3||Math.max(A.tp,B.tp)>=Math.min(A.d1,B.d1))continue;
-   const id=A.dp0<B.dp0?A.dp0+':'+B.dp0:B.dp0+':'+A.dp0;if(seen.has(id))continue;seen.add(id);let v=0;
-   for(const f of[.2,.5,.8]){const u=o0+(o1-o0)*f,[la,ha]=cut(A,u),[lb,hb]=cut(B,u);if(la>ha||lb>hb)continue;if(ha<=lb+.5)v--;else if(hb<=la+.5)v++}
-   if(v<0)A.fr.push(B);else if(v>0)B.fr.push(A)}
-  OB.sort((a,b)=>a.dp-b.dp);for(let n=0;n<40;n++){let ch=0;for(const b of OB)for(const c of b.fr)if(c.dp<=b.dp){c.dp=b.dp+.01;ch++}if(!ch)break}}
- // a building that stands on another's roof (z0) is drawn right after it, lowest first
- {const ST=M.bld.filter(b=>b.z0&&b.pts&&!b.layer).sort((a,b)=>a.z0-b.z0);for(const t of ST){const Q=[];for(let i=1;i<6;i++)for(let j=1;j<6;j++){const x=t.x0+(t.x1-t.x0)*i/6,y=t.y0+(t.y1-t.y0)*j/6;if(PIP.isPointInPath(t.p,x,y,'evenodd'))Q.push([x,y])}let base=null,bn=0;
-  for(const b of M.bld){if(b===t||!b.pts||b.layer||(b.z0||0)>=t.z0||b.h>t.z0+.6||b.x1<t.x0||b.x0>t.x1||b.y1<t.y0||b.y0>t.y1)continue;const n=Q.filter(q=>PIP.isPointInPath(b.p,q[0],q[1],'evenodd')).length;if(n>bn||n&&n===bn&&b.h>base.h){bn=n;base=b}}if(base){t.dp=Math.max(t.dp,base.dp+.004);t.base=base;(base.fr||(base.fr=[])).push(t)}}}
+   const id=A.dp0<B.dp0?A.dp0+':'+B.dp0:B.dp0+':'+A.dp0;if(seen.has(id))continue;seen.add(id);let v=0,wa=0,wb=0;
+   for(let f=.1;f<.95;f+=.1){const u=o0+(o1-o0)*f+.013,sa=span(A,u),sb=span(B,u);if(!sa.length||!sb.length)continue;const la=sa[0][0],ha=sa[sa.length-1][1],lb=sb[0][0],hb=sb[sb.length-1][1];
+    if(ha<=lb+.5)v--;else if(hb<=la+.5)v++;else if(wraps(sb,sa))wb++;else if(wraps(sa,sb))wa++}
+   const w=(o1-o0)*Math.min(A.h,B.h)*Math.abs(v);if(wb&&!wa){add(B,A,1e8);WR.push([B,A])}else if(wa&&!wb){add(A,B,1e8);WR.push([A,B])}else if(v<0)add(A,B,w);else if(v>0)add(B,A,w)}
+  // a building that stands on another's roof (z0) comes after it
+  const ST=M.bld.filter(b=>b.z0&&b.pts&&!b.layer).sort((a,b)=>a.z0-b.z0),N=new Set(OB),kids=new Map();for(const t of ST){const Q=[];for(let i=1;i<6;i++)for(let j=1;j<6;j++){const x=t.x0+(t.x1-t.x0)*i/6,y=t.y0+(t.y1-t.y0)*j/6;if(PIP.isPointInPath(t.p,x,y,'evenodd'))Q.push([x,y])}let base=null,bn=0;
+   for(const b of M.bld){if(b===t||!b.pts||b.layer||(b.z0||0)>=t.z0||b.h>t.z0+.6||b.x1<t.x0||b.x0>t.x1||b.y1<t.y0||b.y0>t.y1)continue;const n=Q.filter(q=>PIP.isPointInPath(b.p,q[0],q[1],'evenodd')).length;if(n>bn||n&&n===bn&&b.h>base.h){bn=n;base=b}}
+   if(base){t.base=base;add(base,t,1e9);N.add(base);N.add(t);let k=kids.get(base);if(!k)kids.set(base,k=[]);k.push(t)}}
+  // whatever stands on a wrapped building is wrapped with it: its order against the wrapper comes from the two passes
+  for(const w of WR){const [W,A]=w,D=[],st=[A];while(st.length)for(const t of kids.get(st.pop())||[]){D.push(t);st.push(t)}w.push(D);for(const t of D){del(W,t);del(t,W)}}
+  // break circles: depth-first search; at a back edge drop the lightest rule on the circle and step back to it
+  {const col=new Map();for(const s0 of N){if(col.get(s0))continue;const st=[[s0,0]];col.set(s0,1);
+    while(st.length){const top=st[st.length-1],b=top[0],fr=b.fr||[];if(top[1]>=fr.length){col.set(b,2);st.pop();continue}const c=fr[top[1]++];if(!has(b,c))continue;const cc=col.get(c);
+     if(!cc){col.set(c,1);st.push([c,0]);continue}if(cc!==1)continue;let i0=st.findIndex(e=>e[0]===c),mi=st.length-1,mw=EW.get(b).get(c);
+     for(let i=i0;i<st.length-1;i++){const x=EW.get(st[i][0]).get(st[i+1][0]);if(x<mw){mw=x;mi=i}}
+     if(mi===st.length-1){del(b,c);continue}del(st[mi][0],st[mi+1][0]);while(st.length>mi+1)col.delete(st.pop()[0])}}}
+  for(const b of N)if(b.fr)b.fr=b.fr.filter(c=>has(b,c));
+  // push each building in front of everything that must be drawn before it, in topological order
+  {const ind=new Map();for(const b of N)for(const c of b.fr||[])ind.set(c,(ind.get(c)||0)+1);const q=[...N].filter(b=>!ind.get(b));
+   for(let i=0;i<q.length;i++){const b=q[i];for(const c of b.fr||[]){if(c.dp<=b.dp)c.dp=b.dp+.01;const n=ind.get(c)-1;ind.set(c,n);if(!n)q.push(c)}}}
+  // the second pass of a wrapping building: its rendering again, clipped to the screen band where its front part covers the wrapped building and what stands on it
+  WR.sort((p,q)=>(p[0].z0||0)-(q[0].z0||0)||p[0].dp-q[0].dp);const nA=new Map();
+  for(const [W,A,D] of WR){if(!has(W,A))continue;const o0=Math.max(A.a0,W.a0),o1=Math.min(A.a1,W.a1),hT=Math.max(A.h,...D.map(t=>t.h)),U=[];for(let u=o0;u<o1;u+=1.5)U.push(u);for(const b of[A,W])for(const d of b.pts)for(let i=0;i<d.length;i+=2){const u=CB*d[i]+SB*d[i+1];if(u>o0&&u<o1)U.push(u-.03,u+.03)}U.push(o1);U.sort((x,y)=>x-y);
+   const S=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const u of U){const sa=span(A,u),sw=span(W,u);let t=null,q=null;if(sa.length){const la=sa[0][0],ha=sa[sa.length-1][1],f=sw.find(s=>s[0]>=ha-.5);if(f){q=ha-(A.z0||0)*KH;t=Math.max(f[0]-W.h*KH,la-hT*KH);if(t>=q)t=q=null}}
+    S.push([u,t,q]);if(t!==null)for(const e of[t,q]){const x=CB*u-SB*e,y=SB*u+CB*e;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}
+   if(x0>x1)continue;const k=(nA.get(A)||0)+1;nA.set(A,k);const DW=[],sw=[W];while(sw.length)for(const t of kids.get(sw.pop())||[]){DW.push(t);sw.push(t)}const o={kind:'clip',of:W,stk:[W,...DW.sort((p,q)=>p.dp-q.dp)],smp:S,cps:new Map(),h:W.h,sz:W.sz,dp:Math.max(A.dp,...D.map(t=>t.dp))+k*1e-5,bx0:x0-9,bx1:x1+9,by0:y0-9,by1:y1+9,fr:W.fr};A.fr.push(o);for(const t of D)t.fr.push(o);M.bld.push(o)}}
  if(TOWER)M.bld.push(TOWER);M.bld.sort((a,b)=>a.dp-b.dp);
  // spatial grid for occlusion of parked aircraft
  M.grid=new Map();for(const b of M.bld){if(b.h<8&&b.kind!=='t1')continue;for(let gx=Math.floor(b.bx0/250);gx<=Math.floor(b.bx1/250);gx++)for(let gy=Math.floor(b.by0/250);gy<=Math.floor(b.by1/250);gy++){const k=gx+','+gy;if(!M.grid.has(k))M.grid.set(k,[]);M.grid.get(k).push(b)}}

@@ -27,8 +27,8 @@ node wxq.js                             # 노을·새벽·비·안개·눈·낮�
 | 폴더 | 내용 |
 |---|---|
 | `b10/` | `mk.sh`(디버그 빌드: 성능 로그와 `dbg.js` 삽입), `dbg.js`(`document.body.dataset.go="x,y,scale"` 로 화면 이동 등) |
-| `p3/` | `mk2.sh`(빌드 + `harness.js` 삽입 + 서버), `harness.js`(`window.__P`, `__MV`, `__ONE`, `__ONLYREM`, `__ARRREM`, `__tow`, `__sheet`), 연결 끊김(`carry.js`, `cont.js`), 견인(`tow.js`), 착륙(`ldg.js`), 휴대폰 화면(`phone.js`), 항공기 스프라이트 시트(`sheet.js`) |
-| `p4/` | 화면 캡처(`go.js`), 움직임(`motion.js`, `traj.js`, `one.js`), 포장면(`ground.js`), 주기장(`rem.js`, `tab.js`), 성능(`fps.js`), 유도로 그래프 점검(`ends.py`, `edg.js` 등) |
+| `p3/` | `mk2.sh`(빌드 + `harness.js` 삽입 + 서버), `harness.js`(`window.__P`, `__MV`, `__ONE`, `__ONLYREM`, `__ARRREM`, `__tow`, `__sheet`; v60: 건물 순서 점검 `__ORD`, `__PAIR`, `__CL`, `__DR`), `mk3.sh`(순환에서 버린 순서 규칙을 `window.__DROP`으로 노출하는 빌드), 연결 끊김(`carry.js`, `cont.js`), 견인(`tow.js`), 착륙(`ldg.js`), 휴대폰 화면(`phone.js`), 항공기 스프라이트 시트(`sheet.js`) |
+| `p4/` | 화면 캡처(`go.js`), 움직임(`motion.js`, `traj.js`, `one.js`), 포장면(`ground.js`), 주기장(`rem.js`, `tab.js`), 성능(`fps.js`), 유도로 그래프 점검(`ends.py`, `edg.js` 등), 건물 순서(v60: `ord.js` 화면 겹침 쌍의 앞뒤 오류, `clips2.js` 감싸기 목록, `drop.js` 버린 규칙(mk3 빌드), `vol.py`/`near2.py` 바닥·부피 겹침, `preptime.sh`+`con.js` 순서 계산 시간, `base3.js` 플래그 넣은 정적 층 시간) |
 | `seq2/` | `live` 브랜치의 실제 `live.json` 스냅샷 7개 (2026-12-11) |
 
 몇몇 스크립트는 당시에만 있던 파일(`/tmp/rw/…`, `/tmp/p3/real.json` 등)을 읽으므로 그대로는 돌지 않습니다. 디버그용 `__…` 훅은 배포본에 들어가면 안 됩니다. 배포 전 확인:

@@ -252,6 +252,12 @@ const dec=a=>{const o=new Float32Array(a.length);let x=0,y=0;for(let i=0;i<a.len
 function feat(rings,closed){const p=new Path2D();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const pts=[];for(const r of rings){const d=dec(r);pts.push(d);for(let i=0;i<d.length;i+=2){const x=d[i],y=d[i+1];i?p.lineTo(x,y):p.moveTo(x,y);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}if(closed)p.closePath()}return{p,pts,x0,y0,x1,y1,sz:Math.max(x1-x0,y1-y0)}}
 const polys=a=>a.map(r=>feat(r,true)),lines=a=>a.map(l=>feat([l],false));
 const depth=(px,py)=>-SB*px+CB*py;
+// the clip of a wrapping building's second pass at zoom s: the band of each screen column, widened sideways and up and down by a margin
+// (1.2 m plus about 1.6 screen pixels) so the wrapped building's outline, window strokes and edge smoothing are covered too
+const clipPath=(o,s)=>{const k=Math.round(Math.log2(s)*2);let p=o.cps.get(k);if(p)return p;const m=Math.min(8,1.2+1.6/Math.pow(2,k/2)),S=o.smp,st=Math.max(.5,m/2);p=new Path2D();let run=null;
+  const flush=()=>{if(run&&run.length>1){run.forEach(([u,t],i)=>{const x=CB*u-SB*t,y=SB*u+CB*t;i?p.lineTo(x,y):p.moveTo(x,y)});for(let i=run.length-1;i>=0;i--){const [u,,q]=run[i];p.lineTo(CB*u-SB*q,SB*u+CB*q)}p.closePath()}run=null};
+  let j0=0;for(let u=S[0][0]-m;u<=S[S.length-1][0]+m+1e-6;u+=st){while(j0<S.length&&S[j0][0]<u-m)j0++;let t=1e9,q=-1e9;for(let j=j0;j<S.length&&S[j][0]<=u+m;j++)if(S[j][1]!==null){if(S[j][1]<t)t=S[j][1];if(S[j][2]>q)q=S[j][2]}
+   if(t<q)(run||(run=[])).push([u,t-m,q+m]);else flush()}flush();o.cps.set(k,p);return p};
 // taxi graph
 const G={key:new Map(),x:[],y:[],adj:[],rw:[]};
 function node(x,y){const k=Math.round(x*10)+','+Math.round(y*10);let i=G.key.get(k);if(i==null){i=G.x.length;G.key.set(k,i);G.x.push(x);G.y.push(y);G.adj.push([]);G.rw.push(0)}return i}
@@ -368,19 +374,46 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
  {const v=M.bld.find(b=>b.kind==='t2v');if(v){let sxx=0,sxy=0,syy=0,n=0;const d=v.pts[0];for(let i=0;i<d.length;i+=2){const x=d[i]-v.cx,y=d[i+1]-v.cy;sxx+=x*x;sxy+=x*y;syy+=y*y;n++}M.t2ax=T.t2ax!=null?-T.t2ax:.5*Math.atan2(2*sxy,sxx-syy)}}
  const t2=M.bld.find(b=>b.kind==='t2');M.t2c=t2?[t2.cx,t2.cy]:[0,0];
  TOWER=D.tower&&D.tower[0]?{kind:'tower',px:D.tower[0][0],py:-D.tower[0][1],h:100,dp:depth(D.tower[0][0],-D.tower[0][1]),bx0:D.tower[0][0]-26,bx1:D.tower[0][0]+26,by0:-D.tower[0][1]-100,by1:-D.tower[0][1]+10,sz:30}:null;
- // draw order of ordinary buildings: pairs that overlap on screen are ordered by their footprints along the view direction (box centres misorder big next to small)
- {const OB=M.bld.filter(b=>b.pts&&!TERM_K[b.kind]&&!b.layer&&b.kind!=='deck'&&!b.z0),KH=HB/KC,C=new Map(),CS=60;
+ // draw order of buildings: pairs that overlap on screen are ordered by their footprints along the view direction (box centres misorder big next to small).
+ // Buildings standing on a roof (z0) take part too and come after their base. A building whose footprint lies both behind and in front of another's
+ // in the same screen column (an arm reaching into a notch) is drawn before it, then its front part again right after it, clipped to where they meet.
+ // Each "draw b before c" carries a weight (stacks, then wraps, then screen overlap); where the rules go round in a circle the lightest one is dropped.
+ {const OB=M.bld.filter(b=>b.pts&&!TERM_K[b.kind]&&!b.layer&&b.kind!=='deck'),KH=HB/KC,C=new Map(),CS=60,WR=[],EW=new Map();
+  const add=(b,c,w)=>{let m=EW.get(b);if(!m)EW.set(b,m=new Map());if(!m.has(c))(b.fr||(b.fr=[])).push(c);m.set(c,Math.max(m.get(c)||0,w))},del=(b,c)=>{const m=EW.get(b);if(m)m.delete(c)},has=(b,c)=>{const m=EW.get(b);return!!m&&m.has(c)};
   for(const b of OB){let a0=1e9,a1=-1e9,d0=1e9,d1=-1e9;for(const d of b.pts)for(let i=0;i<d.length;i+=2){const a=CB*d[i]+SB*d[i+1],e=-SB*d[i]+CB*d[i+1];if(a<a0)a0=a;if(a>a1)a1=a;if(e<d0)d0=e;if(e>d1)d1=e}Object.assign(b,{a0,a1,d0,d1,tp:d0-b.h*KH,fr:[],dp0:b.dp});
    for(let i=Math.floor(a0/CS);i<=Math.floor(a1/CS);i++)for(let j=Math.floor(b.tp/CS);j<=Math.floor(d1/CS);j++){const k=i*65536+j;let c=C.get(k);if(!c)C.set(k,c=[]);c.push(b)}}
-  const cut=(b,u)=>{let lo=1e9,hi=-1e9;for(const d of b.pts)for(let i=0;i<d.length-2;i+=2){const ax=d[i],ay=d[i+1],bx=d[i+2],by=d[i+3],ua=CB*ax+SB*ay,ub=CB*bx+SB*by;if(ua===ub||(ua-u)*(ub-u)>0)continue;const t=(u-ua)/(ub-ua),e=-SB*(ax+(bx-ax)*t)+CB*(ay+(by-ay)*t);if(e<lo)lo=e;if(e>hi)hi=e}return[lo,hi]};
+  // the footprint's spans along the screen column u, as [back edge, front edge] pairs from back to front
+  const span=(b,u)=>{const o=[];for(const d of b.pts)for(let i=0;i<d.length-2;i+=2){const ax=d[i],ay=d[i+1],bx=d[i+2],by=d[i+3],ua=CB*ax+SB*ay,ub=CB*bx+SB*by;if(ua===ub||(ua-u)*(ub-u)>0)continue;const t=(u-ua)/(ub-ua);o.push(-SB*(ax+(bx-ax)*t)+CB*(ay+(by-ay)*t))}o.sort((x,y)=>x-y);
+   if(o.length%2)return o.length?[[o[0],o[o.length-1]]]:[];const r=[];for(let i=0;i<o.length;i+=2)r.push([o[i],o[i+1]]);return r};
+  // does W have parts both behind and in front of A in this column, and none inside A's depth range?
+  const wraps=(W,A)=>{const l=A[0][0],h=A[A.length-1][1];let bk=0,fw=0;for(const [p,q] of W){if(q<=l+.5)bk=1;else if(p>=h-.5)fw=1;else return 0}return bk&&fw};
   const seen=new Set();for(const c of C.values())for(let x=0;x<c.length;x++)for(let y=x+1;y<c.length;y++){const A=c[x],B=c[y],o0=Math.max(A.a0,B.a0),o1=Math.min(A.a1,B.a1);if(o1-o0<.3||Math.max(A.tp,B.tp)>=Math.min(A.d1,B.d1))continue;
-   const id=A.dp0<B.dp0?A.dp0+':'+B.dp0:B.dp0+':'+A.dp0;if(seen.has(id))continue;seen.add(id);let v=0;
-   for(const f of[.2,.5,.8]){const u=o0+(o1-o0)*f,[la,ha]=cut(A,u),[lb,hb]=cut(B,u);if(la>ha||lb>hb)continue;if(ha<=lb+.5)v--;else if(hb<=la+.5)v++}
-   if(v<0)A.fr.push(B);else if(v>0)B.fr.push(A)}
-  OB.sort((a,b)=>a.dp-b.dp);for(let n=0;n<40;n++){let ch=0;for(const b of OB)for(const c of b.fr)if(c.dp<=b.dp){c.dp=b.dp+.01;ch++}if(!ch)break}}
- // a building that stands on another's roof (z0) is drawn right after it, lowest first
- {const ST=M.bld.filter(b=>b.z0&&b.pts&&!b.layer).sort((a,b)=>a.z0-b.z0);for(const t of ST){const Q=[];for(let i=1;i<6;i++)for(let j=1;j<6;j++){const x=t.x0+(t.x1-t.x0)*i/6,y=t.y0+(t.y1-t.y0)*j/6;if(PIP.isPointInPath(t.p,x,y,'evenodd'))Q.push([x,y])}let base=null,bn=0;
-  for(const b of M.bld){if(b===t||!b.pts||b.layer||(b.z0||0)>=t.z0||b.h>t.z0+.6||b.x1<t.x0||b.x0>t.x1||b.y1<t.y0||b.y0>t.y1)continue;const n=Q.filter(q=>PIP.isPointInPath(b.p,q[0],q[1],'evenodd')).length;if(n>bn||n&&n===bn&&b.h>base.h){bn=n;base=b}}if(base){t.dp=Math.max(t.dp,base.dp+.004);t.base=base;(base.fr||(base.fr=[])).push(t)}}}
+   const id=A.dp0<B.dp0?A.dp0+':'+B.dp0:B.dp0+':'+A.dp0;if(seen.has(id))continue;seen.add(id);let v=0,wa=0,wb=0;
+   for(let f=.1;f<.95;f+=.1){const u=o0+(o1-o0)*f+.013,sa=span(A,u),sb=span(B,u);if(!sa.length||!sb.length)continue;const la=sa[0][0],ha=sa[sa.length-1][1],lb=sb[0][0],hb=sb[sb.length-1][1];
+    if(ha<=lb+.5)v--;else if(hb<=la+.5)v++;else if(wraps(sb,sa))wb++;else if(wraps(sa,sb))wa++}
+   const w=(o1-o0)*Math.min(A.h,B.h)*Math.abs(v);if(wb&&!wa){add(B,A,1e8);WR.push([B,A])}else if(wa&&!wb){add(A,B,1e8);WR.push([A,B])}else if(v<0)add(A,B,w);else if(v>0)add(B,A,w)}
+  // a building that stands on another's roof (z0) comes after it
+  const ST=M.bld.filter(b=>b.z0&&b.pts&&!b.layer).sort((a,b)=>a.z0-b.z0),N=new Set(OB),kids=new Map();for(const t of ST){const Q=[];for(let i=1;i<6;i++)for(let j=1;j<6;j++){const x=t.x0+(t.x1-t.x0)*i/6,y=t.y0+(t.y1-t.y0)*j/6;if(PIP.isPointInPath(t.p,x,y,'evenodd'))Q.push([x,y])}let base=null,bn=0;
+   for(const b of M.bld){if(b===t||!b.pts||b.layer||(b.z0||0)>=t.z0||b.h>t.z0+.6||b.x1<t.x0||b.x0>t.x1||b.y1<t.y0||b.y0>t.y1)continue;const n=Q.filter(q=>PIP.isPointInPath(b.p,q[0],q[1],'evenodd')).length;if(n>bn||n&&n===bn&&b.h>base.h){bn=n;base=b}}
+   if(base){t.base=base;add(base,t,1e9);N.add(base);N.add(t);let k=kids.get(base);if(!k)kids.set(base,k=[]);k.push(t)}}
+  // whatever stands on a wrapped building is wrapped with it: its order against the wrapper comes from the two passes
+  for(const w of WR){const [W,A]=w,D=[],st=[A];while(st.length)for(const t of kids.get(st.pop())||[]){D.push(t);st.push(t)}w.push(D);for(const t of D){del(W,t);del(t,W)}}
+  // break circles: depth-first search; at a back edge drop the lightest rule on the circle and step back to it
+  {const col=new Map();for(const s0 of N){if(col.get(s0))continue;const st=[[s0,0]];col.set(s0,1);
+    while(st.length){const top=st[st.length-1],b=top[0],fr=b.fr||[];if(top[1]>=fr.length){col.set(b,2);st.pop();continue}const c=fr[top[1]++];if(!has(b,c))continue;const cc=col.get(c);
+     if(!cc){col.set(c,1);st.push([c,0]);continue}if(cc!==1)continue;let i0=st.findIndex(e=>e[0]===c),mi=st.length-1,mw=EW.get(b).get(c);
+     for(let i=i0;i<st.length-1;i++){const x=EW.get(st[i][0]).get(st[i+1][0]);if(x<mw){mw=x;mi=i}}
+     if(mi===st.length-1){del(b,c);continue}del(st[mi][0],st[mi+1][0]);while(st.length>mi+1)col.delete(st.pop()[0])}}}
+  for(const b of N)if(b.fr)b.fr=b.fr.filter(c=>has(b,c));
+  // push each building in front of everything that must be drawn before it, in topological order
+  {const ind=new Map();for(const b of N)for(const c of b.fr||[])ind.set(c,(ind.get(c)||0)+1);const q=[...N].filter(b=>!ind.get(b));
+   for(let i=0;i<q.length;i++){const b=q[i];for(const c of b.fr||[]){if(c.dp<=b.dp)c.dp=b.dp+.01;const n=ind.get(c)-1;ind.set(c,n);if(!n)q.push(c)}}}
+  // the second pass of a wrapping building: its rendering again, clipped to the screen band where its front part covers the wrapped building and what stands on it
+  WR.sort((p,q)=>(p[0].z0||0)-(q[0].z0||0)||p[0].dp-q[0].dp);const nA=new Map();
+  for(const [W,A,D] of WR){if(!has(W,A))continue;const o0=Math.max(A.a0,W.a0),o1=Math.min(A.a1,W.a1),hT=Math.max(A.h,...D.map(t=>t.h)),U=[];for(let u=o0;u<o1;u+=1.5)U.push(u);for(const b of[A,W])for(const d of b.pts)for(let i=0;i<d.length;i+=2){const u=CB*d[i]+SB*d[i+1];if(u>o0&&u<o1)U.push(u-.03,u+.03)}U.push(o1);U.sort((x,y)=>x-y);
+   const S=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const u of U){const sa=span(A,u),sw=span(W,u);let t=null,q=null;if(sa.length){const la=sa[0][0],ha=sa[sa.length-1][1],f=sw.find(s=>s[0]>=ha-.5);if(f){q=ha-(A.z0||0)*KH;t=Math.max(f[0]-W.h*KH,la-hT*KH);if(t>=q)t=q=null}}
+    S.push([u,t,q]);if(t!==null)for(const e of[t,q]){const x=CB*u-SB*e,y=SB*u+CB*e;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}
+   if(x0>x1)continue;const k=(nA.get(A)||0)+1;nA.set(A,k);const DW=[],sw=[W];while(sw.length)for(const t of kids.get(sw.pop())||[]){DW.push(t);sw.push(t)}const o={kind:'clip',of:W,stk:[W,...DW.sort((p,q)=>p.dp-q.dp)],smp:S,cps:new Map(),h:W.h,sz:W.sz,dp:Math.max(A.dp,...D.map(t=>t.dp))+k*1e-5,bx0:x0-9,bx1:x1+9,by0:y0-9,by1:y1+9,fr:W.fr};A.fr.push(o);for(const t of D)t.fr.push(o);M.bld.push(o)}}
  if(TOWER)M.bld.push(TOWER);M.bld.sort((a,b)=>a.dp-b.dp);
  // spatial grid for occlusion of parked aircraft
  M.grid=new Map();for(const b of M.bld){if(b.h<8&&b.kind!=='t1')continue;for(let gx=Math.floor(b.bx0/250);gx<=Math.floor(b.bx1/250);gx++)for(let gy=Math.floor(b.by0/250);gy<=Math.floor(b.by1/250);gy++){const k=gx+','+gy;if(!M.grid.has(k))M.grid.set(k,[]);M.grid.get(k).push(b)}}
@@ -886,7 +919,19 @@ function gardenOf(b,wp=true){if(b.gd)return b.gd;const G=bldGeo(b),d=b.pts[0],sh
 function drawGarden(g,b,R,lw,s){const gd=gardenOf(b,b.kind==='pgd'),G=bldGeo(b),ox=UP[0]*b.h,oy=UP[1]*b.h;patFill(g,R,TX.patch,.5,.55);
  if(gd.pool){const [x,y,L,W]=gd.pool,ax=G.ax,nx=-ax[1],ny=ax[0];g.beginPath();for(const [a,c] of[[1,1],[1,-1],[-1,-1],[-1,1]])g.lineTo(x+ax[0]*L/2*a+nx*W/2*c+ox,y+ax[1]*L/2*a+ny*W/2*c+oy);g.closePath();g.strokeStyle='#eceee8';g.lineWidth=2.6;g.lineJoin='round';g.stroke();g.fillStyle='#4cb0c6';g.fill();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=Math.max(lw*.5,.3);g.stroke()}
  if(s>.45)for(const [x,y,r] of gd.sh){const X=x+ox+UP[0]*1.6,Y=y+oy+UP[1]*1.6;g.fillStyle='rgba(16,26,10,.32)';g.beginPath();g.arc(x+ox+SHD[0]*2,y+oy+SHD[1]*2,r,0,7);g.fill();g.fillStyle='#4b6d35';g.beginPath();g.arc(X,Y,r,0,7);g.fill();g.fillStyle='rgba(176,204,116,.5)';g.beginPath();g.arc(X+LIT[0]*r*.35,Y+LIT[1]*r*.35,r*.5,0,7);g.fill()}}
-function drawB(g,b,E,s,lw){if(b.kind==='tower')return drawTower(g,b,s,E.snow);if(b.kind==='ship')return drawShip(g,b,s,lw);if(b.kind==='deck')return drawRoadDeck(g,b,s,lw);if(b.kind==='ib'||b.kind==='yj')return drawBridge(g,b,s,lw,E);if(b.kind==='dmt')return drawDome(g,b,s,lw);
+// second pass of a wrapping building (see the draw order in s1.js): it is drawn whole, with whatever stands on it, into a scratch canvas, so its
+// see-through roof patterns are already laid over its own paint, and that picture is put down inside the clip band; pixels that get it twice look the same
+let CLIPC=null;  // shared scratch for big bands; a band's picture is kept on its entry while the view stands still (frames redraw it near traffic)
+function drawClip(g,b,E,s,lw){const T=g.getTransform(),cp=clipPath(b,s),P=[[b.bx0,b.by0],[b.bx1,b.by0],[b.bx0,b.by1],[b.bx1,b.by1]].map(([x,y])=>[T.a*x+T.c*y+T.e,T.b*x+T.d*y+T.f]),
+  X0=Math.max(0,Math.floor(Math.min(...P.map(p=>p[0])))),X1=Math.min(g.canvas.width,Math.ceil(Math.max(...P.map(p=>p[0])))),Y0=Math.max(0,Math.floor(Math.min(...P.map(p=>p[1])))),Y1=Math.min(g.canvas.height,Math.ceil(Math.max(...P.map(p=>p[1])))),w=X1-X0,h=Y1-Y0;
+ if(w<=0||h<=0)return;if(w*h>8e6){g.save();g.clip(cp);drawB(g,b.of,E,s,lw);g.restore();return}
+ // a canvas sized to the band (rounded to 64 px): drawing from a canvas copies all of it, so a big leftover one would be slow
+ const key=[T.a,T.b,T.c,T.d,T.e-X0,T.f-Y0,w,h,s,!!E.snow].join(),own=w*h<=2e6,cw=Math.ceil(w/64)*64,ch=Math.ceil(h/64)*64;let O=own?b.cv:CLIPC;
+ if(!O){O=document.createElement('canvas');if(own)b.cv=O;else CLIPC=O}
+ if(!own||b.ck!==key){if(O.width!==cw||O.height!==ch){O.width=cw;O.height=ch}const o=O.getContext('2d');o.setTransform(1,0,0,1,0,0);o.globalAlpha=1;o.globalCompositeOperation='source-over';o.clearRect(0,0,w,h);
+  o.setTransform(T.a,T.b,T.c,T.d,T.e-X0,T.f-Y0);o.lineJoin='round';for(const x of b.stk)drawB(o,x,E,s,lw);b.ck=own?key:null}
+ g.save();g.clip(cp);g.setTransform(1,0,0,1,0,0);g.drawImage(O,0,0,w,h,X0,Y0,w,h);g.restore()}
+function drawB(g,b,E,s,lw){if(b.kind==='clip')return drawClip(g,b,E,s,lw);if(b.kind==='tower')return drawTower(g,b,s,E.snow);if(b.kind==='ship')return drawShip(g,b,s,lw);if(b.kind==='deck')return drawRoadDeck(g,b,s,lw);if(b.kind==='ib'||b.kind==='yj')return drawBridge(g,b,s,lw,E);if(b.kind==='dmt')return drawDome(g,b,s,lw);
  const k=b.kind,term=TERM[k],up=(b.h-(b.z0||0))*HB*s>.9,snow=E.snow&&!term;
  if(up){const wc=b.layer?b.wc:term?(T1K[k]?GLASS1:GLASS):b.wc;for(let i=0;i<3;i++){g.fillStyle=wc[i];g.fill(b.walls[i])}if(FAC[k]&&s>.2){const w=s>.62?winOf(b):null;if(w){g.strokeStyle=WINC;g.lineWidth=1.5;g.lineCap='butt';g.stroke(w)}facDraw(g,b,lw)}else if(s>.3&&!b.layer){const w=!term&&s>.62?winOf(b):null;if(w){g.strokeStyle=WINC;g.lineWidth=1.5;g.lineCap='butt';if(s>1.05)g.setLineDash([1.7,1.2]);g.stroke(w);g.setLineDash([])}else if(b.h>=14){g.strokeStyle=term?'rgba(235,250,250,.35)':'rgba(25,25,22,.3)';g.lineWidth=lw*.7;g.stroke(b.fl)}}
   if(b.dk&&s>.2){g.fillStyle=k==='h'?'#e6ebee':'rgba(50,56,60,.85)';g.fill(b.dk);if(k==='h'){g.fillStyle=b.dkc;g.fill(b.dks);if(s>.35){g.strokeStyle='rgba(60,80,100,.55)';g.lineWidth=Math.max(lw*.5,.4);g.stroke(b.dkl)}}}}
@@ -1348,6 +1393,21 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(s<.06)for(const [n,la,lo] of PLACES){const [x,y]=ll2xy(la,lo);if(Math.hypot(x,y)>R0-1800)continue;lab(x,-y,n,K.text)}
  // night lights layer (screen space)
  const l=lx;l.setTransform(1,0,0,1,0,0);l.clearRect(0,0,bw,bh);l.setTransform(DPR,0,0,DPR,0,0);
+ // building lights first, back to front: each building first wipes out the lights of those it hides (lamps and airfield lights come after, on top)
+ setM(l,m);{const HOTEL=HOTELK,lit=b=>{if(b.layer){if((b.kind==='tc'||b.kind==='tcb')&&s>.06&&b.walls){l.fillStyle='rgba(255,216,166,.17)';for(let i=0;i<3;i++)l.fill(b.walls[i])}return}const hotel=HOTEL[b.kind]||/호텔|하얏트|파라다이스|인스파이어|리조트/.test(b.name||'');
+  if(TERM[b.kind]){if(s>.06){l.fillStyle='rgba(255,216,166,.15)';for(let i=0;i<3;i++)l.fill(b.walls[i])}l.strokeStyle='rgba(255,228,186,.14)';l.lineWidth=Math.max(.6,px(.7));l.stroke(b.roof);l.fillStyle='rgba(255,200,130,.025)';l.fill(b.roof,'evenodd');if(s>.25){l.strokeStyle='rgba(255,222,172,.3)';l.lineWidth=px(1.1);l.stroke(b.fl)}}
+  else if(b.kind==='dmt'){if(s>.04){const d=domeOf(b);l.fillStyle='rgba(110,165,255,.18)';l.fill(d.S);if(s>.2){l.strokeStyle='rgba(170,205,255,.32)';l.lineWidth=px(.8);l.stroke(d.G)}}}
+  else if(hotel){const pool=b.kind==='pal'||b.kind==='pcv',arena=b.kind==='arc'||b.kind==='arn';
+   l.strokeStyle=arena?'rgba(150,200,255,.42)':pool?'rgba(120,230,225,.28)':'rgba(255,214,160,.22)';l.lineWidth=Math.max(.7,px(.8));l.stroke(b.roof);if(s>.2&&FAC[b.kind]){const f=facOf(b);if(f){l.strokeStyle='rgba(255,220,170,.5)';l.lineWidth=Math.max(px(1),1);l.stroke(f.C)}}
+   l.fillStyle=pool?'rgba(90,210,215,.07)':arena?'rgba(110,160,255,.06)':'rgba(255,190,110,.05)';l.fill(b.roof,'evenodd');
+   if(s>.12){l.strokeStyle='rgba(255,214,150,.75)';l.lineWidth=px(1);l.setLineDash([px(1.6),px(2.2)]);l.stroke(b.fl);l.setLineDash([])}
+   if(b.h>=14&&s>.06){const [X,Y]=pj(m,b.cx+UP[0]*b.h,b.cy+UP[1]*b.h),R=Math.max(6,26*s),gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,arena?'rgba(150,200,255,.4)':'rgba(255,205,140,.42)');gr.addColorStop(1,'rgba(255,205,140,0)');l.setTransform(DPR,0,0,DPR,0,0);l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2);setM(l,m)}}
+  else if(b.dk&&s>.2){l.fillStyle=b.kind==='h'?'rgba(255,226,170,.3)':'rgba(255,220,160,.55)';l.fill(b.dk)}
+  else if(s>.62&&winOf(b)){l.strokeStyle=b.hash<.15?'rgba(214,230,255,.8)':'rgba(255,214,146,.82)';l.lineWidth=1.3;l.lineCap='butt';l.stroke(b.winN)}
+  else if(b.hash<.65&&b.h*HB*s>2&&s>.08){l.strokeStyle=b.hash<.15?'rgba(200,225,255,.5)':'rgba(255,207,133,.5)';l.lineWidth=px(.9);l.setLineDash([px(1.5),px(2.5)]);l.stroke(b.fl);l.setLineDash([])}},
+  punch=b=>{if(s<=.1||b.layer||!b.walls||b.kind==='ship'||b.kind==='deck'||(b.h-(b.z0||0))*HB*s<=2)return;l.globalCompositeOperation='destination-out';l.fillStyle='#000';if(b.kind==='dmt')l.fill(domeOf(b).S);else{for(let i=0;i<3;i++)l.fill(b.walls[i]);l.fill(b.roof,'evenodd')}l.globalCompositeOperation='source-over'};
+  for(const b of B){if(b.kind==='tower'||b.sz*s<2)continue;if(b.kind==='clip'){if(s>.1){l.save();l.clip(clipPath(b,s));for(const x of b.stk){punch(x);lit(x)}l.restore()}continue}punch(b);lit(b)}}
+ l.setTransform(DPR,0,0,DPR,0,0);
  const dot=(x,y,col,sz=1.6)=>{if(x<X0||x>X1||y<Y0||y>Y1)return;const [X,Y]=pj(m,x,y);l.fillStyle=col;l.fillRect(X-sz/2,Y-sz/2,sz,sz)};
  const LS=s>.2?Math.min(9,2.6+s*3.2):0,lamp=(x,y,k,f=1)=>{if(x<X0||x>X1||y<Y0||y>Y1)return;const [X,Y]=pj(m,x,y),z=Math.max(2.4,(LS||3)*f);l.drawImage(LSPR[k],X-z/2,Y-z/2,z,z)};
  const along=(d,step,fn)=>{let acc=0;for(let i=2;i<d.length;i+=2){const ax=d[i-2],ay=d[i-1],L2=Math.hypot(d[i]-ax,d[i+1]-ay);while(acc<L2){fn(ax+(d[i]-ax)*acc/L2,ay+(d[i+1]-ay)*acc/L2);acc+=step}acc-=L2}};
@@ -1370,18 +1430,7 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
   if(s>.02){const F=floods();for(const pass of[0,1]){for(const [x,y,R,a,t] of F){if(t!==pass||x<X0-R||x>X1+R||y<Y0-R||y>Y1+R)continue;const [X,Y]=pj(m,x,y),rx=R*s*q,ry=rx*KC;if(rx<.5)continue;c.globalAlpha=a;c.drawImage(t?FLOODW:FLOODA,X*q-rx,Y*q-ry,rx*2,ry*2)}
    if(!pass){const k=kx;k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,kc.width,kc.height);setM(k,m,q);k.fillStyle='#fff';for(const f of[...M.apron,...M.twp,...M.twpC,...M.conc])if(vis(f))k.fill(f.p,'evenodd');k.strokeStyle='#fff';k.lineJoin='round';if(M.lead){k.lineWidth=44;k.lineCap='round';k.stroke(M.lead)}k.globalAlpha=.45;k.lineWidth=24;for(const f of M.apron)if(vis(f))k.stroke(f.p);k.globalAlpha=1;
     c.globalAlpha=1;c.globalCompositeOperation='destination-in';c.drawImage(kc,0,0);c.globalCompositeOperation='lighter'}}}c.globalAlpha=1}
- setM(l,m);const HOTEL=HOTELK;
- for(const b of B){if(b.kind==='tower'||b.sz*s<2)continue;if(b.layer){if((b.kind==='tc'||b.kind==='tcb')&&s>.06&&b.walls){l.fillStyle='rgba(255,216,166,.17)';for(let i=0;i<3;i++)l.fill(b.walls[i])}continue}const hotel=HOTEL[b.kind]||/호텔|하얏트|파라다이스|인스파이어|리조트/.test(b.name||'');
-  if(TERM[b.kind]){if(s>.06){l.fillStyle='rgba(255,216,166,.15)';for(let i=0;i<3;i++)l.fill(b.walls[i])}l.strokeStyle='rgba(255,228,186,.14)';l.lineWidth=Math.max(.6,px(.7));l.stroke(b.roof);l.fillStyle='rgba(255,200,130,.025)';l.fill(b.roof,'evenodd');if(s>.25){l.strokeStyle='rgba(255,222,172,.3)';l.lineWidth=px(1.1);l.stroke(b.fl)}}
-  else if(b.kind==='dmt'){if(s>.04){const d=domeOf(b);l.fillStyle='rgba(110,165,255,.18)';l.fill(d.S);if(s>.2){l.strokeStyle='rgba(170,205,255,.32)';l.lineWidth=px(.8);l.stroke(d.G)}}}
-  else if(hotel){const pool=b.kind==='pal'||b.kind==='pcv',arena=b.kind==='arc'||b.kind==='arn';
-   l.strokeStyle=arena?'rgba(150,200,255,.42)':pool?'rgba(120,230,225,.28)':'rgba(255,214,160,.22)';l.lineWidth=Math.max(.7,px(.8));l.stroke(b.roof);if(s>.2&&FAC[b.kind]){const f=facOf(b);if(f){l.strokeStyle='rgba(255,220,170,.5)';l.lineWidth=Math.max(px(1),1);l.stroke(f.C)}}
-   l.fillStyle=pool?'rgba(90,210,215,.07)':arena?'rgba(110,160,255,.06)':'rgba(255,190,110,.05)';l.fill(b.roof,'evenodd');
-   if(s>.12){l.strokeStyle='rgba(255,214,150,.75)';l.lineWidth=px(1);l.setLineDash([px(1.6),px(2.2)]);l.stroke(b.fl);l.setLineDash([])}
-   if(b.h>=14&&s>.06){const [X,Y]=pj(m,b.cx+UP[0]*b.h,b.cy+UP[1]*b.h),R=Math.max(6,26*s),gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,arena?'rgba(150,200,255,.4)':'rgba(255,205,140,.42)');gr.addColorStop(1,'rgba(255,205,140,0)');l.setTransform(DPR,0,0,DPR,0,0);l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2);setM(l,m)}}
-  else if(b.dk&&s>.2){l.fillStyle=b.kind==='h'?'rgba(255,226,170,.3)':'rgba(255,220,160,.55)';l.fill(b.dk)}
-  else if(s>.62&&winOf(b)){l.strokeStyle=b.hash<.15?'rgba(214,230,255,.8)':'rgba(255,214,146,.82)';l.lineWidth=1.3;l.lineCap='butt';l.stroke(b.winN)}
-  else if(b.hash<.65&&b.h*HB*s>2&&s>.08){l.strokeStyle=b.hash<.15?'rgba(200,225,255,.5)':'rgba(255,207,133,.5)';l.lineWidth=px(.9);l.setLineDash([px(1.5),px(2.5)]);l.stroke(b.fl);l.setLineDash([])}}
+ setM(l,m);
  // ships: lit bridge windows, a masthead light and deck floodlights
  if(s>.03)for(const b of M.ships){if(b.x<X0-200||b.x>X1+200||b.y<Y0-200||b.y>Y1+200)continue;const {x,y,u,n,L,F,t}=b,h=L/2,a=t==='cc'?h*.66:-h+L*.075,zt=F+(t==='cc'?Math.min(24,L*.12):0)+Math.min(26,8+L*.08);
   for(const c of[-.5,-.2,.2,.5])dot(x+u[0]*a+n[0]*c*b.B+UP[0]*(zt-4),y+u[1]*a+n[1]*c*b.B+UP[1]*(zt-4),'#fff1cf',1.3);dot(x+u[0]*h*.9+UP[0]*(F+12),y+u[1]*h*.9+UP[1]*(F+12),'#ffffff',1.5);
