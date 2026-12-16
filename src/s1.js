@@ -114,8 +114,8 @@ const mkPath=pts=>({pts:roundPts(pts),i:0,d:0});
 // buildings: footprint, oblique walls and roof, precomputed for the fixed camera
 const TERM_K={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcb:1};
 // wall colours where they differ from the roof (resort buildings follow their photos and renders)
-const WALLC={hp:'#d8dad9',hpg:'#d8dad9',ins:'#b9683f',arn:'#27324f',arc:'#c4cbd3',dom:'#3f70b5',par:'#e2d8c6',pal:'#dcd2c0',pcv:'#e2d9c8',wh:'#cdd0d0',h:'#c3c9cd'},NOFL={dom:1,arc:1,arn:1,ins:1,wh:1,h:1};
-const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#cfd5d9','#c6cdd2'],wh:['#dfe2e3','#d5d9db','#e6e5df','#cdd5db','#dad8d0','#e2e4e6'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],hpg:['#86a565','#7c9c5c'],ins:['#e8e6e0'],arn:['#2a3656'],arc:['#e6e9ec'],dom:['#5d8fd0'],par:['#41464c'],pal:['#4b5056','#53585d'],pcv:['#d6d2c8'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#c3cbd2'],tcb:['#aebbc8'],t1:['#9ccbb6'],t1v:['#d3d6d8'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
+const WALLC={hp:'#d8dad9',hpg:'#d8dad9',ins:'#b9683f',arn:'#27324f',arc:'#c4cbd3',dom:'#3f70b5',dmt:'#3f70b5',par:'#e6ddcb',pal:'#e0d6c4',pcv:'#e2d9c8',pgd:'#ddd3c1',pgl:'#ddd5c5',hyw:'#6d8ea8',hye:'#7792a8',hyp:'#d3cfc6',nst:'#8a8c88',wh:'#cdd0d0',h:'#c3c9cd'},NOFL={dom:1,dmt:1,arc:1,arn:1,ins:1,wh:1,h:1,pgd:1,pgl:1};
+const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#cfd5d9','#c6cdd2'],wh:['#dfe2e3','#d5d9db','#e6e5df','#cdd5db','#dad8d0','#e2e4e6'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],hpg:['#86a565','#7c9c5c'],ins:['#e8e6e0'],arn:['#2a3656'],arc:['#e6e9ec'],dom:['#5d8fd0'],dmt:['#3d6fae'],par:['#41464c'],pgd:['#7c9b62'],pgl:['#bcd2d8'],hyw:['#b4bec4'],hye:['#aeb8bd'],hyp:['#a7ab9f'],nst:['#6c6f6d'],pal:['#4b5056','#53585d'],pcv:['#d6d2c8'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#c3cbd2'],tcb:['#aebbc8'],t1:['#9ccbb6'],t1v:['#d3d6d8'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
 const shade=(hex,f)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('');
 function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux=UP[0]*hh,uy=UP[1]*hh,bx0=UP[0]*z0,by0=UP[1]*z0,roof=new Path2D(),sh=new Path2D(),walls=[new Path2D(),new Path2D(),new Path2D()],fl=new Path2D();
  roof.addPath(f.p,new DOMMatrix([1,0,0,1,ux,uy]));sh.addPath(f.p,new DOMMatrix([1,0,0,1,SHD[0]*hh,SHD[1]*hh]));
@@ -123,8 +123,7 @@ function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux
   for(let i=0;i<d.length-2;i+=2){const ax=d[i],ay=d[i+1],bx=d[i+2],by=d[i+3],ex=bx-ax,ey=by-ay,el=Math.hypot(ex,ey)||1,nx=sg*ey/el,ny=-sg*ex/el;
    sh.moveTo(ax,ay);sh.lineTo(bx,by);sh.lineTo(bx+SHD[0]*hh,by+SHD[1]*hh);sh.lineTo(ax+SHD[0]*hh,ay+SHD[1]*hh);sh.closePath();
    if(nx*CAM[0]+ny*CAM[1]<=0)continue;const l=nx*LIT[0]+ny*LIT[1],w=walls[l>.35?0:l>-.35?1:2];w.moveTo(ax+bx0,ay+by0);w.lineTo(bx+bx0,by+by0);w.lineTo(bx+ux,by+uy);w.lineTo(ax+ux,ay+uy);w.closePath();
-   if(kind==='ins'){for(let t=1.6;t<el;t+=3.2){const x=ax+ex/el*t,y=ay+ey/el*t;fl.moveTo(x+bx0,y+by0);fl.lineTo(x+ux,y+uy)}}
-   else if(h>=14&&el>6&&!NOFL[kind])for(let z=z0+3.3;z<h-1;z+=3.3){fl.moveTo(ax+UP[0]*z,ay+UP[1]*z);fl.lineTo(bx+UP[0]*z,by+UP[1]*z)}}}
+   if(h>=14&&el>6&&(!NOFL[kind]||kind==='ins'))for(let z=z0+3.3;z<h-1;z+=3.3){fl.moveTo(ax+UP[0]*z,ay+UP[1]*z);fl.lineTo(bx+UP[0]*z,by+UP[1]*z)}}}
  // sheds (cargo terminals, warehouses) and hangars: the long axis for the roof bays, and doors on the walls the camera sees:
  // one big sliding door where a hangar faces the apron, wide airside doors and smaller truck docks on a cargo shed
  let ext=null,dk=null,dkl=null,dks=null;
