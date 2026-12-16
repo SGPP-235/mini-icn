@@ -743,7 +743,7 @@ const K={sea:'#42646e',sea2:'#587a82',foam:'#9db5b2',shore:'#b3a77e',land:WINTER
  re:'#8c8a7e',in:'#8f8c82',co:'#9c9173',go:'#6f8c4a',gg:'#86a85a',bu:'#d6c99a',pi:'#6f9a4c',pe:'#a8a497',sp:'#8f9c97',sa:'#cbbd8f',ro:'#8b887e',water:'#55767f',
  apron:'#a8a59b',apronE:'#8c8a82',shoulder:'#7f7e76',twy:'#5f6165',conc:'#b0aca0',rwyC:'#8b8980',rwy:'#3c3d41',rwyS:'#6b6b64',mark:'#efeadb',yel:'#e8bd3a',road:'#4e4e4c',roadE:'#8c897f',rail:'#4b4945',pk:'#7a7972',br:'#8f8d84',pr:'#9a968a',
  halo:'#0b0c09',text:'#f2ecd8',mute:'#c8c1aa',acc:'#d23a2c',cloud:'#e3e5df',cloudS:'#b8bdb6',cloudH:'#f7f8f4'};
-const ASPH={B:1,C:1,N:1,P:1},NAMED=360;const GLASS=['#86a7b6','#64808f','#4c6474'],GLASS1=['#8f9aa1','#6d7880','#545e66'],T1K={t1:1,t1v:1,cc:1};
+const ASPH={B:1,C:1,N:1,P:1},NAMED=360;const WINC='rgba(38,54,70,.44)';const GLASS=['#86a7b6','#64808f','#4c6474'],GLASS1=['#8f9aa1','#6d7880','#545e66'],T1K={t1:1,t1v:1,cc:1};
 // ---- textures ----
 function tex(n,fn,w=n,h=n){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),n);return c}
 let tsd=9;const tr=()=>(tsd=tsd*16807%2147483647)/2147483647;
@@ -761,7 +761,7 @@ const TX={
  glass:tex(32,(g,n)=>{g.fillStyle='rgba(255,255,255,.08)';g.fillRect(0,0,n/2,n);g.strokeStyle='rgba(20,60,66,.45)';g.lineWidth=1;g.beginPath();g.moveTo(0,.5);g.lineTo(n,.5);g.moveTo(.5,0);g.lineTo(.5,n);g.stroke()}),
  rib:tex(16,(g,n)=>{g.fillStyle='rgba(0,0,0,.13)';g.fillRect(0,0,n,3);g.fillStyle='rgba(255,255,255,.1)';g.fillRect(0,8,n,2)}),
  bays:tex(32,(g,n)=>{g.strokeStyle='rgba(235,235,225,.5)';g.lineWidth=1;g.beginPath();for(let x=.5;x<n;x+=8){g.moveTo(x,2);g.lineTo(x,13);g.moveTo(x,19);g.lineTo(x,30)}g.stroke()}),
- grain:tex(128,(g,n)=>{const d=g.createImageData(n,n);for(let i=0;i<d.data.length;i+=4){const v=tr(),w=v>.5?255:0;d.data[i]=d.data[i+1]=d.data[i+2]=w;d.data[i+3]=Math.abs(v-.5)*17}g.putImageData(d,0,0)})};
+ grain:tex(128,(g,n)=>{const d=g.createImageData(n,n);for(let i=0;i<d.data.length;i+=4){const v=tr(),w=v>.5?255:0;d.data[i]=d.data[i+1]=d.data[i+2]=w;d.data[i+3]=Math.abs(v-.5)*12}g.putImageData(d,0,0)})};
 // tree sprites in the style of a survival-game map: dark outline, blobby crown, hard shadow
 const TREE_N=8,TREES=[];
 {const pal=WINTER?[['#6f6450','#8a7d62'],['#625a47','#7b7059'],['#36522d','#4f6d3c'],['#2f4a28','#466338'],['#73684f','#8f826a'],['#3b5730','#55733f'],['#675d48','#827660'],['#34502c','#4c6a3a']]:AUTUMN?[['#9a6f2c','#c0913f'],['#8a5a26','#b07a38'],['#3f5c2f','#58773f'],['#a08032','#c8a54a'],['#7d4f22','#a3703a'],['#3b5730','#55733f'],['#94792f','#b99c44'],['#34502c','#4c6a3a']]:[['#4c6a2f','#6a8a3e'],['#58782f','#78993f'],['#3f5c2b','#5a7a37'],['#4a6b34','#6b8f47'],['#5a7a34','#7c9c44'],['#36532a','#4f7136'],['#527230','#71923d'],['#34502c','#4c6a3a']];
@@ -780,9 +780,9 @@ const pj=(m,px,py)=>[m[0]*px+m[2]*py+m[4],m[1]*px+m[3]*py+m[5]];
 function unpj(m,X,Y){const det=m[0]*m[3]-m[1]*m[2],dx=X-m[4],dy=Y-m[5];return[(m[3]*dx-m[2]*dy)/det,(-m[1]*dx+m[0]*dy)/det]}
 const setM=(g,m,k=DPR,lift=0)=>g.setTransform(k*m[0],k*m[1],k*m[2],k*m[3],k*m[4],k*(m[5]-lift));
 // ---- canvases ----
-const cv=$('cv'),fig=$('fig'),cx=cv.getContext('2d'),bc=document.createElement('canvas'),bx=bc.getContext('2d'),lc=document.createElement('canvas'),lx=lc.getContext('2d');
+const cv=$('cv'),fig=$('fig'),cx=cv.getContext('2d'),bc=document.createElement('canvas'),bx=bc.getContext('2d'),lc=document.createElement('canvas'),lx=lc.getContext('2d'),mc=document.createElement('canvas'),mx=mc.getContext('2d'),tmc=document.createElement('canvas'),tmx=tmc.getContext('2d'),LMQ=4;
 let lastMove=0;let W=0,H=0,DPR=1,dirty=true,bv=null,lastBase=0,parts=[];let MARGIN=1.5;
-function resize(){const dp=devicePixelRatio||1;DPR=Math.min(Q.dpr,dp>=2?dp/2:Math.min(dp,1.5));MARGIN=Q.mg;cv.style.imageRendering=dp>=2?'pixelated':'auto';W=fig.clientWidth;H=fig.clientHeight;cv.width=W*DPR;cv.height=H*DPR;bc.width=lc.width=Math.round(W*MARGIN*DPR);bc.height=lc.height=Math.round(H*MARGIN*DPR);parts=[];dirty=true}
+function resize(){const dp=devicePixelRatio||1;DPR=Math.min(Q.dpr,dp>=2?dp/2:Math.min(dp,1.5));MARGIN=Q.mg;cv.style.imageRendering=dp>=2?'pixelated':'auto';W=fig.clientWidth;H=fig.clientHeight;cv.width=W*DPR;cv.height=H*DPR;bc.width=lc.width=Math.round(W*MARGIN*DPR);bc.height=lc.height=Math.round(H*MARGIN*DPR);mc.width=Math.ceil(W*MARGIN/LMQ);mc.height=Math.ceil(H*MARGIN/LMQ);parts=[];dirty=true}
 const smin=()=>Math.min(W,H/KC)/(2*(R0+1500));
 function txt(g,t,x,y,col,align='left',font='12px Galmuri11,sans-serif'){g.font=font;g.textAlign=align;x=Math.round(x);y=Math.round(y);g.fillStyle=K.halo;for(const [a,b] of[[-1,0],[1,0],[0,-1],[0,1],[1,1]])g.fillText(t,x+a,y+b);g.fillStyle=col;g.fillText(t,x,y)}
 // ---- buildings ----
@@ -824,12 +824,39 @@ function t1Vault(g,b,R,lw){const ox=M.tc[0]+UP[0]*b.h,oy=M.tc[1]+UP[1]*b.h,st=Ma
  g.strokeStyle='#5d9686';g.lineWidth=Math.max(lw*1.2,4.5);g.beginPath();for(let a=0;a<Math.PI*2-1e-6;a+=st){g.moveTo(ox+Math.cos(a)*150,oy+Math.sin(a)*150);g.lineTo(ox+Math.cos(a)*r1,oy+Math.sin(a)*r1)}g.stroke();
  g.strokeStyle='rgba(120,135,138,.35)';g.lineWidth=Math.max(lw*.5,.8);g.beginPath();for(let r=200;r<340;r+=11){g.moveTo(ox+r,oy);g.arc(ox,oy,r,0,Math.PI*2)}g.stroke();
  g.restore();if(!b.layer){g.strokeStyle='#7fa79a';g.lineWidth=Math.max(lw*1.4,4);g.stroke(R)}}
+// ---- building detail, built on first use when the view is close: window bands on the walls the camera sees,
+// a light parapet rim and plant rooms on flat roofs, a ridge with a lit and a shaded slope on houses ----
+const RD={b:1,a:1,o:1,k:1,r:1},inPoly=(d,x,y)=>{let c=false;for(let i=0,j=d.length-2;i<d.length;j=i,i+=2)if((d[i+1]>y)!==(d[j+1]>y)&&x<(d[j]-d[i])*(y-d[i+1])/(d[j+1]-d[i+1])+d[i])c=!c;return c};
+function bldGeo(b){if(b.geo)return b.geo;const d=b.pts[0];let ar=0,bl=0,ax=[1,0];for(let i=0;i<d.length-2;i+=2){ar+=d[i]*d[i+3]-d[i+2]*d[i+1];const el=Math.hypot(d[i+2]-d[i],d[i+3]-d[i+1]);if(el>bl){bl=el;ax=[(d[i+2]-d[i])/el,(d[i+3]-d[i+1])/el]}}
+ const ext=()=>{let a0=1e9,a1=-1e9,n0=1e9,n1=-1e9;for(let i=0;i<d.length;i+=2){const a=d[i]*ax[0]+d[i+1]*ax[1],n=-d[i]*ax[1]+d[i+1]*ax[0];a0=Math.min(a0,a);a1=Math.max(a1,a);n0=Math.min(n0,n);n1=Math.max(n1,n)}return[a0,a1,n0,n1]};
+ let e=ext();if(e[3]-e[2]>e[1]-e[0]){ax=[-ax[1],ax[0]];e=ext()}return b.geo={ar:Math.abs(ar)/2,ax,a0:e[0],a1:e[1],n0:e[2],n1:e[3]}}
+function winOf(b){if(b.win!==undefined)return b.win;const z0=b.z0||0,H=b.h-z0;if(!b.pts||!b.walls||H<3.2||NOFL[b.kind]||TERM[b.kind])return b.win=null;
+ const P=new Path2D(),N=new Path2D(),nf=Math.max(1,Math.round((H-.8)/3.3)),fh=(H-.8)/nf,lit=.22+b.hash*.3;let any=0,sd=Math.floor(b.hash*2147483646)+1;const rn=()=>(sd=sd*16807%2147483647)/2147483647;
+ for(const d of b.pts){let ar=0;for(let i=0;i<d.length-2;i+=2)ar+=d[i]*d[i+3]-d[i+2]*d[i+1];const sg=ar>0?1:-1;
+  for(let i=0;i<d.length-2;i+=2){const ax=d[i],ay=d[i+1],ex=d[i+2]-ax,ey=d[i+3]-ay,el=Math.hypot(ex,ey);if(el<4.5||sg*(ey*CAM[0]-ex*CAM[1])/el<=.02)continue;
+   const mg=Math.min(1.8,el*.14),ux=ex/el,uy=ey/el,nw=Math.floor((el-mg*2+1.2)/2.9);for(let f=0;f<nf;f++){const z=z0+.8+(f+.52)*fh;P.moveTo(ax+ux*mg+UP[0]*z,ay+uy*mg+UP[1]*z);P.lineTo(ax+ex-ux*mg+UP[0]*z,ay+ey-uy*mg+UP[1]*z);any=1;
+    for(let k=0;k<nw;k++){if(rn()>lit)continue;const t=mg+k*2.9;N.moveTo(ax+ux*t+UP[0]*z,ay+uy*t+UP[1]*z);N.lineTo(ax+ux*(t+1.7)+UP[0]*z,ay+uy*(t+1.7)+UP[1]*z)}}}}
+ b.winN=N;return b.win=any?P:null}
+function roofUnits(b,G){if(b.ru)return b.ru;const out=[],{ax,a0,a1,n0,n1}=G,nx=-ax[1],ny=ax[0],La=a1-a0,Ln=n1-n0,d=b.pts[0],apt=b.kind==='a'&&b.h>=20,n=apt?Math.max(1,Math.round(La/26)):G.ar>2600?3:G.ar>900?2:1;
+ for(let i=0;i<n;i++){const r1=(b.hash*(i+3)*7.13)%1,r2=(b.hash*(i+5)*3.71)%1,a=a0+La*(apt?(i+.5)/n:.2+.6*((i+r1)/n)),nn=n0+Ln*(apt?.5:.3+.4*r2),x=ax[0]*a+nx*nn,y=ax[1]*a+ny*nn;
+  const L=apt?5.5:Math.min(9,3+Math.sqrt(G.ar)*.09)*(.8+r1*.5),W=apt?4.2:L*(.55+r2*.3),hh=apt?2.8:1.3+r2*1.3;
+  if(inPoly(d,x,y)&&inPoly(d,x+ax[0]*L*.7,y+ax[1]*L*.7)&&inPoly(d,x-ax[0]*L*.7,y-ax[1]*L*.7)&&inPoly(d,x+nx*W*.7,y+ny*W*.7)&&inPoly(d,x-nx*W*.7,y-ny*W*.7))out.push([x,y,L,W,hh])}
+ return b.ru=out}
+// a house roof cut along its ridge into the slope toward the light and the slope away from it (cached, drawn without clipping)
+function gableOf(b,G){if(b.gb)return b.gb;const {ax,a0,a1,n0,n1}=G,nx=-ax[1],ny=ax[0],nm=(n0+n1)/2,ox=UP[0]*b.h,oy=UP[1]*b.h,d=b.pts[0],N=d.length/2-(d[0]===d[d.length-2]&&d[1]===d[d.length-1]?1:0),lit=nx*LIT[0]+ny*LIT[1],hv=[];
+ for(const sg of[1,-1]){const P=new Path2D();let k=0;for(let i=0;i<N;i++){const q=(i+1)%N,px=d[i*2],py=d[i*2+1],qx=d[q*2],qy=d[q*2+1],da=sg*(px*nx+py*ny-nm),db=sg*(qx*nx+qy*ny-nm);if(da<=0){k++?P.lineTo(px+ox,py+oy):P.moveTo(px+ox,py+oy)}if((da<0)!==(db<0)&&da!==db){const t=da/(da-db),x=px+(qx-px)*t+ox,y=py+(qy-py)*t+oy;k++?P.lineTo(x,y):P.moveTo(x,y)}}P.closePath();hv.push(P)}
+ const rd=new Path2D();rd.moveTo(ax[0]*(a0+.8)+nx*nm+ox,ax[1]*(a0+.8)+ny*nm+oy);rd.lineTo(ax[0]*(a1-.8)+nx*nm+ox,ax[1]*(a1-.8)+ny*nm+oy);return b.gb={lo:hv[0],hi:hv[1],rd,lit}}
+function roofDetail(g,b,R,lw,s){const G=bldGeo(b),{ax}=G,ox=UP[0]*b.h,oy=UP[1]*b.h;
+ if(G.ar<340&&b.h-(b.z0||0)<=10.5&&b.kind==='b'){const gb=gableOf(b,G);g.fillStyle=gb.lit<0?'rgba(255,255,255,.17)':'rgba(12,18,24,.18)';g.fill(gb.lo);g.fillStyle=gb.lit>0?'rgba(255,255,255,.17)':'rgba(12,18,24,.18)';g.fill(gb.hi);
+  g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=Math.max(lw*.6,.35);g.stroke(gb.rd);return}
+ if(s<=.7)return;g.save();g.clip(R,'evenodd');g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=Math.min(2.6,Math.max(1.3,Math.sqrt(G.ar)*.05))*2;g.stroke(R);g.restore();
+ if(G.ar>300)for(const [x,y,L,W,hh] of roofUnits(b,G)){g.fillStyle='rgba(16,20,14,.26)';boxShadow(g,x+ox,y+oy,ax[0],ax[1],L,W,hh*1.6);box3(g,x,y,ax[0],ax[1],L,W,b.h,hh,b.col)}}
 function drawB(g,b,E,s,lw){if(b.kind==='tower')return drawTower(g,b,s,E.snow);if(b.kind==='ship')return drawShip(g,b,s,lw);if(b.kind==='deck')return drawRoadDeck(g,b,s,lw);if(b.kind==='ib'||b.kind==='yj')return drawBridge(g,b,s,lw,E);
  const k=b.kind,term=TERM[k],up=(b.h-(b.z0||0))*HB*s>.9,snow=E.snow&&!term;
- if(up){const wc=b.layer?b.wc:term?(T1K[k]?GLASS1:GLASS):b.wc;for(let i=0;i<3;i++){g.fillStyle=wc[i];g.fill(b.walls[i])}if(k==='ins'&&s>.2){g.strokeStyle='rgba(250,236,222,.55)';g.lineWidth=Math.max(lw*.6,.5);g.stroke(b.fl)}else if(s>.3&&b.h>=14&&!b.layer){g.strokeStyle=term?'rgba(235,250,250,.35)':'rgba(25,25,22,.3)';g.lineWidth=lw*.7;g.stroke(b.fl)}
+ if(up){const wc=b.layer?b.wc:term?(T1K[k]?GLASS1:GLASS):b.wc;for(let i=0;i<3;i++){g.fillStyle=wc[i];g.fill(b.walls[i])}if(k==='ins'&&s>.2){g.strokeStyle='rgba(250,236,222,.55)';g.lineWidth=Math.max(lw*.6,.5);g.stroke(b.fl)}else if(s>.3&&!b.layer){const w=!term&&s>.62?winOf(b):null;if(w){g.strokeStyle=WINC;g.lineWidth=1.5;g.lineCap='butt';if(s>1.05)g.setLineDash([1.7,1.2]);g.stroke(w);g.setLineDash([])}else if(b.h>=14){g.strokeStyle=term?'rgba(235,250,250,.35)':'rgba(25,25,22,.3)';g.lineWidth=lw*.7;g.stroke(b.fl)}}
   if(b.dk&&s>.2){g.fillStyle=k==='h'?'#e6ebee':'rgba(50,56,60,.85)';g.fill(b.dk);if(k==='h'){g.fillStyle=b.dkc;g.fill(b.dks);if(s>.35){g.strokeStyle='rgba(60,80,100,.55)';g.lineWidth=Math.max(lw*.5,.4);g.stroke(b.dkl)}}}}
  const R=up||b.z0?b.roof:b.p;g.fillStyle=snow?'#e9ecec':b.col;g.fill(R,'evenodd');
- if(b.sz*s>10&&!b.far){
+ if(b.sz*s>10&&(!b.far||s>.62)){
   if(k==='t1v')t1Vault(g,b,R,lw);
   else if(k==='t1'||k==='cc'){if(!b.layer){g.fillStyle='#74a896';g.fill(R,'evenodd')}else{patFill(g,R,TX.rib,.16,.38,(B0*180/Math.PI)+90);if(b.top){onRoof(g,M.trim[k],b.h,'#5f9685',Math.max(lw*1.1,5.5));onRoof(g,M.trim[k],b.h,'rgba(190,226,212,.95)',Math.max(lw*.6,2.6));onRoof(g,M.trim[k],b.h,'rgba(255,255,255,.6)',Math.max(lw*.35,.6),[2,3])}}g.strokeStyle=b.layer?'rgba(232,248,240,.32)':'#cfe8dd';g.lineWidth=b.layer?Math.max(lw*.6,.8):Math.max(lw*1.2,3);g.stroke(R)}
   else if(k==='t2v'){const a=M.t2ax||0;if(b.layer){g.fillStyle=shade('#eaeef0',.8+Math.min(.22,(b.h-34)/8*.22));g.fill(R,'evenodd')}
@@ -849,7 +876,8 @@ function drawB(g,b,E,s,lw){if(b.kind==='tower')return drawTower(g,b,s,E.snow);if
   else if(/호텔|하얏트/.test(b.name||'')){patFill(g,R,TX.glass,.2,.3,-35);g.strokeStyle='rgba(240,226,200,.75)';g.lineWidth=Math.max(lw,1.2);g.stroke(R)}
   else if(k==='dom'){g.save();g.clip(R,'evenodd');const c=[b.cx+UP[0]*b.h,b.cy+UP[1]*b.h],r=(b.x1-b.x0)/2,gr=g.createRadialGradient(c[0]-r*.35,c[1]-r*.35,0,c[0],c[1],r*1.1);gr.addColorStop(0,'rgba(235,245,255,.75)');gr.addColorStop(.5,'rgba(160,200,240,.2)');gr.addColorStop(1,'rgba(30,60,120,.15)');g.fillStyle=gr;g.fill(R,'evenodd');g.restore()}
   else if(k==='arc'){patFill(g,R,TX.rib,.18,.6,-35);const c=[b.cx+UP[0]*b.h,b.cy+UP[1]*b.h],fs=Math.max(6,(b.x1-b.x0)*.13);g.save();g.translate(c[0],c[1]);g.rotate(-.26);g.font=`bold ${fs}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(38,50,80,.8)';g.fillText('INSPIRE',0,0);g.restore()}
-  else if(k==='p'){if(s>.3){const C=carsIn(b,1);if(s>.7)drawStalls(g,b,b.h,s);drawCars(g,C,b.h,s)}else patFill(g,R,TX.bays,.18,.9,-35)}}
+  else if(k==='p'){if(s>.3){const C=carsIn(b,1);if(s>.7)drawStalls(g,b,b.h,s);drawCars(g,C,b.h,s)}else patFill(g,R,TX.bays,.18,.9,-35)}
+  else if(RD[k]&&b.sz*s>13&&!snow)roofDetail(g,b,R,lw,s)}
  if(b.sz*s>(b.far?16:6)&&!term){g.strokeStyle='rgba(28,30,26,.6)';g.lineWidth=lw;g.stroke(R)}}
 // roof of a shed or hangar: bays along the long axis, each a low gable with one slope in the light and one in shade,
 // standing-seam ribs down the slopes, light ridges, dark valleys and a row of skylights
@@ -1134,6 +1162,14 @@ function drawVeh(g,q,S){const [x,y,dx,dy,z,c]=q,d=VT[c.ty]||VT.car,X=x+UP[0]*z,Y
  else if(c.ty==='bus'||c.ty==='van'){box3(g,x,y,dx,dy,d[0],d[1],z,d[2]*.34,c.col);box3(g,x,y,dx,dy,d[0]*.97,d[1]*.98,z+d[2]*.34,d[2]*.42,'#2c3a44');box3(g,x,y,dx,dy,d[0],d[1],z+d[2]*.76,d[2]*.24,c.col,shade(c.col,1.12))}
  else box3(g,x,y,dx,dy,d[0],d[1],z,d[2],c.col)}
 
+// ---- floodlighting: where apron masts, car-park lighting and resort lighting reach the ground [x, y, radius m, strength] ----
+const FLOOD=tex(64,(g,n)=>{const gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,'rgba(180,156,96,1)');gr.addColorStop(.45,'rgba(180,156,96,.62)');gr.addColorStop(.8,'rgba(180,156,96,.16)');gr.addColorStop(1,'rgba(180,156,96,0)');g.fillStyle=gr;g.fillRect(0,0,n,n)});
+let FLD=null;function floods(){if(FLD)return FLD;const out=[];for(const q of gates){const a=q.hdg*Math.PI/180;out.push(q.rem?[q.x,-q.y,88,.5]:[q.x-Math.sin(a)*8,-q.y+Math.cos(a)*8,104,.6])}
+ for(const f of M.infra.pk||[]){const fx=(f.x0+f.x1)/2,fy=(f.y0+f.y1)/2;if(f.sz<50||(Math.hypot(fx-M.tc[0],fy-M.tc[1])>2600&&Math.hypot(fx-M.t2c[0],fy-M.t2c[1])>2600))continue;const d=f.pts[0],st=62;for(let x=f.x0+st*.35;x<f.x1;x+=st)for(let y=f.y0+st*.35;y<f.y1;y+=st)if(inPoly(d,x,y))out.push([x,y,58,.4])}
+ for(const o of M.curb||[]){if(Math.hypot((o.x0+o.x1)/2-M.tc[0],(o.y0+o.y1)/2-M.tc[1])>1000&&Math.hypot((o.x0+o.x1)/2-M.t2c[0],(o.y0+o.y1)/2-M.t2c[1])>1000)continue;let acc=35;for(let i=2;i<o.P.length;i+=2){const ax=o.P[i-2],ay=o.P[i-1],L2=Math.hypot(o.P[i]-ax,o.P[i+1]-ay),z0=o.Z[i/2-1],z1=o.Z[i/2];while(acc<L2){const t=acc/L2,z=z0+(z1-z0)*t;out.push([ax+(o.P[i]-ax)*t+UP[0]*z,ay+(o.P[i+1]-ay)*t+UP[1]*z,44,.3]);acc+=70}acc-=L2}}
+ for(const b of M.bld){if(b.z0)continue;if(b.kind==='p')out.push([b.cx+UP[0]*b.h,b.cy+UP[1]*b.h,Math.max(50,b.sz*.6),.42]);else if(HOTELK[b.kind])out.push([b.cx,b.cy,Math.max(70,b.sz*.8),.42])}
+ return FLD=out}
+const HOTELK={par:1,pal:1,pcv:1,ins:1,hp:1,hpg:1,arn:1,arc:1,dom:1};
 // ---- static map render into a cached layer; redrawn sharper whenever the view settles ----
 function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh/DPR,m=mat(v,w,h),T=()=>setM(g,m),px=n=>n/s;
  const cs=[unpj(m,0,0),unpj(m,w,0),unpj(m,0,h),unpj(m,w,h)],pad=200,X0=Math.min(...cs.map(c=>c[0]))-pad,X1=Math.max(...cs.map(c=>c[0]))+pad,Y0=Math.min(...cs.map(c=>c[1]))-pad,Y1=Math.max(...cs.map(c=>c[1]))+pad;
@@ -1277,15 +1313,20 @@ function renderBase(v,E){const g=bx,s=v.s,bw=bc.width,bh=bc.height,w=bw/DPR,h=bh
  if(s>.12)for(const f of M.taxi)if(vis(f))along(f.pts[0],s>.5?22:60,(x,y)=>{if(onPave(x,-y))dot(x,y,'rgba(80,230,140,.7)',1.2)});
  if(s>.02){const every=s>.3?1:s>.1?2:4,pool=s>.1?LPOOL():null,pool2=s>.1?LPOOL2():null,R=Math.max(3.2,13*s);for(const q of lamps()){if(q[4]%every)continue;const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;const hx=x-nx*2.2,hy=y-ny*2.2,cool=q[4]%5===0;
   if(pool){const [X,Y]=pj(m,hx-nx*2,hy-ny*2);l.globalAlpha=s>.3?.45:.38;l.drawImage(cool?pool2:pool,X-R,Y-R*.72,R*2,R*1.44);l.globalAlpha=1}dot(hx+UP[0]*10,hy+UP[1]*10,cool?'#e2efff':'#ffd9a0',s>.3?1.9:1.5)}}
- if(s>.04)for(const q of gates){const qx=q.rem?q.x:q.gx,qy=q.rem?q.y:q.gy;if(qx<X0-200||qx>X1+200||-qy<Y0-200||-qy>Y1+200)continue;const [X,Y]=pj(m,q.x,-q.y),R=82*s,gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,'rgba(255,205,140,.11)');gr.addColorStop(1,'rgba(255,196,120,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2)}
- setM(l,m);const HOTEL={par:1,pal:1,pcv:1,ins:1,hp:1,hpg:1,arn:1,arc:1,dom:1};
- for(const b of B){if(b.kind==='tower'||b.sz*s<2||b.layer)continue;const hotel=HOTEL[b.kind]||/호텔|하얏트|파라다이스|인스파이어|리조트/.test(b.name||'');
-  if(TERM[b.kind]){l.strokeStyle='rgba(255,205,130,.32)';l.lineWidth=Math.max(.8,px(.9));l.stroke(b.roof);l.fillStyle='rgba(255,190,110,.04)';l.fill(b.roof,'evenodd');if(s>.25){l.strokeStyle='rgba(255,214,150,.35)';l.lineWidth=px(.8);l.stroke(b.fl)}}
+ if(s>.04)for(const q of gates){const qx=q.rem?q.x:q.gx,qy=q.rem?q.y:q.gy;if(qx<X0-200||qx>X1+200||-qy<Y0-200||-qy>Y1+200)continue;if(!q.rem&&s>.2)dot(q.gx+UP[0]*19,-q.gy+UP[1]*19,'#fff4d8',s>.6?2.4:1.8);const [X,Y]=pj(m,q.x,-q.y),R=82*s,gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,'rgba(255,205,140,.11)');gr.addColorStop(1,'rgba(255,196,120,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2)}
+ // floodlight map at quarter resolution: at night the frame is multiplied by the hour's tint plus this map, so whatever stands in a pool keeps its own colours
+ {const q=1/LMQ,c=mx;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle='#000';c.fillRect(0,0,mc.width,mc.height);c.globalCompositeOperation='lighter';
+  if(s>.02)for(const [x,y,R,a] of floods()){if(x<X0-R||x>X1+R||y<Y0-R||y>Y1+R)continue;const [X,Y]=pj(m,x,y),rx=R*s*q,ry=rx*KC;if(rx<.5)continue;c.globalAlpha=a;c.drawImage(FLOOD,X*q-rx,Y*q-ry,rx*2,ry*2)}c.globalAlpha=1}
+ setM(l,m);const HOTEL=HOTELK;
+ for(const b of B){if(b.kind==='tower'||b.sz*s<2)continue;if(b.layer){if((b.kind==='tc'||b.kind==='tcb')&&s>.06&&b.walls){l.fillStyle='rgba(255,214,156,.34)';for(let i=0;i<3;i++)l.fill(b.walls[i])}continue}const hotel=HOTEL[b.kind]||/호텔|하얏트|파라다이스|인스파이어|리조트/.test(b.name||'');
+  if(TERM[b.kind]){if(s>.06){l.fillStyle='rgba(255,212,150,.3)';for(let i=0;i<3;i++)l.fill(b.walls[i])}l.strokeStyle='rgba(255,205,130,.32)';l.lineWidth=Math.max(.8,px(.9));l.stroke(b.roof);l.fillStyle='rgba(255,190,110,.04)';l.fill(b.roof,'evenodd');if(s>.25){l.strokeStyle='rgba(255,214,150,.35)';l.lineWidth=px(.8);l.stroke(b.fl)}}
   else if(hotel){const pool=b.kind==='pal'||b.kind==='pcv',arena=b.kind==='arc'||b.kind==='arn';
    l.strokeStyle=arena?'rgba(150,200,255,.55)':pool?'rgba(120,230,225,.4)':'rgba(255,205,140,.5)';l.lineWidth=Math.max(.8,px(1));l.stroke(b.roof);
    l.fillStyle=pool?'rgba(90,210,215,.07)':arena?'rgba(110,160,255,.06)':'rgba(255,190,110,.05)';l.fill(b.roof,'evenodd');
    if(s>.12){l.strokeStyle='rgba(255,214,150,.75)';l.lineWidth=px(1);l.setLineDash([px(1.6),px(2.2)]);l.stroke(b.fl);l.setLineDash([])}
    if(b.h>=14&&s>.06){const [X,Y]=pj(m,b.cx+UP[0]*b.h,b.cy+UP[1]*b.h),R=Math.max(6,26*s),gr=l.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,arena?'rgba(150,200,255,.4)':'rgba(255,205,140,.42)');gr.addColorStop(1,'rgba(255,205,140,0)');l.setTransform(DPR,0,0,DPR,0,0);l.fillStyle=gr;l.fillRect(X-R,Y-R,R*2,R*2);setM(l,m)}}
+  else if(b.dk&&s>.2){l.fillStyle=b.kind==='h'?'rgba(255,226,170,.3)':'rgba(255,220,160,.55)';l.fill(b.dk)}
+  else if(s>.62&&winOf(b)){l.strokeStyle=b.hash<.15?'rgba(214,230,255,.8)':'rgba(255,214,146,.82)';l.lineWidth=1.3;l.lineCap='butt';l.stroke(b.winN)}
   else if(b.hash<.65&&b.h*HB*s>2&&s>.08){l.strokeStyle=b.hash<.15?'rgba(200,225,255,.5)':'rgba(255,207,133,.5)';l.lineWidth=px(.9);l.setLineDash([px(1.5),px(2.5)]);l.stroke(b.fl);l.setLineDash([])}}
  // ships: lit bridge windows, a masthead light and deck floodlights
  if(s>.03)for(const b of M.ships){if(b.x<X0-200||b.x>X1+200||b.y<Y0-200||b.y>Y1+200)continue;const {x,y,u,n,L,F,t}=b,h=L/2,a=t==='cc'?h*.66:-h+L*.075,zt=F+(t==='cc'?Math.min(24,L*.12):0)+Math.min(26,8+L*.08);
@@ -1402,7 +1443,7 @@ function drawPlane(g,m,p,isSel){const s=view.s,md=MODEL[typeKey(p.t||'')],gnd=p.
   for(const [x,y,ang,ty,col] of list){const wx=px+(x*ca-y*sa)*k,wy=py+(x*sa+y*ca)*k,a=h+ang*Math.PI/180,hx=Math.sin(a),hy=-Math.cos(a),d=VT[ty];g.fillStyle='rgba(18,22,16,.25)';boxShadow(g,wx,wy,hx,hy,d[0],d[1],d[2]);if(!(s>.55&&vModel(g,wx,wy,hx,hy,ty,col,0)))box3(g,wx,wy,hx,hy,d[0],d[1],ty==='cat'?1.2:0,ty==='belt'?1:d[2],col)}}
  // 3D model sprite (draft): falls back to the flat drawing while a sprite is being made
  const ppm=k*s,k3=typeKey(p.t||'');let S3=null;if(P3D&&ppm*md.L>8){const lv3=p._lv||(p._lv={key:(p.al||'')+(p.liv?1:0)+(isCgo(p)?'c':''),cg:isCgo(p),p,kal,body,bel:kal?(p.liv?'#eef1f3':'#c3c8cc'):null,finC:finC.length===7?finC:'#d0d3d6',acc,at,engC});S3=p3sprite(p,k3,lv3,gnd||(p.alt||0)<2500,h,ppm)||(p._s3&&p._s3.k3===k3?p._s3:null);if(S3){S3.k3=k3;p._s3=S3}}
- if(S3){const f=ppm/S3.pb,c0=pj(m,px,py);g.setTransform(DPR,0,0,DPR,0,0);g.drawImage(S3.c,c0[0]-S3.ox/S3.dpr*f,c0[1]-lift-S3.oy/S3.dpr*f,S3.w/S3.dpr*f,S3.h/S3.dpr*f)}else{
+ p._dr=null;if(S3){const f=ppm/S3.pb,c0=pj(m,px,py);g.setTransform(DPR,0,0,DPR,0,0);p._dr=[S3.c,c0[0]-S3.ox/S3.dpr*f,c0[1]-lift-S3.oy/S3.dpr*f,S3.w/S3.dpr*f,S3.h/S3.dpr*f];g.drawImage(...p._dr)}else{
  // wings with dihedral (each half sheared upward toward the tip), thickness and a lit upper surface; engines are shaded nacelles under them
  const DH=.09,half=(z,sg,fn)=>{base(z);const T=g.getTransform();g.setTransform(T.a,T.b-sg*DH*zs*DPR,T.c,T.d,T.e,T.f);g.save();g.beginPath();g.rect(sg>0?0:-md.S,-md.L,md.S,md.L*2);g.clip();fn();g.restore()};
  for(const sg of[-1,1]){
@@ -1443,7 +1484,7 @@ const PUFF=tex(64,(g,n)=>{const gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2)
  PUFFD=tex(64,(g,n)=>{const gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,'rgba(8,12,10,1)');gr.addColorStop(.6,'rgba(8,12,10,.7)');gr.addColorStop(1,'rgba(8,12,10,0)');g.fillStyle=gr;g.fillRect(0,0,n,n)});
 const CLOUDS=[];{let s=5;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<64;i++){const x=(r()-.5)*40000,y=(r()-.5)*40000,ps=[];const nk=7+Math.floor(r()*5),sc=.8+r()*.7;for(let k=0;k<nk;k++){const ox=(r()-.5)*2800*sc,oy=(r()-.5)*1100*sc;ps.push([ox,oy,(380+r()*700)*sc*(1.15-Math.abs(ox)/(1400*sc)*.45)])}CLOUDS.push({x,y,ps})}}
 const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
-const NIGHT=[62,74,126],TWI=[166,134,176],GOLD=[255,214,172],DAY=[255,255,250];
+const NIGHT=[66,78,128],TWI=[166,134,176],GOLD=[255,214,172],DAY=[255,255,250];
 function sunTimes(){if(wx.sr)return[wx.sr,wx.ss];const n=new Date(),d0=Date.UTC(n.getUTCFullYear(),0,0),doy=(n-d0)/864e5,de=23.44*Math.sin(2*Math.PI*(284+doy)/365)*Math.PI/180,la=37.46*Math.PI/180,ha=Math.acos(-Math.tan(la)*Math.tan(de))*180/Math.PI/15,noon=12+(135-126.44)/15;return[noon-ha,noon+ha]}
 function kstHour(){const v=$('selT').value;if(v!=='auto')return+v;const d=new Date();return(d.getUTCHours()+9)%24+d.getUTCMinutes()/60+d.getUTCSeconds()/3600}
 function skyTint(h){const [sr,ss]=sunTimes(),k=[[sr-1.2,NIGHT],[sr-.35,TWI],[sr+.45,GOLD],[sr+1.4,DAY],[ss-1.4,DAY],[ss-.45,GOLD],[ss+.35,TWI],[ss+1.2,NIGHT]];
@@ -1490,10 +1531,18 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
  const cover=(E.cloud||0)/100,n=Math.round(CLOUDS.length*cover);if(n){const sp=(E.wind||10)/3.6*6*t,to=((E.wdir||0)+180)*Math.PI/180,dx=Math.sin(to)*sp,dy=Math.cos(to)*sp,wrap=v=>((v+20000)%40000+40000)%40000-20000,lift=2200*HF*S;
   const zf=Math.max(0,Math.min(1,(.55-S)/.2));if(zf>0)weatherClouds(g,m,n,dx,dy,lift,S,cover,nightF,zf);}
  // light of the hour and weather
- const dim=E.storm?.62:E.rain?.76:cover>.85?.86:1,tc=tint.map(v=>Math.round(v*dim));g.globalCompositeOperation='multiply';g.fillStyle=`rgb(${tc})`;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';
+ const dim=E.storm?.62:E.rain?.76:cover>.85?.86:1,tc=tint.map(v=>Math.round(v*dim));g.globalCompositeOperation='multiply';
+ if(nightF>.08){const q=1/LMQ,tw=Math.ceil(W*q),th=Math.ceil(H*q),c=tmx;if(tmc.width!==tw||tmc.height!==th){tmc.width=tw;tmc.height=th}c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle=`rgb(${tc})`;c.fillRect(0,0,tw,th);
+  c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(1,nightF*1.05)*dim;c.drawImage(mc,bX*q,bY*q,bw*q,bh*q);
+  // an aircraft moving on the ground lights the pavement around it (taxi, wing and logo lights)
+  for(const [p,X,Y,len] of hits){if(p.ph==='park'||p.alt>200)continue;const rx=Math.max(len*1.05,14)*q,ry=rx*KC;c.globalAlpha=nightF*.5*dim;c.drawImage(FLOOD,X*q-rx,Y*q-ry,rx*2,ry*2)}
+  c.globalAlpha=1;g.imageSmoothingEnabled=true;g.drawImage(tmc,0,0,tw*LMQ,th*LMQ)}
+ else{g.fillStyle=`rgb(${tc})`;g.fillRect(0,0,W,H)}g.globalCompositeOperation='source-over';
  const fog=E.vis!=null&&E.vis<8000?Math.min(.72,(8000-E.vis)/8000*.78):0;if(fog){g.fillStyle=`rgba(${tc.map(v=>Math.round(v*.85))},${fog})`;g.fillRect(0,0,W,H)}
  g.globalCompositeOperation='lighter';
  if(nightF>.08){g.globalAlpha=nightF*.72;g.drawImage(lc,bX,bY,bw,bh);g.globalAlpha=1}
+ // aircraft in the air stay readable at night: their own picture added faintly, as if lit by the moon and their logo lights
+ if(nightF>.1){g.globalAlpha=nightF*.32;for(const [p] of hits)if(p._dr&&p.alt>200)g.drawImage(...p._dr);g.globalAlpha=1}
  const glow=(X,Y,R,col,a)=>{if(a<=0||R<.5)return;g.globalAlpha=a;g.drawImage(GLOW[col],X-R,Y-R,R*2,R*2)},dot2=(P,r,col,a)=>{g.globalAlpha=a;g.fillStyle=col;g.fillRect(P[0]-r/2,P[1]-r/2,r,r)};
  for(const [p,X,Y,len,LT] of hits){if(!LT)continue;const r=Math.max(1.3,Math.min(3,len*.035)),A=Math.max(nightF,.35),moving=p.ph!=='park',runway=moving&&p.ph!=='taxi';
   dot2(LT.port,r,'#ff3a2a',A);dot2(LT.stbd,r,'#3aff6a',A);dot2(LT.tail,r*.8,'#fff8e8',A*.9);
@@ -1655,8 +1704,9 @@ function p3render(k,lv,gear,h,ppm,dpr){const ms=p3mesh(k),ca=Math.cos(h),sa=Math
   col[i*3]=Math.min(255,r*tone*(cool?.93:1)+(hi?46:0));col[i*3+1]=Math.min(255,g*tone*(cool?.96:1)+(hi?46:0));col[i*3+2]=Math.min(255,bb*tone*(cool?1.05:1)+(hi?46:0))}
  // ink lines: on the far side wherever another part (or a depth step of over 1.4 m) passes in front, and around the outline
  const Lpx=ppm*ms.L,rad=Math.max(1,Math.round((Lpx>260?1.5:1)*SS/2)),inkA=Math.max(.3,Math.min(.82,(Lpx-10)/90)),INK=[30,33,40],ink=new Uint8Array(NP),zT=1.4+3*rad/(ppm*f);
- if(Lpx>16){const OFF=[-rad,rad,-rad*W,rad*W],all=Lpx>44;for(let py=rad;py<H-rad;py++)for(let px=rad,i=py*W+rad;px<W-rad;px++,i++){const t=tri[i];
-  if(t<0){if(tri[i-rad]>=0||tri[i+rad]>=0||tri[i+OFF[2]]>=0||tri[i+OFF[3]]>=0)ink[i]=2;continue}const m=T[t+3],d=zb[i];
+ // the outline round the whole aircraft is a full pixel on sprites big enough to carry it, so it stands clear of pavement of a similar tone
+ if(Lpx>16){const OFF=[-rad,rad,-rad*W,rad*W],all=Lpx>44,ro=all?Math.max(rad,SS):rad,ow=ro*W;for(let py=ro;py<H-ro;py++)for(let px=ro,i=py*W+ro;px<W-ro;px++,i++){const t=tri[i];
+  if(t<0){if(tri[i-rad]>=0||tri[i+rad]>=0||tri[i+OFF[2]]>=0||tri[i+OFF[3]]>=0||(ro>rad&&(tri[i-ro]>=0||tri[i+ro]>=0||tri[i-ow]>=0||tri[i+ow]>=0)))ink[i]=2;continue}const m=T[t+3],d=zb[i];
   for(let q=0;q<4;q++){const j=i+OFF[q],tj=tri[j];if(tj<0)continue;const mj=T[tj+3];if(zb[j]>d+(mj!==m?0:zT)&&(all||mj===4||m===4||mj===1&&m===0||mj===0&&m===1)){ink[i]=1;break}}}}
  for(let i=0;i<NP;i++){if(!ink[i])continue;if(ink[i]===2){tri[i]=0;col[i*3]=INK[0];col[i*3+1]=INK[1];col[i*3+2]=INK[2];ink[i]=3}else{const a=inkA*.85;col[i*3]+=(INK[0]-col[i*3])*a;col[i*3+1]+=(INK[1]-col[i*3+1])*a;col[i*3+2]+=(INK[2]-col[i*3+2])*a}}
  // box-filter down to the sprite, alpha = coverage (outline samples count by their strength)
