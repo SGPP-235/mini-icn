@@ -1,0 +1,10 @@
+// usage: node jank.js quality time [url]  -> frame-interval stats idle / pan / zoom at several views
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:850}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.goto(process.argv[4]||'http://127.0.0.1:8765/index.html');await p.waitForTimeout(5000);await p.selectOption('#selQ',process.argv[2]||'mid');await p.selectOption('#selT',process.argv[3]||'13');await p.waitForTimeout(1500);
+const start=()=>p.evaluate(()=>{window.__fr=[];window.__on=1;let l=performance.now();const f=t=>{if(!window.__on)return;window.__fr.push(t-l);l=t;requestAnimationFrame(f)};requestAnimationFrame(f)});
+const stop=async(name)=>{const a=await p.evaluate(()=>{window.__on=0;return window.__fr.slice(2)});a.sort((x,y)=>x-y);const n=a.length,sum=a.reduce((x,y)=>x+y,0);console.log(name.padEnd(26),'fps',(n/sum*1000).toFixed(1).padStart(5),'p50',a[n>>1].toFixed(0).padStart(4),'p95',a[Math.floor(n*.95)].toFixed(0).padStart(4),'max',a[n-1].toFixed(0).padStart(4),'>50ms',a.filter(x=>x>50).length,'>100ms',a.filter(x=>x>100).length)};
+const go=async v=>{await p.evaluate(v=>document.body.dataset.go=v,v);await p.waitForTimeout(2500);await p.evaluate(()=>document.body.dataset.go='')};
+const drag=async()=>{await p.mouse.move(500,450);await p.mouse.down();for(let i=0;i<60;i++){await p.mouse.move(500+Math.sin(i/60*6.28)*300,450+Math.sin(i/60*12.56)*150);await p.waitForTimeout(50)}await p.mouse.up()};
+const zoom=async()=>{await p.mouse.move(500,450);for(let i=0;i<24;i++){await p.mouse.wheel(0,i<12?-160:160);await p.waitForTimeout(120)}};
+for(const v of ['420,-520,0.169','420,-520,0.5','0,-500,1.2']){await go(v);await start();await p.waitForTimeout(4000);await stop(v+' idle');await start();await drag();await stop(v+' pan');await go(v);await start();await zoom();await p.waitForTimeout(600);await stop(v+' zoom')}
+console.log(errs.slice(0,3));await b.close()})();

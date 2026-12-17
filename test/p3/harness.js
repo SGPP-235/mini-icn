@@ -28,3 +28,5 @@ window.__PAIR=(ka,na,kb,nb)=>{const A=M.bld.find(b=>b.kind===ka&&(!na||b.name===
 
 window.__CL=()=>M.bld.filter(o=>o.kind==='clip').map(o=>{const A=M.bld.find(a=>a.kind!=='clip'&&(a.fr||[]).includes(o)&&!(a.base&&(a.base.fr||[]).includes(o)))||{};return[o.of.kind,o.of.h,o.of.z0||0,o.of.name||'',Math.round(o.of.cx),Math.round(-o.of.cy),'|',A.kind,A.h,A.name||'',Math.round(A.cx),Math.round(-A.cy)]});
 window.__DR=()=>{const f=b=>b.kind==='clip'?'clip('+f(b.of)+')':b.kind+b.h+'@'+Math.round(b.cx)+','+Math.round(b.cy);return (window.__DROP||[]).map(([b,c,w,cy])=>[f(b),f(c),Math.round(w),cy.map(f).join(' > ')])};
+
+window.__EV=s=>eval(s);

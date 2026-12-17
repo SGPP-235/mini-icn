@@ -118,12 +118,12 @@ function roundPts(pts){const out=[pts[0]];
  out.push(pts[pts.length-1]);return out}
 const mkPath=pts=>({pts:roundPts(pts),i:0,d:0});
 // buildings: footprint, oblique walls and roof, precomputed for the fixed camera
-const TERM_K={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcb:1};
+const TERM_K={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcs:1,tcp:1,tcx:1,tcd:1,tcg:1};
 // wall colours where they differ from the roof (resort buildings follow their photos and renders)
 const WALLC={hp:'#d8dad9',hpg:'#d8dad9',ins:'#b9683f',arn:'#27324f',arc:'#c4cbd3',dom:'#3f70b5',dmt:'#3f70b5',par:'#e6ddcb',pal:'#e0d6c4',pcv:'#e2d9c8',pgd:'#ddd3c1',pgl:'#ddd5c5',hyw:'#6d8ea8',hye:'#7792a8',hyp:'#d3cfc6',nst:'#8a8c88',wh:'#cdd0d0',h:'#c3c9cd'},NOFL={dom:1,dmt:1,arc:1,arn:1,ins:1,wh:1,h:1,pgd:1,pgl:1};
-const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#cfd5d9','#c6cdd2'],wh:['#dfe2e3','#d5d9db','#e6e5df','#cdd5db','#dad8d0','#e2e4e6'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],hpg:['#86a565','#7c9c5c'],ins:['#e8e6e0'],arn:['#2a3656'],arc:['#e6e9ec'],dom:['#5d8fd0'],dmt:['#3d6fae'],par:['#41464c'],pgd:['#7c9b62'],pgl:['#bcd2d8'],hyw:['#b4bec4'],hye:['#aeb8bd'],hyp:['#a7ab9f'],nst:['#6c6f6d'],pal:['#4b5056','#53585d'],pcv:['#d6d2c8'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#c3cbd2'],tcb:['#aebbc8'],t1:['#9ccbb6'],t1v:['#d3d6d8'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
+const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#cfd5d9','#c6cdd2'],wh:['#dfe2e3','#d5d9db','#e6e5df','#cdd5db','#dad8d0','#e2e4e6'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],hpg:['#86a565','#7c9c5c'],ins:['#e8e6e0'],arn:['#2a3656'],arc:['#e6e9ec'],dom:['#5d8fd0'],dmt:['#3d6fae'],par:['#41464c'],pgd:['#7c9b62'],pgl:['#bcd2d8'],hyw:['#b4bec4'],hye:['#aeb8bd'],hyp:['#a7ab9f'],nst:['#6c6f6d'],pal:['#4b5056','#53585d'],pcv:['#d6d2c8'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#a9bccb'],tcs:['#7199b3'],tcp:['#c9d3da'],tcx:['#1a2632'],tcd:['#27333d'],tcg:['#6a8ea6'],t1:['#9ccbb6'],t1v:['#d3d6d8'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
 const shade=(hex,f)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('');
-function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux=UP[0]*hh,uy=UP[1]*hh,bx0=UP[0]*z0,by0=UP[1]*z0,roof=new Path2D(),sh=new Path2D(),walls=[new Path2D(),new Path2D(),new Path2D()],fl=new Path2D();
+function mkBuilding([kind,h,rings,name],z0=0,ksh=0){const f=feat(rings,true),hh=h*1,ux=UP[0]*hh,uy=UP[1]*hh,bx0=UP[0]*z0,by0=UP[1]*z0,roof=new Path2D(),sh=new Path2D(),walls=[new Path2D(),new Path2D(),new Path2D()],fl=new Path2D();
  roof.addPath(f.p,new DOMMatrix([1,0,0,1,ux,uy]));sh.addPath(f.p,new DOMMatrix([1,0,0,1,SHD[0]*hh,SHD[1]*hh]));
  for(const d of f.pts){let ar=0;for(let i=0;i<d.length-2;i+=2)ar+=d[i]*d[i+3]-d[i+2]*d[i+1];const sg=ar>0?1:-1;
   for(let i=0;i<d.length-2;i+=2){const ax=d[i],ay=d[i+1],bx=d[i+2],by=d[i+3],ex=bx-ax,ey=by-ay,el=Math.hypot(ex,ey)||1,nx=sg*ey/el,ny=-sg*ex/el;
@@ -143,7 +143,7 @@ function mkBuilding([kind,h,rings,name],z0=0){const f=feat(rings,true),hh=h*1,ux
   ext={ax,a0,a1,n0,n1}}
  const hash=Math.abs(Math.sin(f.x0*12.9898+f.y0*78.233)*43758.5453)%1,pal=ROOFS[kind]||ROOFS.b,col=pal[Math.floor(hash*pal.length)];
  const cx=(f.x0+f.x1)/2,cy=(f.y0+f.y1)/2;
- const wcl=WALLC[kind]||col;return Object.assign(f,{kind,h,z0,name,roof,sh:z0?null:sh,walls,fl,ext,dk,dkl,dks,dkc:/대한항공/.test(name||'')?'#2f6fb5':/아시아나/.test(name||'')?'#b5483c':'#5d7d9c',col,wc:[shade(wcl,.86),shade(wcl,.7),shade(wcl,.54)],hash,cx,cy,dp:depth(cx,cy),bx0:Math.min(f.x0,f.x0+ux),bx1:Math.max(f.x1,f.x1+ux),by0:Math.min(f.y0,f.y0+uy),by1:Math.max(f.y1,f.y1+uy)})}
+ const wcl=WALLC[kind]||col;return Object.assign(f,{kind,h,z0,name,roof,sh:z0&&!ksh?null:sh,walls,fl,ext,dk,dkl,dks,dkc:/대한항공/.test(name||'')?'#2f6fb5':/아시아나/.test(name||'')?'#b5483c':'#5d7d9c',col,wc:[shade(wcl,.86),shade(wcl,.7),shade(wcl,.54)],hash,cx,cy,dp:depth(cx,cy),bx0:Math.min(f.x0,f.x0+ux),bx1:Math.max(f.x1,f.x1+ux),by0:Math.min(f.y0,f.y0+uy),by1:Math.max(f.y1,f.y1+uy)})}
 function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([w,l])=>Object.assign(feat([l],false),{w})),cover:{},infra:{},road:{},tc:[D.tc[0],-D.tc[1]]};
  for(const k in D.cover)M.cover[k]=polys(D.cover[k]);for(const k in D.infra)M.infra[k]=k==='prl'?lines(D.infra[k]):polys(D.infra[k]);for(const k in D.road)M.road[k]=lines(D.road[k]);M.rd={};for(const c of'mlpts')M.rd[c]=(M.road[c]||[]).concat(M.road['o'+c]||[]);{const T=D.road_tp||{};M.tpC=polys(T.c||[]);M.tpF=polys(T.f||[])};{const S=D.road_surf||{};M.rsF=polys(S.f||[]);M.rsC=polys(S.c||[]);M.rsI=polys(S.i||[])}
  const A=D.air;M.area=polys(A.area);M.apron=polys(A.apron);M.twp=polys(A.twp);M.conc=polys(A.conc||[]);M.heli=polys(A.heli);M.stop=lines(A.stop);M.tsh=polys(A.tsh||[]);M.tedge=lines(A.tedge||[]);M.twpA=polys(A.twpA||[]);M.twpC=polys(A.twpC||[]);M.tws=polys(A.tws||[]);M.brg=A.brg||[];
@@ -162,11 +162,14 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
  {let cut=0;for(let u=0;u<G.x.length;u++){if(G.rw[u])continue;G.adj[u]=G.adj[u].filter(([v])=>{if(G.rw[v])return true;const ok=offPave(G.x[u],G.y[u],G.x[v],G.y[v])<.15;if(!ok)cut++;return ok})}G.cut=cut/2;
   for(const f of M.taxi){const p=new Path2D(),d=f.pts[0];let on=false;for(let i=0;i<d.length-2;i+=2){const ax=d[i],ay=d[i+1],bx=d[i+2],by=d[i+3],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/4));
     for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n,o=onPave(x,-y);if(o){on?p.lineTo(x,y):p.moveTo(x,y)}on=o}}f.pd=p}}
-  const HT={t1:22,t2:22,tc:14};for(const b of D.bld)if(b[0]==='b'&&b[1]===11){const r=b[2][0];let x=0,y=0;for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1]}if(Math.hypot(x/10-1230,y/10+1722)<160){b[0]='tc';b[1]=9}}M.bld=D.bld.map(b=>mkBuilding(HT[b[0]]?[b[0],HT[b[0]],b[2],b[3]]:b,b[4]||0));
+  const HT={t1:22,t2:22};M.bld=D.bld.map(b=>mkBuilding(HT[b[0]]?[b[0],HT[b[0]],b[2],b[3]]:b,b[4]||0));
  const T=D.term||{};M.trim={};for(const k in T.trim||{})M.trim[k]=lines(T.trim[k]);
- for(const [k,pk,z0,h] of[['t1v','t1',22,36],['t2v','t2',22,34],['tcb','tc',14,30]]){const par=M.bld.find(b=>b.kind===pk);for(const r of T[k]||[]){const b=mkBuilding([k,h,r],z0);if(par)b.dp=par.dp+.01;M.bld.push(b)}}
+ for(const [k,pk,z0,h] of[['t1v','t1',22,36],['t2v','t2',22,34]]){const par=M.bld.find(b=>b.kind===pk);for(const r of T[k]||[]){const b=mkBuilding([k,h,r],z0);if(par)b.dp=par.dp+.01;M.bld.push(b)}}
  const LB={};for(const b of M.bld)if(TERM_K[b.kind])LB[b.kind]=LB[b.kind]||b;let li=0;
  for(const [k,z0,z,r] of T.layers||[]){const par=LB[k];const b=mkBuilding([k,z,r],z0);b.layer=1;b.wc=[shade(b.col,.98),shade(b.col,.9),shade(b.col,.8)];b.dp=(par?par.dp:b.dp)+.01+(++li)*1e-5;M.bld.push(b)}
+ // Transport Centre (v61): parts in draw order; a part with order<0 stands behind the shell. Walls take the roof colour, lighter where the sun falls.
+ {const TC=M.bld.find(b=>b.kind==='tc'),TW={tc:[1.05,.97,.87],tcs:[1.08,.97,.86],tcp:[1.04,.93,.8],tcd:[1.5,1.1,.82],tcg:[1.12,.94,.78]};let i=0;
+  for(const [k,z0,z,r,f,o] of T.tcp||[]){const b=mkBuilding([k,z,r],z0,1);b.layer=1;b.tcp=1;if(f&&f!==1)b.col=shade(b.col,f);b.wc=(TW[k]||TW.tc).map(v=>shade(b.col,v));b.dp=(TC?TC.dp:b.dp)+(o<0?-.02:.02)+(++i)*1e-5;M.bld.push(b)}}
  {const tops={};for(const b of M.bld)if(b.layer)tops[b.kind]=Math.max(tops[b.kind]||0,b.h);for(const b of M.bld)if(b.layer&&b.h>=tops[b.kind]-.01)b.top=1;for(const b of M.bld)if(TERM_K[b.kind]&&!b.layer&&!M.bld.some(o=>o.layer&&o.kind===b.kind))b.top=1}
  M.curb=[];M.ramp=[];M.over=[];for(const d of T.decks||[]){let P=new Float32Array(d.pts.length*2),Z=d.pts.map(q=>q[2]);d.pts.forEach((q,i)=>{P[i*2]=q[0];P[i*2+1]=-q[1]});let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<P.length;i+=2){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1])}
   const zm=Math.max(...Z),o={kind:'deck',cls:d.cls,lv:d.lv,P,Z,w:d.w,x0,y0,x1,y1,sz:Math.max(x1-x0,y1-y0),h:Math.max(8,zm),zm,r:d.r,bx0:x0-20,bx1:x1+20,by0:y0-20-zm,by1:y1+20,dp:depth((x0+x1)/2,(y0+y1)/2)+zm*8};o.f={x0:o.bx0,x1:o.bx1,y0:o.by0,y1:o.by1};const nt=Math.hypot((x0+x1)/2-M.tc[0],(y0+y1)/2-M.tc[1])<900;(d.r?M.ramp:nt?M.bld:M.over).push(o);M.curb.push(o)}M.ramp.sort((a,b)=>a.zm-b.zm);for(const b of M.bld)if(!TERM_K[b.kind]&&Math.hypot(b.cx-420,b.cy-520)>6500)b.far=1;M.over.sort((a,b)=>a.lv-b.lv||a.zm-b.zm);
@@ -217,8 +220,10 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
     S.push([u,t,q]);if(t!==null)for(const e of[t,q]){const x=CB*u-SB*e,y=SB*u+CB*e;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}
    if(x0>x1)continue;const k=(nA.get(A)||0)+1;nA.set(A,k);const DW=[],sw=[W];while(sw.length)for(const t of kids.get(sw.pop())||[]){DW.push(t);sw.push(t)}const o={kind:'clip',of:W,stk:[W,...DW.sort((p,q)=>p.dp-q.dp)],smp:S,cps:new Map(),h:W.h,sz:W.sz,dp:Math.max(A.dp,...D.map(t=>t.dp))+k*1e-5,bx0:x0-9,bx1:x1+9,by0:y0-9,by1:y1+9,fr:W.fr};A.fr.push(o);for(const t of D)t.fr.push(o);M.bld.push(o)}}
  if(TOWER)M.bld.push(TOWER);M.bld.sort((a,b)=>a.dp-b.dp);
- // spatial grid for occlusion of parked aircraft
- M.grid=new Map();for(const b of M.bld){if(b.h<8&&b.kind!=='t1')continue;for(let gx=Math.floor(b.bx0/250);gx<=Math.floor(b.bx1/250);gx++)for(let gy=Math.floor(b.by0/250);gy<=Math.floor(b.by1/250);gy++){const k=gx+','+gy;if(!M.grid.has(k))M.grid.set(k,[]);M.grid.get(k).push(b)}}
+ // far from the airport (beyond 6.5 km: the new town to the east, the mainland, the port) ordinary buildings are drawn plainly
+ for(const b of M.bld)if(b.pts&&b.walls&&b.p&&!b.layer&&b.kind!=='clip'&&b.kind!=='dmt'&&Math.hypot((b.bx0+b.bx1)/2-400,(b.by0+b.by1)/2-560)>6500)b.far=1;
+ // spatial grid for occlusion of aircraft and vehicles: tall buildings by 250 m cell (bx0..by1 already span the footprint and the roof)
+ M.grid=new Map();for(const b of M.bld){if(b.h<8&&b.kind!=='t1')continue;b.tall=1;for(let gx=Math.floor(b.bx0/250);gx<=Math.floor(b.bx1/250);gx++)for(let gy=Math.floor(b.by0/250);gy<=Math.floor(b.by1/250);gy++){const k=gx*4096+gy;if(!M.grid.has(k))M.grid.set(k,[]);M.grid.get(k).push(b)}}
  // forests: trees are generated lazily per polygon
  M.forest=[...(M.cover.fo||[]),...(M.cover.lf||[])];
  const main=new Uint8Array(G.x.length),st=[RW[0].ids[0]];main[st[0]]=1;while(st.length){const u=st.pop();for(const [v] of G.adj[u])if(!main[v]){main[v]=1;st.push(v)}}G.main=main;

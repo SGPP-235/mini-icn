@@ -5,7 +5,7 @@
 필요한 것: Node.js와 Playwright(Chromium), Python 3. 일부 `.py`는 shapely와 matplotlib을 씁니다.
 
 ```bash
-bash test/setup.sh        # /tmp/b10, /tmp/look5, /tmp/p3, /tmp/p4, /tmp/seq2 준비
+bash test/setup.sh        # /tmp/b10, /tmp/look5, /tmp/p3, /tmp/p4, /tmp/seq2, /tmp/v61 준비
 bash /tmp/p3/mk2.sh       # src/ 로 디버그 페이지를 만들어 http://127.0.0.1:8765 에서 서비스
 cd /tmp/p4
 node motion.js sim 95         # 시뮬레이션 95초: 후진, 급회전, 방향 튐, 포장면 이탈, 순간이동 횟수
@@ -16,8 +16,14 @@ node go.js "420,-520,0.5;2600,900,0.9" 13 shot   # 화면 캡처 (x,y,배율; �
 node fps.js "420,-520,0.25"   # 프레임 속도
 node gq.js "1100,-1500,0.5" 22 shot      # 화질 '높음'으로 지도 부분만 캡처 (시각 13 또는 22)
 node perf2.js high 22 "420,-520,0.11"   # 프레임당 그리기 시간
-node base2.js high 13 "4300,4100,1.2"   # 바탕 층 다시 그리는 시간 (구간별 최솟값)
+node base2.js high 13 "4300,4100,1.2"   # 바탕 층을 다시 그리는 데 든 시간과 나눠 그린 프레임 수
 node wxq.js                             # 노을·새벽·비·안개·눈·낮은 화질 캡처
+cd /tmp/v61                             # v61: 끊김·차량 검사
+node jank.js mid 13                     # 정지·이동·확대 때 프레임 간격(fps, 50/100 ms 넘는 프레임 수)
+node cpu.js "420,-520,0.169" 13 mid     # 함수별 프레임 비용 (cpul.js 는 한 함수 안의 줄별 비용)
+node vac.js 40                          # 주기장 차량이 항공기 윤곽 안에 들어간 횟수 (뒤에 off 를 붙이면 회피를 끈 값)
+node under.js under.png 2.6             # 주기한 항공기 밑·둘레에 시험 차량을 세워 그리는 순서 확인
+python3 mkprof2.py && (cd /tmp/prof && python3 -m http.server 8766 &) ; node sect.js mid 13 "420,-520,0.169"   # 바탕 그림의 구간별 시간
 ```
 
 - 좌표는 공항 기준 미터이고 북쪽이 +y 입니다. 공항 중심은 대략 (420, -520) 입니다.
@@ -27,12 +33,13 @@ node wxq.js                             # 노을·새벽·비·안개·눈·낮�
 | 폴더 | 내용 |
 |---|---|
 | `b10/` | `mk.sh`(디버그 빌드: 성능 로그와 `dbg.js` 삽입), `dbg.js`(`document.body.dataset.go="x,y,scale"` 로 화면 이동 등) |
-| `p3/` | `mk2.sh`(빌드 + `harness.js` 삽입 + 서버), `harness.js`(`window.__P`, `__MV`, `__ONE`, `__ONLYREM`, `__ARRREM`, `__tow`, `__sheet`; v60: 건물 순서 점검 `__ORD`, `__PAIR`, `__CL`, `__DR`), `mk3.sh`(순환에서 버린 순서 규칙을 `window.__DROP`으로 노출하는 빌드), 연결 끊김(`carry.js`, `cont.js`), 견인(`tow.js`), 착륙(`ldg.js`), 휴대폰 화면(`phone.js`), 항공기 스프라이트 시트(`sheet.js`) |
+| `p3/` | `mk2.sh`(빌드 + `harness.js` 삽입 + 서버), `harness.js`(v61: `window.__EV`로 페이지 범위에서 식 실행, `window.__P`, `__MV`, `__ONE`, `__ONLYREM`, `__ARRREM`, `__tow`, `__sheet`; v60: 건물 순서 점검 `__ORD`, `__PAIR`, `__CL`, `__DR`), `mk3.sh`(순환에서 버린 순서 규칙을 `window.__DROP`으로 노출하는 빌드), 연결 끊김(`carry.js`, `cont.js`), 견인(`tow.js`), 착륙(`ldg.js`), 휴대폰 화면(`phone.js`), 항공기 스프라이트 시트(`sheet.js`) |
 | `p4/` | 화면 캡처(`go.js`), 움직임(`motion.js`, `traj.js`, `one.js`), 포장면(`ground.js`), 주기장(`rem.js`, `tab.js`), 성능(`fps.js`), 유도로 그래프 점검(`ends.py`, `edg.js` 등), 건물 순서(v60: `ord.js` 화면 겹침 쌍의 앞뒤 오류, `clips2.js` 감싸기 목록, `drop.js` 버린 규칙(mk3 빌드), `vol.py`/`near2.py` 바닥·부피 겹침, `preptime.sh`+`con.js` 순서 계산 시간, `base3.js` 플래그 넣은 정적 층 시간) |
+| `v61/` | v61 끊김·차량 작업 때 쓴 것: `jank.js`(프레임 간격), `cpu.js`/`cpul.js`(CPU 프로파일), `fpsx.js`(함수를 하나씩 끄고 fps), `cnt.js`(프레임당 상자 그리기 횟수), `vac.js`(차량·항공기 겹침 횟수), `under.js`(항공기 밑 차량 순서), `mkprof2.py`+`sect.js`(바탕 그림 구간별 시간), `smoke.js`(배포본을 열어 이동·확대·화질·시각 전환 후 오류 출력), `ev.js`(페이지 안에서 식 실행: `window.__EV`), `shot.js`(식 실행 후 캡처) |
 | `seq2/` | `live` 브랜치의 실제 `live.json` 스냅샷 7개 (2026-12-11) |
 
 몇몇 스크립트는 당시에만 있던 파일(`/tmp/rw/…`, `/tmp/p3/real.json` 등)을 읽으므로 그대로는 돌지 않습니다. 디버그용 `__…` 훅은 배포본에 들어가면 안 됩니다. 배포 전 확인:
 
 ```bash
-sh src/build.sh && grep -cE "DBG|__T\b|__PIP|__LC|__GO|__BK" index.html   # 0 이어야 함
+sh src/build.sh && grep -cE "DBG|__T\b|__PIP|__LC|__GO|__BK|__EV|__SL" index.html   # 0 이어야 함
 ```

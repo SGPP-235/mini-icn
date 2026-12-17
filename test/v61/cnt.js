@@ -1,0 +1,6 @@
+// usage: node cnt.js "x,y,s" time quality -> box3 calls per frame by caller
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:850}});
+await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.goto('http://127.0.0.1:8765/index.html');await p.waitForTimeout(4000);
+await p.selectOption('#selQ',process.argv[4]||'mid');if(process.argv[3])await p.selectOption('#selT',process.argv[3]);await p.evaluate(v=>document.body.dataset.go=v,process.argv[2]);await p.waitForTimeout(5000);
+const r=await p.evaluate(()=>window.__EV(`new Promise(res=>{const C={},o=box3;let cur='other',fr=0;box3=function(){C[cur]=(C[cur]||0)+1;return o.apply(this,arguments)};const wrap=(nm)=>{const f=eval(nm);eval(nm+'=function(){const pv=cur;cur=nm;try{return f.apply(this,arguments)}finally{cur=pv}}')};wrap('drawVeh');wrap('drawPlane');wrap('drawJB');wrap('restoreB');const t0=performance.now();const tick=()=>{fr++;if(performance.now()-t0<3000)requestAnimationFrame(tick);else{for(const k in C)C[k]=Math.round(C[k]/fr);C.frames=fr;C.veh=VSH.length;C.dots=VDOT.length;res(JSON.stringify(C))}};requestAnimationFrame(tick)})`));
+console.log(process.argv[2],r);await b.close()})();
