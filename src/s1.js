@@ -118,10 +118,10 @@ function roundPts(pts){const out=[pts[0]];
  out.push(pts[pts.length-1]);return out}
 const mkPath=pts=>({pts:roundPts(pts),i:0,d:0});
 // buildings: footprint, oblique walls and roof, precomputed for the fixed camera
-const TERM_K={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcs:1,tcp:1,tcx:1,tcd:1,tcg:1};
+const TERM_K={t1:1,t1v:1,t2:1,t2v:1,cc:1,ccv:1,tc:1,tcp:1,tcx:1,tcd:1,tcg:1};
 // wall colours where they differ from the roof (resort buildings follow their photos and renders)
 const WALLC={hp:'#d8dad9',hpg:'#d8dad9',ins:'#b9683f',arn:'#27324f',arc:'#c4cbd3',dom:'#3f70b5',dmt:'#3f70b5',par:'#e6ddcb',pal:'#e0d6c4',pcv:'#e2d9c8',pgd:'#ddd3c1',pgl:'#ddd5c5',hyw:'#6d8ea8',hye:'#7792a8',hyp:'#d3cfc6',nst:'#8a8c88',wh:'#cdd0d0',h:'#c3c9cd'},NOFL={dom:1,dmt:1,arc:1,arn:1,ins:1,wh:1,h:1,pgd:1,pgl:1};
-const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#cfd5d9','#c6cdd2'],wh:['#dfe2e3','#d5d9db','#e6e5df','#cdd5db','#dad8d0','#e2e4e6'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],hpg:['#86a565','#7c9c5c'],ins:['#e8e6e0'],arn:['#2a3656'],arc:['#e6e9ec'],dom:['#5d8fd0'],dmt:['#3d6fae'],par:['#41464c'],pgd:['#7c9b62'],pgl:['#bcd2d8'],hyw:['#b4bec4'],hye:['#aeb8bd'],hyp:['#a7ab9f'],nst:['#6c6f6d'],pal:['#4b5056','#53585d'],pcv:['#d6d2c8'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#a9bccb'],tcs:['#7199b3'],tcp:['#c9d3da'],tcx:['#1a2632'],tcd:['#27333d'],tcg:['#6a8ea6'],t1:['#9ccbb6'],t1v:['#d3d6d8'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
+const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#cfd5d9','#c6cdd2'],wh:['#dfe2e3','#d5d9db','#e6e5df','#cdd5db','#dad8d0','#e2e4e6'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],hpg:['#86a565','#7c9c5c'],ins:['#e8e6e0'],arn:['#2a3656'],arc:['#e6e9ec'],dom:['#5d8fd0'],dmt:['#3d6fae'],par:['#41464c'],pgd:['#7c9b62'],pgl:['#bcd2d8'],hyw:['#b4bec4'],hye:['#aeb8bd'],hyp:['#a7ab9f'],nst:['#6c6f6d'],pal:['#4b5056','#53585d'],pcv:['#d6d2c8'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#b9c3ca'],tcp:['#b9ccd4'],tcx:['#1a2632'],tcd:['#86a6bb'],tcg:['#6a8ea6'],t1:['#9ccbb6'],t1v:['#d3d6d8'],ccv:['#d3d8d6'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
 const shade=(hex,f)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('');
 function mkBuilding([kind,h,rings,name],z0=0,ksh=0){const f=feat(rings,true),hh=h*1,ux=UP[0]*hh,uy=UP[1]*hh,bx0=UP[0]*z0,by0=UP[1]*z0,roof=new Path2D(),sh=new Path2D(),walls=[new Path2D(),new Path2D(),new Path2D()],fl=new Path2D();
  roof.addPath(f.p,new DOMMatrix([1,0,0,1,ux,uy]));sh.addPath(f.p,new DOMMatrix([1,0,0,1,SHD[0]*hh,SHD[1]*hh]));
@@ -164,12 +164,27 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
     for(let k=0;k<=n;k++){const x=ax+(bx-ax)*k/n,y=ay+(by-ay)*k/n,o=onPave(x,-y);if(o){on?p.lineTo(x,y):p.moveTo(x,y)}on=o}}f.pd=p}}
   const HT={t1:22,t2:22};M.bld=D.bld.map(b=>mkBuilding(HT[b[0]]?[b[0],HT[b[0]],b[2],b[3]]:b,b[4]||0));
  const T=D.term||{};M.trim={};for(const k in T.trim||{})M.trim[k]=lines(T.trim[k]);
- for(const [k,pk,z0,h] of[['t1v','t1',22,36],['t2v','t2',22,34]]){const par=M.bld.find(b=>b.kind===pk);for(const r of T[k]||[]){const b=mkBuilding([k,h,r],z0);if(par)b.dp=par.dp+.01;M.bld.push(b)}}
+ for(const [k,pk,z0,h] of[['t1v','t1',22,32],['ccv','cc',26,31],['t2v','t2',22,34]]){const par=M.bld.find(b=>b.kind===pk);for(const r of T[k]||[]){const b=mkBuilding([k,h,r],z0);if(par)b.dp=par.dp+.01;M.bld.push(b)}}
  const LB={};for(const b of M.bld)if(TERM_K[b.kind])LB[b.kind]=LB[b.kind]||b;let li=0;
  for(const [k,z0,z,r] of T.layers||[]){const par=LB[k];const b=mkBuilding([k,z,r],z0);b.layer=1;b.wc=[shade(b.col,.98),shade(b.col,.9),shade(b.col,.8)];b.dp=(par?par.dp:b.dp)+.01+(++li)*1e-5;M.bld.push(b)}
- // Transport Centre (v61): parts in draw order; a part with order<0 stands behind the shell. Walls take the roof colour, lighter where the sun falls.
- {const TC=M.bld.find(b=>b.kind==='tc'),TW={tc:[1.05,.97,.87],tcs:[1.08,.97,.86],tcp:[1.04,.93,.8],tcd:[1.5,1.1,.82],tcg:[1.12,.94,.78]};let i=0;
-  for(const [k,z0,z,r,f,o] of T.tcp||[]){const b=mkBuilding([k,z,r],z0,1);b.layer=1;b.tcp=1;if(f&&f!==1)b.col=shade(b.col,f);b.wc=(TW[k]||TW.tc).map(v=>shade(b.col,v));b.dp=(TC?TC.dp:b.dp)+(o<0?-.02:.02)+(++i)*1e-5;M.bld.push(b)}}
+ // Terminal 1 hall (v62): the vault's bays fan out from the centre of the hall's two arcs (angles turn the other way on the screen);
+ // the Concourse centre vault; masts with their stays along the centre lines of the teal roofs (roof tops at 29 m and 33 m)
+ if(T.t1g){const [x,y,r1,rv,r2,a0,st,n]=T.t1g,R=Math.PI/180;M.t1g={o:[x,-y],r1,rv,r2,a0:-(a0+st*n)*R,st:st*R,n}}
+ if(T.ccg){const [x,y,a,L,W]=T.ccg,t=a*Math.PI/180;M.ccg={c:[x,-y],u:[Math.cos(t),-Math.sin(t)],L,W}}
+ M.mast={};for(const k in T.mast||{}){const z=k==='cc'?33:29,H=14,p=new Path2D(),c=new Path2D(),bx=UP[0]*z,by=UP[1]*z,tx=UP[0]*(z+H),ty=UP[1]*(z+H);
+  for(const [x,yn,ux,un] of T.mast[k]){const y=-yn,uy=-un;p.moveTo(x+bx,y+by);p.lineTo(x+tx,y+ty);for(const [a,b] of[[17,10],[17,-10],[-17,10],[-17,-10]]){c.moveTo(x+tx,y+ty);c.lineTo(x+ux*a-uy*b+bx,y+uy*a+ux*b+by)}}M.mast[k]={p,c}}
+ // Transport Centre (v62): parts in draw order; a part with order<0 stands behind the shell. Walls take the roof colour, lighter where the sun falls.
+ {const TC=M.bld.find(b=>b.kind==='tc'),TW={tc:[1.04,.95,.84],tcp:[1.04,.93,.8],tcd:[1.2,1.02,.84],tcg:[1.12,.94,.78]};let i=0;
+  for(const [k,z0,z,r,f,o] of T.tcp||[]){const b=mkBuilding([k,z,r],z0,1);b.layer=1;b.tcp=1;b.sf=f||1;if(f&&f!==1)b.col=shade(b.col,f);b.wc=(TW[k]||TW.tc).map(v=>shade(b.col,v));b.dp=(TC?TC.dp:b.dp)+(o<0?-.02:.02)+(++i)*1e-5;M.bld.push(b)}
+  // what is painted on the shell: the glazed delta over the Great Hall with its beams (fanning out from the head, 4.5° apart), the glass strips
+  // on the wing crests with cross ribs every 4 m, the eye-shaped window bands of the head and the steel domes of the glass vaults
+  const F=T.tcf;if(F){const G=feat(F.G,true),Gr=new Path2D(),W=feat(F.W,true),Wr=new Path2D(),L=G.sz;
+   {const fx=F.gf[0],fy=-F.gf[1];for(let a=-170;a<=-55;a+=4.5){const t=a*Math.PI/180;Gr.moveTo(fx,fy);Gr.lineTo(fx+Math.cos(t)*L*1.5,fy+Math.sin(t)*L*1.5)}}
+   for(const q of W.pts){let bl=0,ax=[1,0],x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<q.length-2;i+=2){const el=Math.hypot(q[i+2]-q[i],q[i+3]-q[i+1]);if(el>bl){bl=el;ax=[(q[i+2]-q[i])/el,(q[i+3]-q[i+1])/el]}}
+    for(let i=0;i<q.length;i+=2){x0=Math.min(x0,q[i]);x1=Math.max(x1,q[i]);y0=Math.min(y0,q[i+1]);y1=Math.max(y1,q[i+1])}const mx=(x0+x1)/2,my=(y0+y1)/2,l=Math.hypot(x1-x0,y1-y0)/2+4;
+    for(let d=-l;d<=l;d+=4){const x=mx+ax[0]*d,y=my+ax[1]*d;Wr.moveTo(x+ax[1]*9,y-ax[0]*9);Wr.lineTo(x-ax[1]*9,y+ax[0]*9)}}
+   M.tcf={G:G.p,Gr,W:W.p,Wr,win:F.win.map(([x,y,zm,hz,w,dx,dy])=>[x,-y,zm,hz,w,dx,-dy]),cap:F.cap.map(([x,y,r])=>[x,-y,r])};
+   for(const b of M.bld)if(b.tcp&&b.kind==='tc'){b.gc=shade('#4c6d85',.9+.2*(b.sf-.88)/.24);b.wg=shade('#7a9fb8',b.sf)}}}
  {const tops={};for(const b of M.bld)if(b.layer)tops[b.kind]=Math.max(tops[b.kind]||0,b.h);for(const b of M.bld)if(b.layer&&b.h>=tops[b.kind]-.01)b.top=1;for(const b of M.bld)if(TERM_K[b.kind]&&!b.layer&&!M.bld.some(o=>o.layer&&o.kind===b.kind))b.top=1}
  M.curb=[];M.ramp=[];M.over=[];for(const d of T.decks||[]){let P=new Float32Array(d.pts.length*2),Z=d.pts.map(q=>q[2]);d.pts.forEach((q,i)=>{P[i*2]=q[0];P[i*2+1]=-q[1]});let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<P.length;i+=2){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1])}
   const zm=Math.max(...Z),o={kind:'deck',cls:d.cls,lv:d.lv,P,Z,w:d.w,x0,y0,x1,y1,sz:Math.max(x1-x0,y1-y0),h:Math.max(8,zm),zm,r:d.r,bx0:x0-20,bx1:x1+20,by0:y0-20-zm,by1:y1+20,dp:depth((x0+x1)/2,(y0+y1)/2)+zm*8};o.f={x0:o.bx0,x1:o.bx1,y0:o.by0,y1:o.by1};const nt=Math.hypot((x0+x1)/2-M.tc[0],(y0+y1)/2-M.tc[1])<900;(d.r?M.ramp:nt?M.bld:M.over).push(o);M.curb.push(o)}M.ramp.sort((a,b)=>a.zm-b.zm);for(const b of M.bld)if(!TERM_K[b.kind]&&Math.hypot(b.cx-420,b.cy-520)>6500)b.far=1;M.over.sort((a,b)=>a.lv-b.lv||a.zm-b.zm);
@@ -238,7 +253,7 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
  // a stand whose lead-in crosses a mapped grass strip gets that strip paved (drawn as apron and added to the movement area)
  {const P=new Path2D(),{m,W,H,ox,oy,C}=PAVE;let n=0;for(const g of gates){if(g.node<0||g.rem)continue;const nx=G.x[g.node],ny=G.y[g.node];if(offPave(g.x,g.y,nx,ny)<.02)continue;P.moveTo(g.x,-g.y);P.lineTo(nx,-ny);n++;
    const L=Math.hypot(nx-g.x,ny-g.y),R=Math.ceil(22/C);for(let t=0;t<=L;t+=2){const x=g.x+(nx-g.x)*t/L,y=-(g.y+(ny-g.y)*t/L),ci=Math.floor((x-ox)/C),cj=Math.floor((y-oy)/C);for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++)if(i*i+j*j<=R*R){const I=ci+i,J=cj+j;if(I>=0&&J>=0&&I<W&&J<H)m[J*W+I]=1}}}M.lead=P;M.leadN=n}
- {const TK={t1:1,t1v:1,t2:1,t2v:1,cc:1,tc:1,tcb:1};for(const g of gates){if(g.rem)continue;const fx=g.gx,fy=-g.gy,BS=M.bld.filter(b=>TK[b.kind]&&b.bx0<fx+15&&b.bx1>fx-15&&b.by0<fy+15&&b.by1>fy-15);if(!BS.length)continue;const behind=depth(g.x,-g.y)<depth(fx,fy);g.dpo=behind?Math.min(...BS.map(b=>b.dp))-.02:Math.max(...BS.map(b=>b.dp))+.02;
+ {const TK={t1:1,t1v:1,t2:1,t2v:1,cc:1,ccv:1,tc:1,tcb:1};for(const g of gates){if(g.rem)continue;const fx=g.gx,fy=-g.gy,BS=M.bld.filter(b=>TK[b.kind]&&b.bx0<fx+15&&b.bx1>fx-15&&b.by0<fy+15&&b.by1>fy-15);if(!BS.length)continue;const behind=depth(g.x,-g.y)<depth(fx,fy);g.dpo=behind?Math.min(...BS.map(b=>b.dp))-.02:Math.max(...BS.map(b=>b.dp))+.02;
   // on the far side of a terminal its roof hides a strip of apron next to the wall; measure how far it reaches so long aircraft park clear of it
   g.D=Math.hypot(g.x-g.gx,g.y-g.gy);if(!behind)continue;const BW=M.bld.filter(b=>TK[b.kind]&&b.bx0<fx+90&&b.bx1>fx-90&&b.by0<fy+90&&b.by1>fy-90),a=g.hdg*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a);let r=0;
   for(let d=0;d<=40;d+=1){const x=fx-ux*d+UP[0]*4.5,y=fy-uy*d+UP[1]*4.5;if(BW.some(b=>PIP.isPointInPath(b.roof,x,y)||b.walls.some(w=>PIP.isPointInPath(w,x,y))))r=d}g.reach=r}}

@@ -36,6 +36,7 @@ python3 mkprof2.py && (cd /tmp/prof && python3 -m http.server 8766 &) ; node sec
 | `p3/` | `mk2.sh`(빌드 + `harness.js` 삽입 + 서버), `harness.js`(v61: `window.__EV`로 페이지 범위에서 식 실행, `window.__P`, `__MV`, `__ONE`, `__ONLYREM`, `__ARRREM`, `__tow`, `__sheet`; v60: 건물 순서 점검 `__ORD`, `__PAIR`, `__CL`, `__DR`), `mk3.sh`(순환에서 버린 순서 규칙을 `window.__DROP`으로 노출하는 빌드), 연결 끊김(`carry.js`, `cont.js`), 견인(`tow.js`), 착륙(`ldg.js`), 휴대폰 화면(`phone.js`), 항공기 스프라이트 시트(`sheet.js`) |
 | `p4/` | 화면 캡처(`go.js`), 움직임(`motion.js`, `traj.js`, `one.js`), 포장면(`ground.js`), 주기장(`rem.js`, `tab.js`), 성능(`fps.js`), 유도로 그래프 점검(`ends.py`, `edg.js` 등), 건물 순서(v60: `ord.js` 화면 겹침 쌍의 앞뒤 오류, `clips2.js` 감싸기 목록, `drop.js` 버린 규칙(mk3 빌드), `vol.py`/`near2.py` 바닥·부피 겹침, `preptime.sh`+`con.js` 순서 계산 시간, `base3.js` 플래그 넣은 정적 층 시간) |
 | `v61/` | v61 끊김·차량 작업 때 쓴 것: `jank.js`(프레임 간격), `cpu.js`/`cpul.js`(CPU 프로파일), `fpsx.js`(함수를 하나씩 끄고 fps), `cnt.js`(프레임당 상자 그리기 횟수), `vac.js`(차량·항공기 겹침 횟수), `under.js`(항공기 밑 차량 순서), `mkprof2.py`+`sect.js`(바탕 그림 구간별 시간), `smoke.js`(배포본을 열어 이동·확대·화질·시각 전환 후 오류 출력), `ev.js`(페이지 안에서 식 실행: `window.__EV`), `shot.js`(식 실행 후 캡처) |
+| `v62/` | v62 터미널 작업 때 쓴 것: `term.py map.json`(T1 좌우 대칭도, 지붕선이 건물 안에 있는지, 볼트 뒤 청록 지붕 폭, 탑승교 뿌리가 벽에 붙었는지), `ll.js 출력접두 [시각]`(밤에 도착·지상 이동·출발 항공기를 따라가며 착륙등 방향 확인; `/tmp/v62`에 복사해 실행) |
 | `seq2/` | `live` 브랜치의 실제 `live.json` 스냅샷 7개 (2026-12-11) |
 
 몇몇 스크립트는 당시에만 있던 파일(`/tmp/rw/…`, `/tmp/p3/real.json` 등)을 읽으므로 그대로는 돌지 않습니다. 디버그용 `__…` 훅은 배포본에 들어가면 안 됩니다. 배포 전 확인:
