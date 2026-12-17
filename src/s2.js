@@ -215,7 +215,7 @@ function drawClip(g,b,E,s,lw){const T=g.getTransform(),cp=clipPath(b,s),P=[[b.bx
  if(!own||b.ck!==key){if(O.width!==cw||O.height!==ch){O.width=cw;O.height=ch}const o=O.getContext('2d');o.setTransform(1,0,0,1,0,0);o.globalAlpha=1;o.globalCompositeOperation='source-over';o.clearRect(0,0,w,h);
   o.setTransform(T.a,T.b,T.c,T.d,T.e-X0,T.f-Y0);o.lineJoin='round';for(const x of b.stk)drawB(o,x,E,s,lw);b.ck=own?key:null}
  g.save();g.clip(cp);g.setTransform(1,0,0,1,0,0);g.drawImage(O,0,0,w,h,X0,Y0,w,h);g.restore()}
-function drawB(g,b,E,s,lw){if(b.kind==='clip')return drawClip(g,b,E,s,lw);if(b.kind==='tower')return drawTower(g,b,s,E.snow);if(b.kind==='ship')return drawShip(g,b,s,lw);if(b.kind==='deck')return drawRoadDeck(g,b,s,lw);if(b.kind==='ib'||b.kind==='yj')return drawBridge(g,b,s,lw,E);if(b.kind==='dmt')return drawDome(g,b,s,lw);if(b.kind==='tcx'){g.save();g.translate(SHD[0]*5,SHD[1]*5);g.fillStyle='rgba(14,26,40,.3)';g.fill(b.roof);g.restore();return}
+function drawB(g,b,E,s,lw){if(b.kind==='clip')return drawClip(g,b,E,s,lw);if(b.kind==='tower')return drawTower(g,b,s,E.snow);if(b.kind==='ship')return drawShip(g,b,s,lw);if(b.kind==='deck')return drawRoadDeck(g,b,s,lw);if(b.kind==='bt')return drawBT(g,b,s,lw);if(b.kind==='dmt')return drawDome(g,b,s,lw);if(b.kind==='tcx'){g.save();g.translate(SHD[0]*5,SHD[1]*5);g.fillStyle='rgba(14,26,40,.3)';g.fill(b.roof);g.restore();return}
  const k=b.kind,term=TERM[k],up=(b.h-(b.z0||0))*HB*s>.9,snow=E.snow&&!term;
  if(up){const wc=b.layer?b.wc:term?(T1K[k]?GLASS1:GLASS):b.wc;for(let i=0;i<3;i++){g.fillStyle=wc[i];g.fill(b.walls[i])}if(FAC[k]&&s>.2){const w=s>.62?winOf(b):null;if(w){g.strokeStyle=WINC;g.lineWidth=1.5;g.lineCap='butt';g.stroke(w)}facDraw(g,b,lw)}else if(s>.3&&!b.layer&&!(b.far&&s<.62)){const w=!term&&s>.62?winOf(b):null;if(w){g.strokeStyle=WINC;g.lineWidth=1.5;g.lineCap='butt';if(s>1.05)g.setLineDash([1.7,1.2]);g.stroke(w);g.setLineDash([])}else if(b.h>=14){g.strokeStyle=term?'rgba(235,250,250,.35)':'rgba(25,25,22,.3)';g.lineWidth=lw*.7;g.stroke(b.fl)}}
   if(b.dk&&s>.2){g.fillStyle=k==='h'?'#e6ebee':'rgba(50,56,60,.85)';g.fill(b.dk);if(k==='h'){g.fillStyle=b.dkc;g.fill(b.dks);if(s>.35){g.strokeStyle='rgba(60,80,100,.55)';g.lineWidth=Math.max(lw*.5,.4);g.stroke(b.dkl)}}}}
@@ -288,18 +288,13 @@ function drawRoadDeck(g,b,s,lw,pass=0){const rw=RWD[b.cls]||RWD.p;if(s<=rw[4])re
    g.strokeStyle='#a09d91';g.lineWidth=wE;g.stroke(b.tp)}}
  if(pass!==1){g.lineCap='round';g.strokeStyle=K.road;g.lineWidth=wF;g.stroke(b.tp);g.lineCap='butt';
   if(s>.35){if(b.cls==='m'){g.strokeStyle=K.yel;g.lineWidth=.5;g.stroke(b.tp)}else if(b.cls==='p'){g.strokeStyle=K.mark;g.lineWidth=.35;g.setLineDash([3,6]);g.stroke(b.tp);g.setLineDash([])}}}}
-// ---- the two long bridges ----
-const BX={ib:[-1100,1100],yj:[-2200,1100]};
-function bridgeZ(k,d){const [lo,hi]=BX[k];if(d<lo||d>hi)return 0;const e=d<0?lo:hi,a=Math.abs(d);if(k==='ib')return a<=450?74:74-(a-450)/(Math.abs(e)-450)*70;const c0=-1600,c1=600;return d>=c0&&d<=c1?30:d<c0?4+(d-lo)/(c0-lo)*26:4+(hi-d)/(hi-c1)*26}
-function bridgeLift(x,y){for(const b of M.bridges){const dx=x-b.c[0],dy=y-b.c[1],d=dx*b.u[0]+dy*b.u[1],t=dx*b.n[0]+dy*b.n[1];if(Math.abs(t)<34&&d>=BX[b.kind][0]&&d<=BX[b.kind][1])return bridgeZ(b.kind,d)}return 0}
 // street lights: one row on the right-hand kerb of every motorway, link, main and local road, at a fixed spacing that runs on across joins
 let LPOOLC=null,LPOOLW=null;const mkPool=c=>tex(32,(g,n)=>{const gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);gr.addColorStop(0,`rgba(${c},.42)`);gr.addColorStop(.55,`rgba(${c},.16)`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(0,0,n,n)}),LPOOL=()=>LPOOLC||(LPOOLC=mkPool('255,205,130')),LPOOL2=()=>LPOOLW||(LPOOLW=mkPool('205,228,255'));
 let LAMPS=null;function lamps(){if(LAMPS)return LAMPS;const SP={m:42,l:36,p:36,t:32},OF={m:8.8,l:5.6,p:7.6,t:4.8},out=[],ends=new Map(),grid=new Map(),key=(x,y)=>Math.round(x/2)+','+Math.round(y/2);
- const onBridge=(x,y)=>M.bridges.some(b=>{const [lo,hi]=BX[b.kind],dx=x-b.c[0],dy=y-b.c[1],d=dx*b.u[0]+dy*b.u[1],t=dx*b.n[0]+dy*b.n[1];return d>lo&&d<hi&&Math.abs(t)<40});
  const near=(x,y,R)=>{const cx=Math.floor(x/20),cy=Math.floor(y/20);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const c=grid.get((cx+i)+','+(cy+j));if(c)for(const q of c)if(Math.hypot(q[0]-x,q[1]-y)<R)return true}return false};
  for(const c of['m','l','p','t'])for(const f of M.rd[c]||[]){const d=f.pts[0],st=SP[c],of=OF[c];if(d.length<4)continue;let nx=ends.get(key(d[0],d[1]));if(nx===undefined)nx=st/2;
   for(let i=2;i<d.length;i+=2){const ax=d[i-2],ay=d[i-1],ex=d[i]-ax,ey=d[i+1]-ay,L=Math.hypot(ex,ey);if(!L)continue;const ux=ex/L,uy=ey/L;
-   while(nx<=L){const x=ax+ux*nx-uy*of,y=ay+uy*nx+ux*of;if(!near(x,y,st*.45)&&!onBridge(x,y)){const q=[x,y,-uy,ux];out.push(q);const gk=Math.floor(x/20)+','+Math.floor(y/20);(grid.get(gk)||grid.set(gk,[]).get(gk)).push(q)}nx+=st}nx-=L}
+   while(nx<=L){const x=ax+ux*nx-uy*of,y=ay+uy*nx+ux*of;if(!near(x,y,st*.45)){const q=[x,y,-uy,ux];out.push(q);const gk=Math.floor(x/20)+','+Math.floor(y/20);(grid.get(gk)||grid.set(gk,[]).get(gk)).push(q)}nx+=st}nx-=L}
   ends.set(key(d[d.length-2],d[d.length-1]),nx)}
  out.forEach((q,i)=>q.push(i));return LAMPS=out}
 // moored cargo ships at Incheon Port: hull, deck, cargo (container bays, hatch covers, car deck) and an accommodation block, all as lit boxes
@@ -336,27 +331,101 @@ function drawShip(g,b,s,lw){const {x,y,u,n,L,B,t,F}=b,rnd=k=>{const v=Math.sin(b
  const ws=shades(hc);shipBox(g,H,0,F,deck,ws);
  items.sort((p,q)=>depth((p[0][0]+p[2][0])/2,(p[0][1]+p[2][1])/2)-depth((q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2));
  for(const it of items)shipBox(g,it.slice(0,4),it[4],it[5],it[6],shades(it[6]));if(craneNear)cranes()}
-let BCLIP=null;function bridgeClip(){if(BCLIP)return BCLIP;const p=new Path2D();p.rect(-90000,-90000,180000,180000);for(const b of M.bridges){const [lo,hi]=BX[b.kind],w=34;const c=(d,t)=>[b.c[0]+b.u[0]*d+b.n[0]*t,b.c[1]+b.u[1]*d+b.n[1]*t];p.moveTo(...c(lo+15,-w));p.lineTo(...c(hi-15,-w));p.lineTo(...c(hi-15,w));p.lineTo(...c(lo+15,w));p.closePath()}return BCLIP=p}
-function drawBridge(g,b,s,lw,E){const k=b.kind,W=k==='ib'?33:26,P=(d,t,z)=>[b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z],st=Math.max(25,Math.round(2/s/25)*25);
- const line=(pts,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
- const [lo,hi]=BX[k],deck=[],sh=[];for(let d=lo;d<=hi+1e-6;d=d<hi&&d+st>hi?hi:d+st){const z=bridgeZ(k,d);deck.push([d,z]);sh.push([b.c[0]+b.u[0]*d+SHD[0]*z,b.c[1]+b.u[1]*d+SHD[1]*z])}
- g.lineCap='butt';g.lineJoin='round';line(sh,'rgba(18,24,26,.22)',W);
- // piers
- const pc=k==='ib'?'#b9bab4':'#d6d7d1';g.strokeStyle=pc;g.lineWidth=Math.max(3,lw*2);g.beginPath();for(let d=lo+50;d<=hi-50;d+=k==='ib'?150:100){if(k==='ib'&&Math.abs(d)<740&&Math.abs(Math.abs(d)-660)>40)continue;const z=bridgeZ(k,d);for(const t of[-W*.3,W*.3]){const a=P(d,t,0),c=P(d,t,z-2);g.moveTo(...a);g.lineTo(...c)}}g.stroke();
- const side=(b.n[0]*CAM[0]+b.n[1]*CAM[1])>0?1:-1;
- if(k==='yj'){// double-deck truss, white
-  line(deck.map(([d,z])=>P(d,0,z-11)),'#c9ccc8',W);const tr=[];for(let d=lo+20;d<=hi-20;d+=14){const z=bridgeZ(k,d),z2=z-((d/14)%2?0:11);tr.push(P(d,side*W/2,(Math.round(d/14)%2)?z-11:z))}line(tr,'#f4f5f1',Math.max(.6,lw*.8));line(deck.filter(([d])=>d>=lo+20&&d<=hi-20).map(([d,z])=>P(d,side*W/2,z-11)),'#eceee9',1.4)}
- line(deck.map(([d,z])=>P(d,0,z-2)),k==='ib'?'#bdbcb4':'#e3e5e0',W+.6);line(deck.map(([d,z])=>P(d,0,z)),'#55565a',W-1);
- if(s>.12){g.setLineDash([6,9]);for(const t of[-W/4,W/4])line(deck.map(([d,z])=>P(d,t,z)),'rgba(240,236,220,.6)',.35);g.setLineDash([])}
- line(deck.map(([d,z])=>P(d,W/2,z+.6)),'#d8d6cc',1);line(deck.map(([d,z])=>P(d,-W/2,z+.6)),'#d8d6cc',1);
- if(k==='ib'){for(const D of[-400,400]){const legs=[P(D,-24,0),P(D,24,0)],J=P(D,0,150),T=P(D,0,230);
-   const cw=Math.max(.35,lw*.65);g.strokeStyle='rgba(236,240,240,.85)';g.lineWidth=cw;g.beginPath();for(let j=0;j<13;j++){const zt=168+j*4.8;for(const dir of[-1,1]){const dd=D+dir*(28+j*29),zd=bridgeZ(k,dd);for(const t of[-15,15]){const a=P(D,0,zt),c=P(dd,t,zd);g.moveTo(...a);g.lineTo(...c)}}}g.stroke();
-   for(const L of legs){line([L,J],'#9ea09b',Math.max(9,lw*3.8));line([L,J],'#e4e6e1',Math.max(7,lw*2.8))}line([J,T],'#a3a5a0',Math.max(10,lw*4));line([J,T],'#eceee9',Math.max(8,lw*3));
-   const cb=[P(D,-16,68),P(D,16,68)];line(cb,'#c9cbc6',Math.max(5,lw*2))}}
- else{const cab=d=>Math.abs(d)>=150?107-(Math.abs(d)-150)/125*75:42+65*(d/150)**2;
-  for(const t of[-13,13]){const cp=[];for(let d=-275;d<=275;d+=12.5)cp.push(P(d,t,cab(d)));
-   g.strokeStyle='rgba(240,242,238,.9)';g.lineWidth=Math.max(.3,lw*.4);g.beginPath();for(let d=-262.5;d<275;d+=12.5){const a=P(d,t,30),c=P(d,t,cab(d));g.moveTo(...a);g.lineTo(...c)}g.stroke();line(cp,'#f4f5f1',Math.max(1.6,lw*1.2))}
-  for(const D of[-150,150]){for(const t of[-14,14])line([P(D,t,0),P(D,t,107)],'#f6f7f3',Math.max(4.5,lw*2));line([P(D,-14,100),P(D,14,104)],'#f6f7f3',Math.max(3,lw*1.6));line([P(D,-14,34),P(D,14,34)],'#e9ebe6',3)}}}
+// ---- the two sea bridges (v63) ----
+// A bridge is a centre line b.P with deck heights b.Z and half carriageway spacings b.H (tools/v63-bridges.py). d is
+// metres along it from the middle of the main span (negative on the airport side), t metres to the right of that
+// direction, z metres above the water. The deck edge lies BRH metres beyond the middle of each carriageway.
+// The deck, girders, piers and shadows go into the base picture after the other raised roads (drawBrDeck); pylons, towers
+// and cables are entries of kind 'bt' among the buildings (drawBT), so each sorts by its own depth.
+// The roadways themselves are deck chunks marked br: they are not drawn, they carry the vehicles at the deck height.
+const BRH=10.1;
+function brAt(b,d){const s=Math.max(0,Math.min(b.S[b.n-1],d+b.s0));let lo=0,hi=b.n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(b.S[m]<=s)lo=m;else hi=m}
+ const L=b.S[hi]-b.S[lo]||1,f=(s-b.S[lo])/L,ex=(b.P[hi*2]-b.P[lo*2])/L,ey=(b.P[hi*2+1]-b.P[lo*2+1])/L;return[b.P[lo*2]+ex*L*f,b.P[lo*2+1]+ey*L*f,ex,ey,b.Z[lo]+(b.Z[hi]-b.Z[lo])*f,b.H[lo]+(b.H[hi]-b.H[lo])*f]}
+// BRE: one metre to the right on screen, in map units; BRLIT: the side of an upright column that catches the light
+const brPt=(q,t,z)=>[q[0]-q[3]*t+UP[0]*z,q[1]+q[2]*t+UP[1]*z],BRE=[-UP[1],UP[0]],BRLIT=BRE[0]*LIT[0]+BRE[1]*LIT[1]>0?1:-1;
+const BRC={ib:{lit:'#d6d3c7',sh:'#a6a397',kerb:'#cfcdc3',par:'#e6e4da',tl:'#eceee9',ts:'#b7bab4'},yj:{lit:'#cfd8dd',sh:'#98a6af',kerb:'#dde3e6',par:'#f0f3f4',tl:'#e6edf1',ts:'#a7b5bf'}};
+// girder depth under the deck: the Incheon Bridge approach spans (145 m) are haunched boxes, the Yeongjong Bridge is a
+// 12 m double-deck truss that thins out on the ramps; below 6 m the road sits on an embankment
+function brDep(b,d,z){if(z<6)return z;if(b.kind==='ib'){const a=Math.abs(d);if(a>740&&a<1629){const x=(a-740)/148.17%1;return 3.4+4.4*(2*x-1)**2}return 3.2}return z>35.5?12:Math.min(12,3+(z-6)*.45)}
+function brInit(b){const P=[],lo=b.lo+25,hi=b.hi-25,zAt=d=>brAt(b,d)[4],add=(d,ty)=>{if(d>lo&&d<hi&&zAt(d)>7)P.push([d,ty])};b.dol=[];
+ if(b.kind==='ib'){for(const sg of[-1,1]){add(sg*660,1);add(sg*740,1);for(let i=1;i<=6;i++)add(sg*(740+i*148.17),2);for(let d=1679;d<9000;d+=50)add(sg*d,0);
+   // ship collision protection: 28 m caissons round each pylon and along the side piers, placed after the satellite picture
+   for(const [a,t] of[[50,36],[44,68],[18,83],[-7,66],[-17,36],[47,-41],[20,-60],[-9,-39]])b.dol.push([sg*(400-a),t]);
+   for(const [a,t] of[[205,38],[238,52],[272,57],[306,57],[340,54],[372,44],[215,-37],[262,-48],[318,-46],[365,-40]])b.dol.push([sg*(400+a),t])}}
+ else for(const sg of[-1,1]){add(sg*275,1);for(let d=400;d<3000;d+=125){const tr=zAt(sg*d)>35.5;add(sg*d,tr?1:3);if(!tr||zAt(sg*(d+62.5))<35.5)add(sg*(d+62.5),3)}}
+ b.piers=P.sort((a,c)=>a[0]-c[0])}
+function brCyl(g,x,y,r,H,top,side){g.fillStyle='rgba(14,22,26,.22)';g.beginPath();g.ellipse(x+SHD[0]*H,y+SHD[1]*H,r,r,0,0,7);g.fill();
+ g.fillStyle=side;g.beginPath();g.ellipse(x,y,r,r,0,0,7);g.fill();g.beginPath();g.moveTo(x-BRE[0]*r,y-BRE[1]*r);g.lineTo(x+BRE[0]*r,y+BRE[1]*r);g.lineTo(x+BRE[0]*r+UP[0]*H,y+BRE[1]*r+UP[1]*H);g.lineTo(x-BRE[0]*r+UP[0]*H,y-BRE[1]*r+UP[1]*H);g.fill();
+ g.fillStyle=top;g.beginPath();g.ellipse(x+UP[0]*H,y+UP[1]*H,r,r,0,0,7);g.fill()}
+// a pile cap or caisson: an outline [along,across] at the foot of a pylon or tower, H metres high
+function brCap(g,q,pts,H){const f=z=>{g.beginPath();pts.forEach(([a,t],i)=>{const x=q[0]+q[2]*a-q[3]*t+UP[0]*z,y=q[1]+q[3]*a+q[2]*t+UP[1]*z;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.fill()};
+ g.fillStyle='rgba(14,22,26,.22)';g.save();g.translate(SHD[0]*H,SHD[1]*H);f(0);g.restore();g.fillStyle='#989484';for(let z=0;z<H;z+=1.2)f(z);g.fillStyle='#dcd8c8';f(H)}
+// the stretch of a bridge inside the view: stations [x,y,ex,ey,z,c,d]
+function brSpan(b,X0,X1,Y0,Y1,fine){let i0=-1,i1=-1;for(let i=0;i<b.n;i++){const x=b.P[i*2],y=b.P[i*2+1];if(x>X0-260&&x<X1+260&&y>Y0-260&&y<Y1+260){if(i0<0)i0=i;i1=i}}if(i0<0)return null;i0=Math.max(0,i0-1);i1=Math.min(b.n-1,i1+1);
+ const Q=[];for(let i=i0;i<=i1;i++){const d=b.S[i]-b.s0;Q.push(brAt(b,d).concat(d));if(i<i1&&fine){const e=b.S[i+1]-b.s0,a=Math.min(Math.abs(d),Math.abs(e));if(a>700&&a<1640)for(let x=d+10;x<e-2;x+=10)Q.push(brAt(b,x).concat(x))}}return Q}
+function drawBrDeck(g,b,s,X0,X1,Y0,Y1){const ib=b.kind==='ib',px=n=>n/s,C=BRC[b.kind];if(!b.piers)brInit(b);
+ const Q=brSpan(b,X0,X1,Y0,Y1,ib&&s>.25);if(!Q)return;const n=Q.length,dA=Q[0][6],dB=Q[n-1][6];
+ // a line f metres from the middle of each carriageway (or t metres from the centre line), on both sides or one
+ const line=(f,dz,sg,abs)=>{const p=new Path2D();Q.forEach((q,i)=>{const c=brPt(q,abs?f:sg*(q[5]+f),q[4]+dz);i?p.lineTo(c[0],c[1]):p.moveTo(c[0],c[1])});return p},both=(f,dz)=>{const p=line(f,dz,1);p.addPath(line(f,dz,-1));return p};
+ // a band across the deck between -f and +f of the carriageway middles, lifted or thrown as a shadow
+ const band=(f,sh)=>{const p=new Path2D(),pt=(q,sg)=>{const t=sg*(q[5]+f);return sh?[q[0]-q[3]*t+SHD[0]*q[4],q[1]+q[2]*t+SHD[1]*q[4]]:brPt(q,t,q[4])};for(let i=0;i<n;i++){const c=pt(Q[i],1);i?p.lineTo(c[0],c[1]):p.moveTo(c[0],c[1])}for(let i=n-1;i>=0;i--){const c=pt(Q[i],-1);p.lineTo(c[0],c[1])}p.closePath();return p};
+ g.lineCap='butt';g.lineJoin='round';
+ // shadows on the water: the deck, then the pylons or towers
+ g.fillStyle='rgba(14,22,26,.24)';g.fill(band(BRH,1));
+ for(const D of ib?[-400,400]:[-150,150]){if(D<dA-300||D>dB+300)continue;const q=brAt(b,D),sp=(t,z)=>[q[0]-q[3]*t+SHD[0]*z,q[1]+q[2]*t+SHD[1]*z];g.strokeStyle='rgba(14,22,26,.2)';g.beginPath();
+  if(ib){g.lineWidth=7;const J=sp(0,162);g.moveTo(...sp(-34,0));g.lineTo(...J);g.lineTo(...sp(34,0));g.moveTo(...J);g.lineTo(...sp(0,238))}
+  else{g.lineWidth=4.5;for(const sg of[-1,1]){g.moveTo(...sp(sg*21,0));g.lineTo(...sp(sg*12,107))}g.moveTo(...sp(-12,103));g.lineTo(...sp(12,103))}g.stroke()}
+ // caissons, the pointed pile caps under the pylons, the tower caissons (47 x 18 m)
+ if(ib&&s>.08){for(const [d,t] of b.dol){if(d<dA-40||d>dB+40)continue;const c=brPt(brAt(b,d),t,0);brCyl(g,c[0],c[1],13.5,4.5,'#d9d3be','#a39e8d')}
+  for(const D of[-400,400])if(D>dA-80&&D<dB+80)brCap(g,brAt(b,D),[[15,-37],[0,-54],[-15,-37],[-15,37],[0,54],[15,37]],4.6)}
+ if(!ib&&s>.08)for(const D of[-150,150])if(D>dA-80&&D<dB+80)brCap(g,brAt(b,D),[[9,-29],[-9,-29],[-9,29],[9,29]],4);
+ // piers: columns with a lit side, footings at the water line, a cap under the girder
+ if(s>.07){const bar=[new Path2D(),new Path2D()],lit=[new Path2D(),new Path2D()],cap=new Path2D(),foot=new Path2D(),wd=[3.2,5.4];
+  for(const [d,ty] of b.piers){if(d<dA||d>dB)continue;const q=brAt(b,d),zt=q[4]-brDep(b,d,q[4])+.4,ct=q[5]+(ty===1?(ib?4.4:5.1):ib?1.7:3.6),k=ty===1||ty===2?1:0,cw=wd[k],o=cw*.25*BRLIT;
+   for(const sg of[-1,1]){const a=brPt(q,sg*ct,0),c=brPt(q,sg*ct,zt);bar[k].moveTo(a[0],a[1]);bar[k].lineTo(c[0],c[1]);lit[k].moveTo(a[0]+BRE[0]*o,a[1]+BRE[1]*o);lit[k].lineTo(c[0]+BRE[0]*o,c[1]+BRE[1]*o);
+    if(s>.25){foot.moveTo(a[0]+cw*1.5,a[1]);foot.ellipse(a[0],a[1],cw*1.5,cw*1.5,0,0,7)}}
+   const a=brPt(q,-ct-2.2,zt),c=brPt(q,ct+2.2,zt);cap.moveTo(a[0],a[1]);cap.lineTo(c[0],c[1]);if(ty===1&&!ib){const a2=brPt(q,-ct,zt*.5),c2=brPt(q,ct,zt*.5);cap.moveTo(a2[0],a2[1]);cap.lineTo(c2[0],c2[1])}}
+  g.fillStyle='#aaa696';g.fill(foot);for(const k of[0,1]){g.strokeStyle='#a09d91';g.lineWidth=Math.max(wd[k],px(1.2));g.stroke(bar[k]);g.strokeStyle='#d4d1c5';g.lineWidth=Math.max(wd[k]*.45,px(.6));g.stroke(lit[k])}
+  g.strokeStyle='#bab7ab';g.lineWidth=Math.max(2.6,px(1));g.stroke(cap)}
+ // girder side faces, light or shaded by the way they face; earth where the road comes down to the ground
+ {const F=[new Path2D(),new Path2D(),new Path2D(),new Path2D()];
+  for(let i=0;i+1<n;i++){const a=Q[i],c=Q[i+1],da=brDep(b,a[6],a[4]),dc=brDep(b,c[6],c[4]);if(a[4]<.3&&c[4]<.3)continue;
+   for(const sg of[-1,1]){const k=a[4]<6&&c[4]<6?2:!ib&&a[4]>35.5&&c[4]>35.5&&s>.22?3:sg*(-a[3]*LIT[0]+a[2]*LIT[1])>0?0:1,p=F[k],ta=sg*(a[5]+BRH),tc=sg*(c[5]+BRH),A=brPt(a,ta,a[4]),B=brPt(c,tc,c[4]),D2=brPt(c,tc,c[4]-dc),E2=brPt(a,ta,a[4]-da);
+    p.moveTo(A[0],A[1]);p.lineTo(B[0],B[1]);p.lineTo(D2[0],D2[1]);p.lineTo(E2[0],E2[1]);p.closePath()}}
+  g.lineWidth=px(.7);[C.lit,C.sh,'#77745f','#3d464d'].forEach((col,k)=>{g.fillStyle=g.strokeStyle=col;g.fill(F[k]);g.stroke(F[k])})}
+ // the Yeongjong Bridge truss: lower chord and the diagonals of both faces, 12.5 m panels
+ if(!ib&&s>.22){const tr=new Path2D(),ch=new Path2D();for(const sg of[-1,1]){let on=0;for(let d=Math.ceil(dA/12.5)*12.5;d<dB;d+=12.5){const a=brAt(b,d),m=brAt(b,d+6.25),c=brAt(b,d+12.5);if(a[4]<35.5||c[4]<35.5){on=0;continue}
+    const t=sg*(a[5]+BRH),A=brPt(a,t,a[4]-12),Mi=brPt(m,t,m[4]),B=brPt(c,t,c[4]-12);tr.moveTo(A[0],A[1]);tr.lineTo(Mi[0],Mi[1]);tr.lineTo(B[0],B[1]);if(!on)ch.moveTo(A[0],A[1]);ch.lineTo(B[0],B[1]);on=1}}
+  g.strokeStyle='#c9d3d9';g.lineWidth=Math.max(.9,px(.75));g.stroke(tr);g.strokeStyle='#e4eaed';g.lineWidth=Math.max(1.5,px(1));g.stroke(ch)}
+ // deck: kerbs, asphalt, median barriers, lanes, parapets
+ g.fillStyle=C.kerb;g.fill(band(BRH+.4));g.fillStyle=K.road;g.fill(band(BRH-1.3));
+ if(s>.2){g.strokeStyle='#b9b7ac';g.lineWidth=Math.max(.6,px(.4));g.stroke(both(-6.25,0))}
+ if(s>.12){g.setLineDash([6,9]);g.strokeStyle='rgba(240,236,220,.6)';g.lineWidth=.35;g.stroke(both(-1.8,0));g.stroke(both(1.8,0));g.setLineDash([])}
+ if(s>.3){g.strokeStyle='rgba(240,236,220,.55)';g.lineWidth=.3;g.stroke(both(5.4,0));g.strokeStyle='rgba(232,189,58,.75)';g.stroke(both(-5.4,0))}
+ g.strokeStyle=C.par;g.lineWidth=Math.max(.9,px(.6));g.stroke(both(BRH,1.1));
+ // lamp posts along both parapets
+ if(s>.6){g.strokeStyle='rgba(70,74,78,.85)';g.lineWidth=px(1);g.beginPath();const L=[];for(let d=Math.ceil(dA/50)*50;d<=dB;d+=50){const q=brAt(b,d),h=q[5]+BRH;if(q[4]<3)continue;for(const sg of[-1,1]){const a=brPt(q,sg*h,q[4]+1),c=brPt(q,sg*h,q[4]+11),e=brPt(q,sg*(h-2.4),q[4]+11);g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.lineTo(e[0],e[1]);L.push(e)}}g.stroke();g.fillStyle='#d8dcdc';for(const e of L)g.fillRect(e[0]-.6,e[1]-.4,1.2,.8)}}
+// an upright member with a lit and a shaded half
+function brBar(g,A,B,w,C,px){const W=Math.max(w,px(1.6)),o=W*.25*BRLIT;g.lineCap='butt';g.strokeStyle=C.ts;g.lineWidth=W;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke();
+ g.strokeStyle=C.tl;g.lineWidth=W*.5;g.beginPath();g.moveTo(A[0]+BRE[0]*o,A[1]+BRE[1]*o);g.lineTo(B[0]+BRE[0]*o,B[1]+BRE[1]*o);g.stroke()}
+// a pylon of the Incheon Bridge (inverted Y, 238.5 m, two fans of 26 stays on each side) or a tower of the Yeongjong
+// Bridge (107 m portal whose main cables lean in to the tower tops and hang the deck by its edges)
+function drawBT(g,o,s,lw){const b=o.br,ib=b.kind==='ib',q=brAt(b,o.d),zd=q[4],h=q[5]+BRH,px=n=>n/s,C=BRC[b.kind],near=(-q[3]*CAM[0]+q[2]*CAM[1])>0?1:-1,L=(t,z)=>brPt(q,t,z);
+ // whatever stands beyond the deck is cut where the deck passes in front of it
+ const behind=f=>{g.save();const p=new Path2D(),a=brAt(b,o.d-60),c=brAt(b,o.d+60);p.rect(-9e4,-9e4,18e4,18e4);[brPt(a,-h,a[4]),brPt(c,-h,c[4]),brPt(c,h,c[4]),brPt(a,h,a[4])].forEach((v,i)=>i?p.lineTo(v[0],v[1]):p.moveTo(v[0],v[1]));p.closePath();g.clip(p,'evenodd');f();g.restore()};
+ g.lineJoin='round';
+ if(ib){const J=L(0,162),T=L(0,238.5),tz=34*(1-zd/162),N=26,st=s>.6?1:s>.25?2:4;
+  const fan=sg=>{g.strokeStyle='rgba(238,242,242,.88)';g.lineWidth=Math.max(.32,px(.5));g.beginPath();for(let j=0;j<N;j+=st){const a=L(0,167+j*2.6);for(const dir of[-1,1]){const e=brAt(b,o.d+dir*(dir*o.d<0?14+j*15:12+j*12.6)),c=brPt(e,sg*(h-1.3),e[4]+.9);g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1])}}g.stroke()};
+  // far leg: hidden by the deck below it, in front of it above; then the far fan, the near leg, the mast, the near fan
+  behind(()=>brBar(g,L(-near*34,3),L(-near*tz,zd),7,C,px));brBar(g,L(-near*tz,zd),J,7,C,px);fan(-near);brBar(g,L(near*34,3),J,7,C,px);brBar(g,J,T,6.4,C,px);fan(near)}
+ else{const sgn=o.d<0?-1:1,tz=21-9*zd/107;
+  // main cable of one side: from the middle of the span over the tower top to the anchor in the deck, with its hangers
+  const cab=sg=>{const P=[],H=new Path2D();for(let x=0;x<=150;x+=6.25){const f=1-x/150,e=brAt(b,o.d-sgn*x),p=brPt(e,sg*(18-6*f*f),zd+4+(107-zd-4)*f*f);P.push(p);if(x%12.5===0&&x>0){const d2=brPt(e,sg*(h-.2),e[4]+1);H.moveTo(p[0],p[1]);H.lineTo(d2[0],d2[1])}}
+   P.reverse();for(let x=6.25;x<=125;x+=6.25){const u=x/125,e=brAt(b,o.d+sgn*x),p=brPt(e,sg*(12+6*u),107+(e[4]+1.5-107)*u-22*u*(1-u));P.push(p);if(x%12.5===0&&x<125){const d2=brPt(e,sg*(h-.2),e[4]+1);H.moveTo(p[0],p[1]);H.lineTo(d2[0],d2[1])}}
+   g.strokeStyle='rgba(240,243,244,.85)';g.lineWidth=Math.max(.3,px(.45));if(s>.18)g.stroke(H);g.strokeStyle='#f3f6f7';g.lineWidth=Math.max(1.5,px(1.1));g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
+  behind(()=>brBar(g,L(-near*21,3),L(-near*tz,zd),4.6,C,px));brBar(g,L(-near*tz,zd),L(-near*12,107),4.6,C,px);cab(-near);
+  for(const [z,t] of[[103,12.3],[88,13.6]]){const a=L(-t,z),c=L(t,z);g.strokeStyle=C.ts;g.lineWidth=Math.max(3.4,px(1.3));g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1]);g.stroke();g.strokeStyle=C.tl;g.lineWidth=Math.max(1.4,px(.6));g.beginPath();g.moveTo(a[0]+UP[0],a[1]+UP[1]);g.lineTo(c[0]+UP[0],c[1]+UP[1]);g.stroke()}
+  brBar(g,L(near*21,3),L(near*12,107),4.6,C,px);cab(near)}}
 // ---- jet bridges: rotunda, telescopic tunnel on a drive column, cab at the door ----
 function drawStands(g,s,X0,X1,Y0,Y1){if(s<=.45)return;for(const q of gates){if(q.x<X0-80||q.x>X1+80||-q.y<Y0-80||-q.y>Y1+80)continue;const a=q.hdg*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a),lx=uy,ly=-ux,sx=q.x,sy=-q.y;
   // stand markings: red equipment restraint box and stop bars
@@ -437,7 +506,7 @@ function initVehicles(){VEH=[];VL=[];VK=new Map();let sd=11;const r=()=>(sd=sd*1
  // vehicles (tugs, fuel, catering, follow-me, apron buses) must never be seen out there. A line counts as
  // airside when at least half its points fall inside the airfield area polygon.
  const airside=f=>{const P=f.pts[0];let n=0;for(let i=0;i<P.length;i+=2)if(M.area.some(a=>PIP.isPointInPath(a.p,P[i],P[i+1],'evenodd')))n++;return n*2>=P.length/2};
- for(const f of (M.road.s||[]).concat(M.road.sa||[]))if(near(f,6500)&&airside(f))vline(f.pts[0],null,'s');for(const c of['m','l','p','t','s'])for(const f of (M.road['u'+c]||[]).concat(M.road['o'+c]||[]))if((c==='m'||c==='l'?corr(f):nearT(f,3500))&&(c!=='s'||airside(f))){const n0=VL.length;vline(f.pts[0],null,c==='l'?'p':c);if(VL.length>n0)VL[VL.length-1].tun=1}for(const d of M.curb){const dep=d.lv>=2&&nearT(d,900);if(!(dep||(d.cls==='m'||d.cls==='l'?corr(d):nearT(d,3500))))continue;vline(d.P,d.Z,dep?'deck':d.cls==='l'?'p':d.cls);const o=VL[VL.length-1];if(o&&o.P===d.P&&!d.r)o.dk=d}
+ for(const f of (M.road.s||[]).concat(M.road.sa||[]))if(near(f,6500)&&airside(f))vline(f.pts[0],null,'s');for(const c of['m','l','p','t','s'])for(const f of (M.road['u'+c]||[]).concat(M.road['o'+c]||[]))if((c==='m'||c==='l'?corr(f):nearT(f,3500))&&(c!=='s'||airside(f))){const n0=VL.length;vline(f.pts[0],null,c==='l'?'p':c);if(VL.length>n0)VL[VL.length-1].tun=1}for(const d of M.curb){const dep=d.lv>=2&&nearT(d,900);if(!(dep||(d.cls==='m'||d.cls==='l'?corr(d):nearT(d,3500))))continue;vline(d.P,d.Z,dep?'deck':d.cls==='l'?'p':d.cls);const o=VL[VL.length-1];if(o&&o.P===d.P&&!d.r)o.dk=d;if(o&&o.P===d.P&&d.low)o.tun=1} // the lower deck of Yeongjong Bridge is out of sight
  // traffic is densest round the terminals and thins out with distance: far roads only need a hint of movement
  for(const l of VL){const k=l.P.length>>2<<1,far=Math.min(Math.hypot(l.P[k]-M.tc[0],l.P[k+1]-M.tc[1]),Math.hypot(l.P[k]-M.t2c[0],l.P[k+1]-M.t2c[1])),thin=l.cls==='s'||l.cls==='deck'||l.cls==='curb'?1:far<3000?1:far<6000?1.8:3.2,per=({m:440,p:600,t:520,s:300,deck:60,curb:52}[l.cls]||600)*thin,n=Math.floor(l.len/per+r());for(let i=0;i<n;i++)VEH.push(mkVeh(l,(i+.15+r()*.7)/Math.max(1,n)*l.len,r()<.5?1:-1,r))}
  // lots near the terminals get cars driving in and out
@@ -453,7 +522,7 @@ function initVehicles(){VEH=[];VL=[];VK=new Map();let sd=11;const r=()=>(sd=sd*1
 const HS=4;let VHG=null;
 function* vehHide(){const G=96,cells=new Map(),SX=[],SY=[],SL=[],SK=[],SBT=[];
  for(const l of VL){if(l.tun)continue;const n=Math.ceil(l.len/HS)+1,cum=l.cum,P=l.P,cl=l.cls,lane=cl==='m'?2.6:cl==='deck'||cl==='curb'?1.7:cl==='s'?2.2:2.4;l.hid=new Uint8Array(n);let j=0;
-  for(let k=0;k<n;k++){const s=Math.min(l.len,k*HS);while(j<cum.length-2&&cum[j+1]<s)j++;const f=(s-cum[j])/((cum[j+1]-cum[j])||1),ax=P[j*2],ay=P[j*2+1],bx=P[j*2+2],by=P[j*2+3],L=Math.hypot(bx-ax,by-ay)||1,dx=(bx-ax)/L,dy=(by-ay)/L,x=ax+(bx-ax)*f,y=ay+(by-ay)*f,z=l.Z?l.Z[j]+(l.Z[j+1]-l.Z[j])*f:cl==='m'?bridgeLift(x,y):0;if(z>2)continue;
+  for(let k=0;k<n;k++){const s=Math.min(l.len,k*HS);while(j<cum.length-2&&cum[j+1]<s)j++;const f=(s-cum[j])/((cum[j+1]-cum[j])||1),ax=P[j*2],ay=P[j*2+1],bx=P[j*2+2],by=P[j*2+3],L=Math.hypot(bx-ax,by-ay)||1,dx=(bx-ax)/L,dy=(by-ay)/L,x=ax+(bx-ax)*f,y=ay+(by-ay)*f,z=l.Z?l.Z[j]+(l.Z[j+1]-l.Z[j])*f:0;if(z>2)continue;
    for(const [sg,bit] of[[1,1],[-1,2]]){const X=x-dy*lane*sg,Y=y+dx*lane*sg,key=Math.floor(X/G)+','+Math.floor(Y/G);let c=cells.get(key);if(!c)cells.set(key,c=[]);c.push(SX.length);SX.push(X);SY.push(Y);SL.push(l);SK.push(k);SBT.push(bit)}}}
  for(const b of M.bld){if(b.h<2.5||b.kind==='clip'||!b.pts||!b.walls)continue;const za=b.z0||0,x0=b.bx0,x1=b.bx1,y0=b.by0,y1=b.by1,tall=b.tall;let sil;
   for(let gx=Math.floor(x0/G);gx<=Math.floor(x1/G);gx++)for(let gy=Math.floor(y0/G);gy<=Math.floor(y1/G);gy++){const c=cells.get(gx+','+gy);if(!c)continue;yield;
@@ -513,12 +582,12 @@ function stepVeh(dt){if(VHG){const t0=performance.now();do{if(VHG.next().done){V
   if(c.turnT>0){c.turnT-=dt;vt=0}
   const dv=vt-c.v;c.v+=Math.max(-4.5*dt,Math.min((l.cls==='m'?1.5:2.1)*dt,dv));if(vt===0&&c.v<.06)c.v=0;
   c.s+=c.dir*c.v*dt;
-  if(c.s>l.len||c.s<0){const end=c.s>l.len?1:0,i=end?l.P.length-2:0,ex=l.P[i],ey=l.P[i+1],ez=l.Z?l.Z[end?l.Z.length-1:0]:(l.cls==='m'?bridgeLift(ex,ey):0);
+  if(c.s>l.len||c.s<0){const end=c.s>l.len?1:0,i=end?l.P.length-2:0,ex=l.P[i],ey=l.P[i+1],ez=l.Z?l.Z[end?l.Z.length-1:0]:0;
    const grp=o=>o.cls==='s'?'s':(o.cls==='deck'||o.cls==='curb')?'d':'p',j=end?i-2:2,hx=ex-l.P[j],hy=ey-l.P[j+1],hl=Math.hypot(hx,hy)||1,opts=[];
    for(let gx=-1;gx<=1;gx++)for(let gy=-1;gy<=1;gy++)for(const [o,e] of VK.get((Math.round(ex/4)+gx)+','+(Math.round(ey/4)+gy))||[]){
     if(o===l||grp(o)!==grp(l))continue;const k=e?o.P.length-2:0,ox=o.P[k],oy=o.P[k+1];
     if(Math.hypot(ox-ex,oy-ey)>16)continue;
-    const oz=o.Z?o.Z[e?o.Z.length-1:0]:(o.cls==='m'?bridgeLift(ox,oy):0);if(Math.abs(oz-ez)>4)continue; // never climb from a ground road onto a deck, bridge or roof road
+    const oz=o.Z?o.Z[e?o.Z.length-1:0]:0;if(Math.abs(oz-ez)>4)continue; // never climb from a ground road onto a deck, bridge or roof road
     const m=e?k-2:2,dx=o.P[m]-ox,dy=o.P[m+1]-oy,dl=Math.hypot(dx,dy)||1,straight=(hx*dx+hy*dy)/(hl*dl);
     if(straight>-.35)opts.push([straight,o,e])}
    let joined=false;
@@ -554,7 +623,7 @@ function vpos(c){const l=c.l,cum=l.cum,lo=vehSeg(c),hi=lo+1,f=Math.max(0,Math.mi
  let dx=c.hx,dy=c.hy;if(!dx&&!dy){dx=(bx-ax)*c.dir;dy=(by-ay)*c.dir;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;c.hx=dx;c.hy=dy}
  const cl=l.cls,lane=c.out?0:cl==='m'?2.6:cl==='deck'||cl==='curb'?(c.ln%2?1.7:-1.7):cl==='s'?2.2:2.4;
  if(c.loff==null)c.loff=lane;c.loff+=(lane-c.loff)*.08;
- const x=ax+(bx-ax)*f-dy*c.loff,y=ay+(by-ay)*f+dx*c.loff,z=l.Z?l.Z[lo]+(l.Z[hi]-l.Z[lo])*f:(cl==='m'?bridgeLift(x,y):0);return[x,y,dx,dy,z]}
+ const x=ax+(bx-ax)*f-dy*c.loff,y=ay+(by-ay)*f+dx*c.loff,z=l.Z?l.Z[lo]+(l.Z[hi]-l.Z[lo])*f:(0);return[x,y,dx,dy,z]}
 // a vehicle's picture is shared by all vehicles of that kind, colour, heading (5-degree steps) and scale (steps of a fifth)
 const VSPR=new Map();let VSPX=0;
 function putVeh(g,m,q,S){const c=q[5],hk=(Math.atan2(q[3],q[2])*11.46+36.5)|0,sb=Math.pow(2,Math.round(Math.log2(S)*4)/4),key=c.ty+c.col+'|'+hk+'|'+sb;let e=VSPR.get(key);
@@ -660,10 +729,10 @@ function* renderBaseG(v,E,nt){const g=bx2,s=v.s,bw=bc2.width,bh=bc2.height,w=bw/
   if(s>.8){g.strokeStyle='rgba(66,70,74,.9)';g.lineWidth=px(1.1);g.lineCap='butt';g.beginPath();const L=[];for(const q of floods())if(q[5]&&q[0]>X0&&q[0]<X1&&q[1]>Y0&&q[1]<Y1){L.push(q);g.moveTo(q[0],q[1]);g.lineTo(q[0]+UP[0]*12,q[1]+UP[1]*12)}g.stroke();g.fillStyle='#dfe3e3';for(const q of L)for(const o of[-1.3,1.3])g.fillRect(q[0]+UP[0]*12+o-.7,q[1]+UP[1]*12-.35,1.4,.7)}}
  {const sm=s>.08,tm=s>.025;if(tm)fill(M.tpC,K.roadE,1);if(sm)stroke(M.rd.s,K.roadE,7,1.3);if(tm)stroke(M.rd.t,K.roadE,10,1.7);stroke(M.rd.p,K.roadE,15,2.6);if(sm)stroke(M.rd.s,K.road,5,.75);if(tm)stroke(M.rd.t,K.road,7.5,1);stroke(M.rd.p,K.road,12,1.7)}
  yield;if(s>.012)stroke(M.rd.l,K.roadE,11.5,2);
- g.save();g.clip(bridgeClip(),'evenodd');stroke(M.rd.m,K.roadE,17.5,3.2);stroke(M.rd.m,K.road,14,2.3);
- if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}g.restore();if(s>.012)stroke(M.rd.l,K.road,8.5,1.3);if(s>.025)fill(M.tpF,K.road,1);
+ stroke(M.rd.m,K.roadE,17.5,3.2);stroke(M.rd.m,K.road,14,2.3);
+ if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}if(s>.012)stroke(M.rd.l,K.road,8.5,1.3);if(s>.025)fill(M.tpF,K.road,1);
   // near the airport the ground roads are one fused surface: kerb islands, a light kerb edge, then asphalt, then lane marks
-  if(M.rsF.length&&s>.06){g.save();g.clip(bridgeClip(),'evenodd');if(s>.12)fill(M.rsI,K.pe,0);fill(M.rsC,K.roadE,0);fill(M.rsF,K.road,0);
+  if(M.rsF.length&&s>.06){g.save();if(s>.12)fill(M.rsI,K.pe,0);fill(M.rsC,K.roadE,0);fill(M.rsF,K.road,0);
    if(s>.35){g.setLineDash([3,6]);stroke(M.rd.p,K.mark,.35);g.setLineDash([]);stroke(M.rd.m,K.yel,.5)}
    if(s>.8){g.globalAlpha=.55;g.setLineDash([2.5,5]);stroke(M.rd.t,K.mark,.22);stroke(M.rd.l,K.mark,.22);g.setLineDash([]);g.globalAlpha=1}g.restore()}
  if(s>.03)for(const [k,w] of[['um',14],['ul',8.5],['up',12],['ut',7.5],['us',5]]){const U=M.road[k]||[];if(!U.length||(k==='us'&&s<.12))continue;stroke(U,'rgba(28,28,26,.17)',w,1,'butt');
@@ -747,6 +816,8 @@ function* renderBaseG(v,E,nt){const g=bx2,s=v.s,bw=bc2.width,bh=bc2.height,w=bw/
  if(treesOn){const list=[];for(const f of M.forest)if(vis(f))for(const t of treesOf(f))if(t[0]>X0&&t[0]<X1&&t[1]>Y0&&t[1]<Y1)list.push(t);if(list.length>Q.tree){const st=Math.ceil(list.length/Q.tree);let i=0;const l2=list.filter(()=>i++%st===0);list.length=0;list.push(...l2)}list.sort((a,b)=>a[4]-b[4]);
   g.setTransform(DPR,0,0,DPR,0,0);for(const t of list){const [X,Y]=pj(m,t[0],t[1]),d=t[2]*s*1.6;g.drawImage(TREES[t[3]],X-d*.5,Y-d*.83,d,d)}T()}
  yield;
+ // the two sea bridges: shadow, piers, girders and deck (pylons, towers and cables come with the buildings)
+ for(const b of M.bridges)if(b.x1>=X0&&b.x0<=X1&&b.y1>=Y0&&b.y0<=Y1){drawBrDeck(g,b,s,X0,X1,Y0,Y1);yield}
  // street light poles when close: a slim mast with an arm reaching over the kerb
  if(s>.6){g.strokeStyle='rgba(70,74,78,.85)';g.lineWidth=px(1);g.lineCap='butt';g.beginPath();for(const q of lamps()){const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;const tx=x+UP[0]*10,ty=y+UP[1]*10;g.moveTo(x,y);g.lineTo(tx,ty);g.lineTo(tx-nx*2.2,ty-ny*2.2)}g.stroke();g.fillStyle='#d8dcdc';for(const q of lamps()){const [x,y,nx,ny]=q;if(x<X0||x>X1||y<Y0||y>Y1)continue;g.fillRect(x+UP[0]*10-nx*2.2-.6,y+UP[1]*10-ny*2.2-.4,1.2,.8)}}
  yield;
@@ -793,7 +864,7 @@ function* renderBaseG(v,E,nt){const g=bx2,s=v.s,bw=bc2.width,bh=bc2.height,w=bw/
   punch=b=>{if(s<=.1||b.layer||!b.walls||b.kind==='ship'||b.kind==='deck'||(b.h-(b.z0||0))*HB*s<=2)return;l.globalCompositeOperation='destination-out';l.fillStyle='#000';if(b.kind==='dmt')l.fill(domeOf(b).S);else{for(let i=0;i<3;i++)l.fill(b.walls[i]);l.fill(b.roof,'evenodd')}l.globalCompositeOperation='source-over'};
   // far from the airport the floor lights of all buildings go into two shared paths (warm and cool) and nothing is wiped
   const FL=s<.62?[new Path2D(),new Path2D()]:null;
-  for(const b of B){if(b.kind==='tower'||b.sz*s<2)continue;if(b.kind==='clip'){if(s>.1&&!(FL&&b.of.far)){l.save();l.clip(clipPath(b,s));for(const x of b.stk){punch(x);lit(x)}l.restore()}continue}
+  for(const b of B){if(b.kind==='tower'||b.kind==='bt'||b.sz*s<2)continue;if(b.kind==='clip'){if(s>.1&&!(FL&&b.of.far)){l.save();l.clip(clipPath(b,s));for(const x of b.stk){punch(x);lit(x)}l.restore()}continue}
    if(FL&&b.far){if(b.hash<.65&&b.h*HB*s>2&&s>.08)FL[b.hash<.15?0:1].addPath(b.fl);continue}punch(b);lit(b)}
   if(FL&&s>.08){l.lineWidth=px(.9);l.setLineDash([px(1.5),px(2.5)]);l.strokeStyle='rgba(200,225,255,.5)';l.stroke(FL[0]);l.strokeStyle='rgba(255,207,133,.5)';l.stroke(FL[1]);l.setLineDash([])}}
  l.setTransform(DPR,0,0,DPR,0,0);
@@ -827,16 +898,28 @@ function* renderBaseG(v,E,nt){const g=bx2,s=v.s,bw=bc2.width,bh=bc2.height,w=bw/
  if(s>.03)for(const b of M.ships){if(b.x<X0-200||b.x>X1+200||b.y<Y0-200||b.y>Y1+200)continue;const {x,y,u,n,L,F,t}=b,h=L/2,a=t==='cc'?h*.66:-h+L*.075,zt=F+(t==='cc'?Math.min(24,L*.12):0)+Math.min(26,8+L*.08);
   for(const c of[-.5,-.2,.2,.5])dot(x+u[0]*a+n[0]*c*b.B+UP[0]*(zt-4),y+u[1]*a+n[1]*c*b.B+UP[1]*(zt-4),'#fff1cf',1.3);dot(x+u[0]*h*.9+UP[0]*(F+12),y+u[1]*h*.9+UP[1]*(F+12),'#ffffff',1.5);
   if(s>.15)for(let k=-2;k<=2;k++)dot(x+u[0]*k*L*.16+UP[0]*(F+3),y+u[1]*k*L*.16+UP[1]*(F+3),'#ffd9a0',1.2)}
- l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.bridges){const W2=b.kind==='ib'?17:13,[lo,hi]=BX[b.kind],BP=(d,t,z)=>pj(m,b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*z);
-  l.strokeStyle='rgba(255,205,140,.13)';l.lineWidth=Math.max(3,W2*2.1*s);l.beginPath();for(let d=lo+30;d<=hi-30;d+=40){const [X,Y]=BP(d,0,bridgeZ(b.kind,d)+1);d===lo+30?l.moveTo(X,Y):l.lineTo(X,Y)}l.stroke();
-  for(const t of[-W2,W2]){l.strokeStyle='rgba(255,220,165,.62)';l.lineWidth=Math.max(1.4,3*s);l.beginPath();for(let d=lo+30;d<=hi-30;d+=40){const [X,Y]=BP(d,t,bridgeZ(b.kind,d)+1);d===lo+30?l.moveTo(X,Y):l.lineTo(X,Y)}l.stroke()}
-  for(const t of[-W2,W2]){l.strokeStyle='rgba(255,205,140,.18)';l.lineWidth=Math.max(1.6,7*s);l.beginPath();for(let d=lo+80;d<=hi-80;d+=110){const [X,Y]=BP(d,t,bridgeZ(b.kind,d));l.moveTo(X,Y+2);l.lineTo(X,Y+7+9*s)}l.stroke()}
-  for(let d=lo+50;d<=hi-50;d+=s>.05?50:120)for(const t of[-W2,W2]){const z=bridgeZ(b.kind,d);dot(b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*(z+7),b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*(z+7),'#ffe9bd',s>.05?2.2:1.9)}
-  if(b.kind==='ib')for(const D of[-400,400])for(let j=0;j<13;j++){const zt=168+j*4.8;for(const dir of[-1,1]){const dd=D+dir*(28+j*29);for(const t of[-15,15])for(const f of[.35,.7]){const z=zt+(bridgeZ('ib',dd)-zt)*f;dot(b.c[0]+b.u[0]*(D+(dd-D)*f)+b.n[0]*t+UP[0]*z,b.c[1]+b.u[1]*(D+(dd-D)*f)+b.n[1]*t+UP[1]*z,'rgba(195,224,255,.75)',1.15)}}}
-  else for(const t of[-13,13])for(let d=-262;d<=262;d+=25){const cab=Math.abs(d)>=150?107-(Math.abs(d)-150)/125*75:42+65*(d/150)**2;dot(b.c[0]+b.u[0]*d+b.n[0]*t+UP[0]*cab,b.c[1]+b.u[1]*d+b.n[1]*t+UP[1]*cab,'rgba(195,224,255,.8)',1.2)}
-  for(const D of b.kind==='ib'?[-400,400]:[-150,150]){const z=b.kind==='ib'?232:108,[X,Y]=BP(D,0,z),R=Math.max(10,90*s),gr=l.createRadialGradient(X,Y+R*.55,0,X,Y+R*.55,R);gr.addColorStop(0,'rgba(255,220,170,.34)');gr.addColorStop(1,'rgba(255,220,170,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R*.45,R*2,R*2);
-   l.strokeStyle='rgba(255,232,195,.5)';l.lineWidth=Math.max(.8,2*s);l.beginPath();const [X0,Y0]=BP(D,0,bridgeZ(b.kind,D));l.moveTo(X0,Y0);l.lineTo(X,Y);l.stroke();dot(b.c[0]+b.u[0]*D+UP[0]*z,b.c[1]+b.u[1]*D+UP[1]*z,'#ff3a2a',2.4)}}
- for(const b of M.curb){l.strokeStyle='rgba(255,214,150,.1)';l.lineWidth=Math.max(.7,1.6*s);l.beginPath();for(let i=0;i<b.Z.length;i++){const [X,Y]=pj(m,b.P[i*2]+UP[0]*(b.Z[i]+1.1),b.P[i*2+1]+UP[1]*(b.Z[i]+1.1));i?l.lineTo(X,Y):l.moveTo(X,Y)}l.stroke();
+ // the sea bridges: a warm wash on the deck, a string of lamps along each parapet with its glint below, floodlit pylons and towers
+ l.setTransform(DPR,0,0,DPR,0,0);for(const b of M.bridges){if(b.x1<X0||b.x0>X1||b.y1<Y0||b.y0>Y1)continue;const Q=brSpan(b,X0,X1,Y0,Y1,0);if(!Q)continue;
+  const ib=b.kind==='ib',dA=Q[0][6],dB=Q[Q.length-1][6],BP=(q,t,z)=>pj(m,q[0]-q[3]*t+UP[0]*z,q[1]+q[2]*t+UP[1]*z),path=(sg,dz)=>{l.beginPath();Q.forEach((q,i)=>{const [X,Y]=BP(q,sg*(q[5]+BRH),q[4]+dz);i?l.lineTo(X,Y):l.moveTo(X,Y)})};
+  l.lineCap='butt';l.strokeStyle='rgba(255,205,140,.13)';l.lineWidth=Math.max(3,35*s);l.beginPath();Q.forEach((q,i)=>{const [X,Y]=BP(q,0,q[4]+1);i?l.lineTo(X,Y):l.moveTo(X,Y)});l.stroke();
+  l.strokeStyle='rgba(255,220,165,.62)';l.lineWidth=Math.max(1.4,3*s);for(const sg of[-1,1]){path(sg,1);l.stroke()}
+  if(s<.45){l.strokeStyle='rgba(255,205,140,.18)';l.lineWidth=Math.max(1.6,5*s);l.beginPath();for(let d=Math.ceil(dA/110)*110;d<=dB;d+=110){const q=brAt(b,d);if(q[4]<4||(ib?d>4030:d<-590||d>1410||(d>460&&d<590)))continue;for(const sg of[-1,1]){const [X,Y]=BP(q,sg*(q[5]+BRH),0);l.moveTo(X,Y+1);l.lineTo(X,Y+5+9*s)}}l.stroke()}
+  {const st=s>.05?50:150;for(let d=Math.ceil(dA/st)*st;d<=dB;d+=st){const q=brAt(b,d);if(q[4]<3)continue;for(const sg of[-1,1]){const c=brPt(q,sg*(q[5]+BRH),q[4]+10);dot(c[0],c[1],'#ffe9bd',s>.05?2.2:1.9)}}}
+  for(const D of ib?[-400,400]:[-150,150]){if(D<dA-400||D>dB+400)continue;const q=brAt(b,D),[X,Y]=BP(q,0,ib?232:101),R=Math.max(10,90*s),gr=l.createRadialGradient(X,Y+R*.55,0,X,Y+R*.55,R);gr.addColorStop(0,'rgba(255,220,170,.34)');gr.addColorStop(1,'rgba(255,220,170,0)');l.fillStyle=gr;l.fillRect(X-R,Y-R*.45,R*2,R*2);
+   // floodlit concrete and steel
+   {const zd=q[4],F=BP(q,0,zd),T=BP(q,0,ib?238.5:107),gl=l.createLinearGradient(F[0],F[1],T[0],T[1]),c=ib?'225,236,255':'215,235,255';gl.addColorStop(0,'rgba('+c+',0)');gl.addColorStop(.3,'rgba('+c+',.26)');gl.addColorStop(1,'rgba('+c+',.5)');
+    l.strokeStyle=gl;l.lineCap='butt';l.lineJoin='round';l.lineWidth=Math.max(.9,(ib?6.4:4.2)*s);l.beginPath();
+    if(ib){const J=BP(q,0,162),tz=34*(1-zd/162);for(const sg of[-1,1]){l.moveTo(...BP(q,sg*tz,zd));l.lineTo(...J)}l.moveTo(...J);l.lineTo(...T)}
+    else for(const sg of[-1,1]){l.moveTo(...BP(q,sg*(21-9*zd/107),zd));l.lineTo(...BP(q,sg*12,107))}
+    l.stroke()}
+   if(ib){ // lamps strung down every third stay, red obstruction lights on the mast
+    for(let j=1;j<26;j+=3){const A=brPt(q,0,167+j*2.6);for(const dir of[-1,1]){const e=brAt(b,D+dir*(dir*D<0?14+j*15:12+j*12.6));for(const sg of[-1,1]){const c=brPt(e,sg*15.4,e[4]+.9);for(const f of[.3,.6,.85])dot(A[0]+(c[0]-A[0])*f,A[1]+(c[1]-A[1])*f,'rgba(195,224,255,.75)',1.15)}}}
+    for(const z of[238.5,162])dot(q[0]+UP[0]*z,q[1]+UP[1]*z,'#ff3a2a',2.4)}
+   else{const sgn=D<0?-1:1; // the main cables are picked out with lamps
+    for(const sg of[-1,1]){for(let x=0;x<=150;x+=12.5){const f=1-x/150,e=brAt(b,D-sgn*x),c=brPt(e,sg*(18-6*f*f),e[4]+4+(107-e[4]-4)*f*f);dot(c[0],c[1],'rgba(205,228,255,.85)',1.25)}
+     for(let x=12.5;x<125;x+=12.5){const u=x/125,e=brAt(b,D+sgn*x),c=brPt(e,sg*(12+6*u),107+(e[4]+1.5-107)*u-22*u*(1-u));dot(c[0],c[1],'rgba(205,228,255,.85)',1.25)}
+     const c=brPt(q,sg*12,108);dot(c[0],c[1],'#ff3a2a',2.2)}}}}
+ for(const b of M.curb){if(b.br)continue;l.strokeStyle='rgba(255,214,150,.1)';l.lineWidth=Math.max(.7,1.6*s);l.beginPath();for(let i=0;i<b.Z.length;i++){const [X,Y]=pj(m,b.P[i*2]+UP[0]*(b.Z[i]+1.1),b.P[i*2+1]+UP[1]*(b.Z[i]+1.1));i?l.lineTo(X,Y):l.moveTo(X,Y)}l.stroke();
   for(let i=0;i<b.Z.length;i+=3)dot(b.P[i*2]+UP[0]*(b.Z[i]+3),b.P[i*2+1]+UP[1]*(b.Z[i]+3),'#ffe6b8',1.6)}
  if(TOWER){const [X,Y]=pj(m,TOWER.px+UP[0]*106,TOWER.py+UP[1]*106);l.fillStyle='#ff3a2a';l.fillRect(X-1.5,Y-1.5,3,3);const [X2,Y2]=pj(m,TOWER.px+UP[0]*91,TOWER.py+UP[1]*91);const gr=l.createRadialGradient(X2,Y2,0,X2,Y2,24*s*5);gr.addColorStop(0,'rgba(140,230,220,.45)');gr.addColorStop(1,'rgba(140,230,220,0)');l.fillStyle=gr;l.fillRect(X2-120*s,Y2-120*s,240*s,240*s)}
  fin()}

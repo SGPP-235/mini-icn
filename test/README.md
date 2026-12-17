@@ -24,6 +24,9 @@ node cpu.js "420,-520,0.169" 13 mid     # 함수별 프레임 비용 (cpul.js �
 node vac.js 40                          # 주기장 차량이 항공기 윤곽 안에 들어간 횟수 (뒤에 off 를 붙이면 회피를 끈 값)
 node under.js under.png 2.6             # 주기한 항공기 밑·둘레에 시험 차량을 세워 그리는 순서 확인
 python3 mkprof2.py && (cd /tmp/prof && python3 -m http.server 8766 &) ; node sect.js mid 13 "420,-520,0.169"   # 바탕 그림의 구간별 시간
+python3 /tmp/v63/br.py /home/user/mini-icn/map.json     # v63: 대교 덱과 종단 곡선, 이음부
+node /tmp/v61/ev.js "$(cat /tmp/v63/veh.js)"          # v63: 대교 위 차량 10분 주행 검사
+node jank.js mid 22 "" "11308,-5431,0.6;12729,9107,1.2"   # 대교 주변 프레임 간격 (좌표는 지도 기준, 북쪽 +y)
 ```
 
 - 좌표는 공항 기준 미터이고 북쪽이 +y 입니다. 공항 중심은 대략 (420, -520) 입니다.
@@ -37,6 +40,7 @@ python3 mkprof2.py && (cd /tmp/prof && python3 -m http.server 8766 &) ; node sec
 | `p4/` | 화면 캡처(`go.js`), 움직임(`motion.js`, `traj.js`, `one.js`), 포장면(`ground.js`), 주기장(`rem.js`, `tab.js`), 성능(`fps.js`), 유도로 그래프 점검(`ends.py`, `edg.js` 등), 건물 순서(v60: `ord.js` 화면 겹침 쌍의 앞뒤 오류, `clips2.js` 감싸기 목록, `drop.js` 버린 규칙(mk3 빌드), `vol.py`/`near2.py` 바닥·부피 겹침, `preptime.sh`+`con.js` 순서 계산 시간, `base3.js` 플래그 넣은 정적 층 시간) |
 | `v61/` | v61 끊김·차량 작업 때 쓴 것: `jank.js`(프레임 간격), `cpu.js`/`cpul.js`(CPU 프로파일), `fpsx.js`(함수를 하나씩 끄고 fps), `cnt.js`(프레임당 상자 그리기 횟수), `vac.js`(차량·항공기 겹침 횟수), `under.js`(항공기 밑 차량 순서), `mkprof2.py`+`sect.js`(바탕 그림 구간별 시간), `smoke.js`(배포본을 열어 이동·확대·화질·시각 전환 후 오류 출력), `ev.js`(페이지 안에서 식 실행: `window.__EV`), `shot.js`(식 실행 후 캡처) |
 | `v62/` | v62 터미널 작업 때 쓴 것: `term.py map.json`(T1 좌우 대칭도, 지붕선이 건물 안에 있는지, 볼트 뒤 청록 지붕 폭, 탑승교 뿌리가 벽에 붙었는지), `ll.js 출력접두 [시각]`(밤에 도착·지상 이동·출발 항공기를 따라가며 착륙등 방향 확인; `/tmp/v62`에 복사해 실행) |
+| `v63/` | v63 대교 작업 때 쓴 것: `br.py map.json`(대교 차도 덱이 그려지는 차도 안에 있는지, 높이가 종단 곡선과 같은지, 이음부 단차, 최대 경사), `veh.js`(페이지 안에서 10분 주행시켜 대교 위 차량의 높이 차·차도 이탈·순간이동·갈아타기 횟수를 세는 식: `node /tmp/v61/ev.js "$(cat /tmp/v63/veh.js)"`). `v61/jank.js`는 넷째 인자로 볼 곳 목록(`"x,y,s;…"`)을 받습니다. |
 | `seq2/` | `live` 브랜치의 실제 `live.json` 스냅샷 7개 (2026-12-11) |
 
 몇몇 스크립트는 당시에만 있던 파일(`/tmp/rw/…`, `/tmp/p3/real.json` 등)을 읽으므로 그대로는 돌지 않습니다. 디버그용 `__…` 훅은 배포본에 들어가면 안 됩니다. 배포 전 확인:

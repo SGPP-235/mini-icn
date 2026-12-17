@@ -1,4 +1,4 @@
-// usage: node jank.js quality time [url]  -> frame-interval stats idle / pan / zoom at several views
+// usage: node jank.js quality time [url] ["x,y,s;..."]  -> frame-interval stats idle / pan / zoom at several views
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1300,height:850}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
 await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.goto(process.argv[4]||'http://127.0.0.1:8765/index.html');await p.waitForTimeout(5000);await p.selectOption('#selQ',process.argv[2]||'mid');await p.selectOption('#selT',process.argv[3]||'13');await p.waitForTimeout(1500);
 const start=()=>p.evaluate(()=>{window.__fr=[];window.__on=1;let l=performance.now();const f=t=>{if(!window.__on)return;window.__fr.push(t-l);l=t;requestAnimationFrame(f)};requestAnimationFrame(f)});
@@ -6,5 +6,5 @@ const stop=async(name)=>{const a=await p.evaluate(()=>{window.__on=0;return wind
 const go=async v=>{await p.evaluate(v=>document.body.dataset.go=v,v);await p.waitForTimeout(2500);await p.evaluate(()=>document.body.dataset.go='')};
 const drag=async()=>{await p.mouse.move(500,450);await p.mouse.down();for(let i=0;i<60;i++){await p.mouse.move(500+Math.sin(i/60*6.28)*300,450+Math.sin(i/60*12.56)*150);await p.waitForTimeout(50)}await p.mouse.up()};
 const zoom=async()=>{await p.mouse.move(500,450);for(let i=0;i<24;i++){await p.mouse.wheel(0,i<12?-160:160);await p.waitForTimeout(120)}};
-for(const v of ['420,-520,0.169','420,-520,0.5','0,-500,1.2']){await go(v);await start();await p.waitForTimeout(4000);await stop(v+' idle');await start();await drag();await stop(v+' pan');await go(v);await start();await zoom();await p.waitForTimeout(600);await stop(v+' zoom')}
+for(const v of (process.argv[5]||'420,-520,0.169;420,-520,0.5;0,-500,1.2').split(';')){await go(v);await start();await p.waitForTimeout(4000);await stop(v+' idle');await start();await drag();await stop(v+' pan');await go(v);await start();await zoom();await p.waitForTimeout(600);await stop(v+' zoom')}
 console.log(errs.slice(0,3));await b.close()})();
