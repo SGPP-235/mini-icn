@@ -22,3 +22,11 @@ for i in range(1,n*4):
     if s:w.append(min(s[0].length,r2-rv+3))
 print('teal roof behind the vault: %.1f to %.1f m wide; vault %.1f m deep'%(min(w),max(w),rv-r1))
 g=[q for q in M['gates'] if q['area']=='제1여객터미널'];print('T1 gate bridge roots off the wall by more than 1 m:',sum(1 for q in g if B['t1'].exterior.distance(Point(q['gx'],q['gy']))>1))
+# v64: the Transport Centre's pod stands on the centre line (Terminal 1's axis through the arc centre) and points along it
+g1=T['t1g'];am=math.radians(g1[5]+g1[6]*g1[7]/2);ux,uy=math.cos(am),math.sin(am)
+pod=[Polygon(dec(p[3][0])) for p in T['tcp'] if p[0]=='tcp' and Polygon(dec(p[3][0])).area>300]
+big=max(pod,key=lambda p:p.area);c=big.centroid;P=list(big.exterior.coords)[:-1]
+sxx=sum((x-c.x)**2 for x,y in P);syy=sum((y-c.y)**2 for x,y in P);sxy=sum((x-c.x)*(y-c.y) for x,y in P)
+ang=math.degrees(.5*math.atan2(2*sxy,sxx-syy));d=abs((ang-math.degrees(am)+90)%180-90)     # principal axis of the outline
+L=[max(abs((x-c.x)*a+(y-c.y)*b) for x,y in P)*2 for a,b in((math.cos(math.radians(ang)),math.sin(math.radians(ang))),(-math.sin(math.radians(ang)),math.cos(math.radians(ang))))]
+print('pod: centre %.1f m off the centre line, long axis %.1f deg off it, %.0f x %.0f m'%(abs((c.x-g1[0])*-uy+(c.y-g1[1])*ux),d,L[0],L[1]))

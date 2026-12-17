@@ -235,7 +235,7 @@ function drawB(g,b,E,s,lw){if(b.kind==='clip')return drawClip(g,b,E,s,lw);if(b.k
   // Transport Centre: a steel shell in thin level steps (plain, so the stack reads as one skin) with the glazed delta and the wing
   // glass strips painted on, the ribbed pod, the diamond-lattice glass vaults with their steel domes, and the link halls with their frames
   else if(k==='tc'){if(b.tcp&&M.tcf){tcSkin(g,b,R,lw);tcWin(g,b,'#2f4a60','rgba(214,230,242,.5)',lw)}}
-  else if(k==='tcp'){hatch(g,b,R,.39,.92,2.4,'rgba(84,100,112,.36)',Math.max(lw*.4,.4))}
+  else if(k==='tcp'){const P=M.tcf?M.tcf.pod:[0,0,.39,.92];hatch(g,b,R,P[2],P[3],2.4,'rgba(84,100,112,.36)',Math.max(lw*.4,.4),P)} // ribs along the pod, laid out from its centre line
   else if(k==='tcd'){const G=bldGeo(b),a=G.ax,c=.643,n=.766,w=Math.max(lw*.45,.45);hatch(g,b,R,a[0]*c-a[1]*n,a[1]*c+a[0]*n,4.6,'rgba(236,245,250,.42)',w,M.tc);hatch(g,b,R,a[0]*c+a[1]*n,a[1]*c-a[0]*n,4.6,'rgba(236,245,250,.42)',w,M.tc);
    if(M.tcf){g.save();g.clip(R,'evenodd');g.translate(UP[0]*b.h,UP[1]*b.h);g.fillStyle=shade('#c4cdd3',b.sf);g.beginPath();for(const [x,y,r] of M.tcf.cap)if(Math.abs(x-b.cx)<70&&Math.abs(y-b.cy)<70){g.moveTo(x+r,y);g.arc(x,y,r,0,7)}g.fill();g.restore()}}
   else if(k==='tcg'){const G=bldGeo(b);hatch(g,b,R,-G.ax[1],G.ax[0],5,'rgba(222,236,244,.45)',Math.max(lw*.45,.45));if(b.top){g.strokeStyle='rgba(230,240,246,.7)';g.lineWidth=Math.max(lw*.5,.6);g.stroke(R)}}

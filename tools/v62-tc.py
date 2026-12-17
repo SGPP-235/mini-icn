@@ -8,7 +8,8 @@
 # The made-up 30 m block (D.term.tcb) and its layers are removed.
 # Parts go to D.term.tcp as [kind, z0, h, rings, shade, order]; s1.js draws them in list order (order<0: before the shell).
 # D.term.tcf holds what s2.js paints on the shell: G (glazed delta), gf (where its beams fan out from), W (wing glass
-# strips), win (front window bands: [x, y, mid height, half height, half width, face direction x, y]), cap (vault domes [x, y, r]).
+# strips), win (front window bands: [x, y, mid height, half height, half width, face direction x, y]), cap (vault domes [x, y, r]),
+# pod (the pod's centre and the direction of its long axis: [x, y, ux, uy]).
 # Runs last, after v62-term.py.   usage: python3 v62-tc.py map_in.json map_out.json
 import json,sys,math
 import numpy as np,shapely
@@ -91,9 +92,14 @@ def hAt(x,y):
     d=F.exterior.distance(Point(x,y)) if F.contains(Point(x,y)) else 0
     return float(field(np.array(x),np.array(y),np.array(d)))
 # ---- the pod: a flat glass-and-steel lens 50 m by 23 m on a mast and four struts over the hall, its long axis toward the head
-PO=(1243,-1716);AX=math.atan2(-47,20)
+# It stands on the building's centre line, which is Terminal 1's axis (through the centre of the hall's arcs, term.t1g),
+# 195.5 m from that centre. Until v63 its place and direction were read off an aerial photo, where anything 30 m up
+# leans sideways: it sat 17 m beside the centre line and 12 degrees askew.
+g1=T['t1g'];am=math.radians(g1[5]+g1[6]*g1[7]/2);UA=(math.cos(am),math.sin(am))
+PO=(g1[0]+UA[0]*195.5,g1[1]+UA[1]*195.5);AX=math.atan2(-UA[1],-UA[0])
 def ell(k):return rotate(scale(Point(0,0).buffer(1,32),25*k,11.5*k),math.degrees(AX),origin=(0,0))
-zr=hAt(*PO);zb=max(zr,max(hAt(PO[0]+math.cos(AX)*u,PO[1]+math.sin(AX)*u) for u in(-20,0,20)))+1.6
+# its underside clears the roof by 6.5 m at the mast and by at least 1.6 m at both ends (the roof rises toward the head)
+zr=hAt(*PO);zb=max(zr+6.5,max(hAt(PO[0]+math.cos(AX)*u,PO[1]+math.sin(AX)*u) for u in(-20,0,20))+1.6)
 add('tcx',zr,zr+.1,translate(ell(1),*PO))
 ca,sa=math.cos(AX),math.sin(AX)
 for u,v,r in((0,0,1.4),(-12,-4.5,.6),(-12,4.5,.6),(11,-4,.6),(11,4,.6)):
@@ -128,7 +134,7 @@ for zm,hz,wd in((6.6,1.7,22),(11.3,1.75,21),(16,1.7,18),(20.5,1.5,13.5)):
     t=0
     while t<30 and hAt(mid[0]+fn[0]*t,mid[1]+fn[1]*t)<zm:t+=.25
     win.append([round(mid[0]+fn[0]*t,1),round(mid[1]+fn[1]*t,1),zm,hz,wd,round(fd[0],3),round(fd[1],3)])
-T['tcf']={'gf':[1244,-1748],'G':rings(G),'W':[rings(p)[0] for p in W],'win':win,'cap':caps}
+T['tcf']={'gf':[1244,-1748],'G':rings(G),'W':[rings(p)[0] for p in W],'win':win,'cap':caps,'pod':[round(PO[0],1),round(PO[1],1),round(math.cos(AX),4),round(math.sin(AX),4)]}
 for i in sorted(vi,reverse=True):del B[i]
 T['tcb']=[];T['layers']=[l for l in T.get('layers',[]) if l[0] not in('tc','tcb')];T['tcp']=P
 json.dump(M,open(sys.argv[2],'w'),separators=(',',':'),ensure_ascii=False)

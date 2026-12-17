@@ -183,7 +183,7 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
    for(const q of W.pts){let bl=0,ax=[1,0],x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<q.length-2;i+=2){const el=Math.hypot(q[i+2]-q[i],q[i+3]-q[i+1]);if(el>bl){bl=el;ax=[(q[i+2]-q[i])/el,(q[i+3]-q[i+1])/el]}}
     for(let i=0;i<q.length;i+=2){x0=Math.min(x0,q[i]);x1=Math.max(x1,q[i]);y0=Math.min(y0,q[i+1]);y1=Math.max(y1,q[i+1])}const mx=(x0+x1)/2,my=(y0+y1)/2,l=Math.hypot(x1-x0,y1-y0)/2+4;
     for(let d=-l;d<=l;d+=4){const x=mx+ax[0]*d,y=my+ax[1]*d;Wr.moveTo(x+ax[1]*9,y-ax[0]*9);Wr.lineTo(x-ax[1]*9,y+ax[0]*9)}}
-   M.tcf={G:G.p,Gr,W:W.p,Wr,win:F.win.map(([x,y,zm,hz,w,dx,dy])=>[x,-y,zm,hz,w,dx,-dy]),cap:F.cap.map(([x,y,r])=>[x,-y,r])};
+   M.tcf={G:G.p,Gr,W:W.p,Wr,win:F.win.map(([x,y,zm,hz,w,dx,dy])=>[x,-y,zm,hz,w,dx,-dy]),cap:F.cap.map(([x,y,r])=>[x,-y,r]),pod:F.pod?[F.pod[0],-F.pod[1],F.pod[2],-F.pod[3]]:[1243,1716,.39,.92]};
    for(const b of M.bld)if(b.tcp&&b.kind==='tc'){b.gc=shade('#4c6d85',.9+.2*(b.sf-.88)/.24);b.wg=shade('#7a9fb8',b.sf)}}}
  {const tops={};for(const b of M.bld)if(b.layer)tops[b.kind]=Math.max(tops[b.kind]||0,b.h);for(const b of M.bld)if(b.layer&&b.h>=tops[b.kind]-.01)b.top=1;for(const b of M.bld)if(TERM_K[b.kind]&&!b.layer&&!M.bld.some(o=>o.layer&&o.kind===b.kind))b.top=1}
  M.curb=[];M.ramp=[];M.over=[];for(const d of T.decks||[]){let P=new Float32Array(d.pts.length*2),Z=d.pts.map(q=>q[2]);d.pts.forEach((q,i)=>{P[i*2]=q[0];P[i*2+1]=-q[1]});let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<P.length;i+=2){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1])}
