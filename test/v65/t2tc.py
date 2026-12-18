@@ -4,7 +4,7 @@
 #  - the roof plan mirrors itself about the centre line; the skylight lies on the roof, its glass inside its rim
 #  - every part of the glass body stays under the shell (its top would poke through the picture otherwise)
 #  - part rings are closed (the page builds one wall per ring segment)
-#  - the footbridge runs from a road deck to the glass wall, under the roof edge where it goes in
+#  - the footbridge runs from the glass wall over the departures decks into the terminal wall (v66), on piers clear of the decks
 import json,math,sys
 import numpy as np
 from shapely.geometry import Polygon,LineString,Point
@@ -45,15 +45,23 @@ print('glass body: %d parts, tops at least %.2f m under the shell'%(nb,low))
 if low<.5:fail('a body part comes within 0.5 m of the shell')
 body=next((b for b in D['bld'] if b[0]=='t2c'),None)
 if not body:fail('no ground storey (kind t2c)')
-if len(tube)!=2 or sorted(t[3] for t in tube)!=[1,2]:fail('the footbridge should be two parts (under the roof: order 1, outside: order 2)')
+pc=[t for t in tube if t[1]>1];pier=[t for t in tube if t[1]<=1]
+if len(pc)!=2 or sorted(t[3] for t in pc)!=[1,2]:fail('the footbridge should be two parts (under the roof: order 1, outside: order 2)')
 else:
-    U=tube[0][0].union(tube[1][0]);S=[((x-o[0])*ux+(y-o[1])*uy) for x,y in U.convex_hull.exterior.coords];far=Point(o[0]+ux*min(S),o[1]+uy*min(S));near=Point(o[0]+ux*max(S),o[1]+uy*max(S))
-    dk=[(LineString([(q[0],q[1]) for q in c['pts']]),c['w'],c['pts'][0][2]) for c in T['decks'] if c['pts'][0][2]>5]
-    gap,dz=min(((l.distance(far)-w/2,z) for l,w,z in dk),key=lambda t:abs(t[0]));wall=Polygon(dec(body[2][0])).exterior.distance(near) if body else 99
-    out=next(t for t in tube if t[3]==2);inn=next(t for t in tube if t[3]==1);x,y=out[0].intersection(inn[0].buffer(.6)).centroid.coords[0]
-    print('footbridge: %.0f m long, %.1f to %.1f m up; %.1f m from the deck (%.1f m up), %.1f m from the glass wall; shell %.1f m up where it goes in'%(max(S)-min(S),out[1],out[2],gap,dz,wall,hz(x,y)))
-    if abs(gap)>1:fail('the footbridge does not end at the deck')
+    # v66: it runs from the glass wall under the arch, over the departures decks, into Terminal 2's landside wall
+    U=pc[0][0].union(pc[1][0]);S=[((x-o[0])*ux+(y-o[1])*uy) for x,y in U.convex_hull.exterior.coords];far=Point(o[0]+ux*min(S),o[1]+uy*min(S));near=Point(o[0]+ux*max(S),o[1]+uy*max(S))
+    t2=Polygon(dec(next(b for b in D['bld'] if b[0]=='t2')[2][0]))
+    dk=[(LineString([(q[0],q[1]) for q in c['pts']]).buffer(c['w']/2,cap_style=2),max(q[2] for q in c['pts'])) for c in T['decks'] if not c.get('br')]
+    under=[z for g,z in dk if g.intersects(U)];zb=pc[0][1];zt=pc[0][2]
+    wall=Polygon(dec(body[2][0])).exterior.distance(near) if body else 99
+    out=next(t for t in pc if t[3]==2);inn=next(t for t in pc if t[3]==1);x,y=out[0].intersection(inn[0].buffer(.6)).centroid.coords[0]
+    print('footbridge: %.0f m long, %.1f to %.1f m up, over %d deck pieces (top %.1f m); terminal end %.1f m inside the terminal wall, %.1f m from the glass wall; shell %.1f m up at the joint; %d piers'%(
+        max(S)-min(S),zb,zt,len(under),max(under+[0]),t2.exterior.distance(far)*(1 if t2.contains(far) else -1),wall,hz(x,y),len(pier)))
+    if not t2.contains(far) or t2.exterior.distance(far)>1.5:fail('the footbridge does not end in the terminal wall')
     if wall>1:fail('the footbridge does not reach the glass wall')
-    if not out[1]<dz<out[2]:fail('the deck is not at the footbridge\'s level')
-    if hz(x,y)-F['fh']<out[2]+2:fail('the footbridge would show through the fascia where the two parts meet')
+    if under and zb-max(under)<4.5:fail('the footbridge is less than 4.5 m above a deck')
+    if hz(x,y)-F['fh']<zt+2:fail('the footbridge would show through the fascia where the two parts meet')
+    for p_,z0_,h_,od_ in pier:
+        if abs(h_-zb)>.05:fail('a pier does not reach the footbridge')
+        if any(g.intersects(p_) for g,z in dk):fail('a pier stands in a deck')
 print('ok' if not bad else '%d problem(s)'%bad);sys.exit(1 if bad else 0)

@@ -105,7 +105,7 @@ function drawTower(g,b,s,snow){const px=b.px,py=b.py,W0=snow?'#f4f6f6':'#eceeea'
  {const c=P(0,0,101.5);g.fillStyle=W0;g.beginPath();g.arc(c[0],c[1],3.2,0,7);g.fill();g.strokeStyle='#8c9696';g.lineWidth=.35;g.stroke()}
  g.strokeStyle='#c9cfcf';g.lineWidth=.8;g.beginPath();g.moveTo(...P(0,0,99));g.lineTo(...P(0,0,112));g.stroke();
  g.fillStyle='#d23a2c';const tip=P(0,0,112);g.fillRect(tip[0]-.7,tip[1]-.7,1.4,1.4)}
-const TERM={t1:1,t1v:1,t2:1,t2v:1,cc:1,ccv:1,tc:1,tcp:1,tcx:1,tcd:1,tcg:1,t2c:1,t2g:1,t2s:1,t2w:1};
+const TERM={t1:1,t1v:1,t2:1,t2v:1,cc:1,ccv:1,tc:1,tcp:1,tcx:1,tcd:1,tcg:1,tck:1,tcc:1,t2c:1,t2g:1,t2s:1,t2w:1};
 // a trim or skylight line drawn on a roof at height h
 function onRoof(g,list,h,col,w,dash){if(!list)return;g.save();g.translate(UP[0]*h,UP[1]*h);g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';if(dash)g.setLineDash(dash);for(const f of list)g.stroke(f.p);g.restore()}
 // Terminal 1 main hall: a row of silver vaults fanning around the transport centre, split by narrow teal skylights
@@ -251,6 +251,8 @@ function drawB(g,b,E,s,lw){if(b.kind==='clip')return drawClip(g,b,E,s,lw);if(b.k
   else if(k==='tcd'){const G=bldGeo(b),a=G.ax,c=.643,n=.766,w=Math.max(lw*.45,.45);hatch(g,b,R,a[0]*c-a[1]*n,a[1]*c+a[0]*n,4.6,'rgba(236,245,250,.42)',w,M.tc);hatch(g,b,R,a[0]*c+a[1]*n,a[1]*c-a[0]*n,4.6,'rgba(236,245,250,.42)',w,M.tc);
    if(M.tcf){g.save();g.clip(R,'evenodd');g.translate(UP[0]*b.h,UP[1]*b.h);g.fillStyle=shade('#c4cdd3',b.sf);g.beginPath();for(const [x,y,r] of M.tcf.cap)if(Math.abs(x-b.cx)<70&&Math.abs(y-b.cy)<70){g.moveTo(x+r,y);g.arc(x,y,r,0,7)}g.fill();g.restore()}}
   else if(k==='tcg'){const G=bldGeo(b);hatch(g,b,R,-G.ax[1],G.ax[0],5,'rgba(222,236,244,.45)',Math.max(lw*.45,.45));if(b.top){g.strokeStyle='rgba(230,240,246,.7)';g.lineWidth=Math.max(lw*.5,.6);g.stroke(R)}}
+  else if(k==='tck'){const G=bldGeo(b);hatch(g,b,R,-G.ax[1],G.ax[0],2.6,'rgba(226,240,248,.5)',Math.max(lw*.4,.4));g.strokeStyle='rgba(236,244,248,.8)';g.lineWidth=Math.max(lw*.5,.6);g.stroke(R)} // skybridge: glass roof on steel ribs
+  else if(k==='tcc'){if(b.h>12){g.strokeStyle='rgba(236,244,248,.75)';g.lineWidth=Math.max(lw*.5,.6);g.stroke(R)}}
   else if(k==='t2w'){const a=M.t2f?M.t2f.a:[1,0];hatch(g,b,R,-a[1],a[0],3,'rgba(150,162,168,.5)',Math.max(lw*.4,.3));g.save();g.clip(R);g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2.4;g.beginPath();g.moveTo(b.cx+UP[0]*b.h-a[0]*40,b.cy+UP[1]*b.h-a[1]*40);g.lineTo(b.cx+UP[0]*b.h+a[0]*40,b.cy+UP[1]*b.h+a[1]*40);g.stroke();g.restore()} // footbridge: a ribbed white tube, brightest along its crown
   else if(b.ext)shedRoof(g,b,R,lw,s);
   else if(k==='h'||k==='c'||k==='i')patFill(g,R,TX.rib,.25,.8,-35);
@@ -862,7 +864,7 @@ function* renderBaseG(v,E,nt){const g=bx2,s=v.s,bw=bc2.width,bh=bc2.height,w=bw/
  const l=lx2;l.setTransform(1,0,0,1,0,0);l.clearRect(0,0,bw,bh);l.setTransform(DPR,0,0,DPR,0,0);
  if(!nt){mx2.setTransform(1,0,0,1,0,0);mx2.clearRect(0,0,mc2.width,mc2.height);fin();return}
  // building lights first, back to front: each building first wipes out the lights of those it hides (lamps and airfield lights come after, on top)
- setM(l,m);{const HOTEL=HOTELK,lit=b=>{if(b.layer){const k=b.kind;if(s>.06&&b.walls&&(k==='tcd'||k==='tcg'||k==='tcp')){l.fillStyle=k==='tcd'?'rgba(255,226,180,.1)':k==='tcp'?'rgba(255,230,190,.08)':'rgba(255,216,166,.15)';for(let i=0;i<3;i++)l.fill(b.walls[i]);l.fill(b.roof,'evenodd')}
+ setM(l,m);{const HOTEL=HOTELK,lit=b=>{if(b.layer){const k=b.kind;if(s>.06&&b.walls&&(k==='tcd'||k==='tcg'||k==='tcp'||k==='tck'||(k==='tcc'&&b.h>12))){l.fillStyle=k==='tcd'?'rgba(255,226,180,.1)':k==='tcp'?'rgba(255,230,190,.08)':k==='tck'||k==='tcc'?'rgba(255,222,176,.26)':'rgba(255,216,166,.15)';for(let i=0;i<3;i++)l.fill(b.walls[i]);l.fill(b.roof,'evenodd')}
    else if(s>.06&&(k==='t2g'||k==='t2w')){l.fillStyle=k==='t2w'?'rgba(255,226,184,.14)':'rgba(255,220,170,.27)';for(let i=0;i<3;i++)l.fill(b.walls[i])} // the lit hall behind the glass walls, and the skylight glowing on the crown
    else if(s>.06&&k==='t2s'&&M.t2f){l.fillStyle='rgba(150,240,220,.3)';l.fill(M.t2f.G)}return}const hotel=HOTEL[b.kind]||/호텔|하얏트|파라다이스|인스파이어|리조트/.test(b.name||'');
   if(TERM[b.kind]){if(s>.06){l.fillStyle='rgba(255,216,166,.15)';for(let i=0;i<3;i++)l.fill(b.walls[i])}
@@ -1134,7 +1136,7 @@ function render(){if(!W||!M)return;P3T=0;const S=view.s,E=eff(),h=kstHour(),tint
  // for whatever has not moved since the last frame (parked aircraft, jet bridges)
  if(S>.12){const occ=new Set(),G=M.grid;for(const [x,y,dp,R,o] of occP){let L=o&&o._oc;if(!L||L.x!==x||L.y!==y||L.dp!==dp){L=[];L.x=x;L.y=y;L.dp=dp;if(o)o._oc=L;
     for(let gx=Math.floor((x-R)/250),g1=Math.floor((x+R)/250);gx<=g1;gx++)for(let gy=Math.floor((y-R)/250),g2=Math.floor((y+R)/250);gy<=g2;gy++){const cell=G.get(gx*4096+gy);if(!cell)continue;for(const b of cell)if(b.dp>dp&&b.bx0<x+R&&b.bx1>x-R&&b.by0<y+R&&b.by1>y-R&&!L.includes(b))L.push(b)}}
-   for(const b of L)occ.add(b)}for(const b of occ)items.push({dp:b.dp,b})}
+   for(const b of L){occ.add(b);if(b.ovr)for(const o of b.ovr)occ.add(o)}}for(const b of occ)items.push({dp:b.dp,b})}
  items.sort((a,b)=>a.dp-b.dp);const lw=1/S*.9;
  if(VDOT.length){const r=S>.1?1.6:1.2;for(const [X,Y,col] of VDOT){g.fillStyle=col;g.fillRect(X-r/2,Y-r/2,r,r)}}
  if(BPV!==bv||!BPAT){BPAT=g.createPattern(bc,'no-repeat');BPV=bv}

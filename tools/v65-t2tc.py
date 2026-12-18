@@ -14,7 +14,7 @@
 #   bld          : the mapped block becomes kind 't2c' (the glass body's ground storey, 4.5 m, named 제2교통센터)
 #   term.t2p     : parts [kind, z0, h, rings, shade, order] drawn in list order after it:
 #                  't2g' glass body under the shell (steps of 2.6 m), 't2w' the end of the footbridge under the roof,
-#                  't2s' the shell (one part, see below), 't2w' with order 2: the footbridge out to the departures road
+#                  't2s' the shell (one part, see below), 't2w' with order 2: the footbridge out to the terminal, its piers
 #   term.t2f     : what the page builds the shell from: E roof edge, K skylight with its rim and cap, G skylight glass,
 #                  o a point on the centre line, ax the direction of the centre line (toward the prow), fh depth of the
 #                  fascia, hg the shell's height on a 3 m grid laid along the centre line (o corner, d cell, n [along,
@@ -123,23 +123,35 @@ zp=4.5;z=TIP+2.6
 while z<top-1:
     add('t2g',zp,z,band(z+.9,1e9,BP),1,1,30);zp=z;z+=2.6
 nb=len(P)
-# the footbridge from the departures road (a deck 7 m up, some 45 m in front) into the entrance: a white tube 7 m wide. The
-# end under the roof goes before the shell, which covers it; the rest comes after everything here and takes its own
-# place in the draw order (order 2), because traffic passes under it
-BW,BZ0,BZ1=3.5,5.2,8.8
-dk=[(LineString([(q[0],q[1]) for q in d['pts']]),d['w']) for d in T.get('decks',[]) if d['pts'][0][2]>5]      # deck points are metres
-cl=LineString([xy(s0-80,0),xy(s0-8,0)]);hit=[sv(x,y)[0]-s0 for d,w in dk for x,y in getattr(cl.intersection(d.buffer(w/2,cap_style=2)),'coords',[])]
-if not hit:sys.exit('no road deck in front of the Transport Centre')
-sb=max(hit)+.15                                         # the near edge of the deck nearest the building
+# the footbridge (v66: carried on to the terminal): an enclosed white tube 7 m wide from the glass wall under the arch, over the
+# drop-off road and the two departures decks (5 m clear of them), into Terminal 2's landside wall, on slim piers where the
+# ground is free. The end under the roof goes before the shell, which covers it; the rest comes after everything here and
+# takes its own place in the draw order (order 2), because traffic passes under it. The joint is 2 m in under the roof
+# edge: the shell's fascia hides the tube's top beyond that, and nearer the edge the tube shows below the fascia.
+BW=3.5
+DKS=[(LineString([(q[0],q[1]) for q in d['pts']]).buffer(d['w']/2,cap_style=2),max(q[2] for q in d['pts'])) for d in T.get('decks',[]) if not d.get('br')]
+GRS=[(LineString(dec(r)),{'m':7,'t':5,'p':4.5,'l':4,'s':3,'sa':3}[k]) for k in('m','t','p','l','s','sa') for r in M['road'].get(k,[]) if len(r)>=4]
 fw=LineString([xy(s0+40,0),xy(s0-8,0)]).intersection(F.exterior);sf=min(sv(g.x,g.y)[0]-s0 for g in polys_pts(fw))+.5
-sr=min(s for s,v in RS if abs(v)<4)-s0+8                # 8 m in under the roof edge
-tube=lambda a,b:Polygon([xy(s0+a,-BW),xy(s0+b,-BW),xy(s0+b,BW),xy(s0+a,BW)])
+T2P=make_valid(Polygon(dec(t2[2][0]))).buffer(0)
+tw=LineString([xy(s0-8,0),xy(s0-200,0)]).intersection(T2P.exterior);sw=max(sv(g.x,g.y)[0]-s0 for g in polys_pts(tw))-1.0
+sr=min(s for s,v in RS if abs(v)<4)-s0+2
+tube=lambda a,b,hw=BW:Polygon([xy(s0+a,-hw),xy(s0+b,-hw),xy(s0+b,hw),xy(s0+a,hw)])
+zd=max([z for g,z in DKS if g.intersects(tube(sw,sf))]+[0.0]);BZ0=round(zd+5.0,1);BZ1=round(BZ0+3.6,1)
 add('t2w',BZ0,BZ1,tube(sr-.5,sf),1,1,12,0)
 # the shell is one part: the page draws it as a curved surface from the height grid below; this block (the roof plan up to
 # the height of the side edge) only stands in for it where the page needs a plain solid (ground shadow, what it hides)
 add('t2s',0,ES,R,1,1,12,.12)
-add('t2w',BZ0,BZ1,tube(sb,sr),1,2,12,0)
-print('roof %.0f x %.0f m, wing tips %.1f m, edge %.1f m at the sides and %.1f m over the entrance, crown %.1f m; body %d parts; footbridge %.0f m (from %.0f m in front)'%(s1-s0,2*WT,TIP,ES,EF,top,nb,sf-sb,-sb))
+add('t2w',BZ0,BZ1,tube(sw,sr),1,2,12,0)
+def rclr(G):
+    n=[g.distance(G)-hw for g,hw in GRS if g.distance(G)<40];return min(n) if n else 99
+free=[a for a in np.arange(sw+8,min(sf,-2)-4,.5) if rclr(tube(a-.9,a+.9,BW-.4))>=1 and not any(g.distance(tube(a-.9,a+.9,BW-.4))<2.5 for g,z in DKS)]
+piers=[]
+for want in((sw+min(sf,0))/2,):
+    if free:piers.append(min(free,key=lambda a:abs(a-want)))
+for a in piers:
+    for sg in(1,-1):add('t2w',0,BZ0,Point(xy(s0+a,sg*(BW-1.1))).buffer(.7,8),1,2,.1,0)
+print('roof %.0f x %.0f m, wing tips %.1f m, edge %.1f m at the sides and %.1f m over the entrance, crown %.1f m; body %d parts'%(s1-s0,2*WT,TIP,ES,EF,top,nb))
+print('footbridge %.0f m from the glass wall to the terminal wall, %.1f to %.1f m up (decks %.1f m); piers at %s m'%(sf-sw,BZ0,BZ1,zd,', '.join('%.0f'%a for a in piers) or 'none'))
 # the height grid: 3 m cells along (s) and across (v) the centre line, decimetres, row by row from the corner hg.o
 GS=3.0;sa,va=s0-12,-(WT+9);ns=int((s1-s0+24)/GS)+2;nv=int((2*WT+18)/GS)+2
 GX=np.array([[xy(sa+GS*i,va+GS*j)[0] for i in range(ns)] for j in range(nv)]);GY=np.array([[xy(sa+GS*i,va+GS*j)[1] for i in range(ns)] for j in range(nv)])
