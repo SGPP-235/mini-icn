@@ -121,7 +121,7 @@ const mkPath=pts=>({pts:roundPts(pts),i:0,d:0});
 const TERM_K={t1:1,t1v:1,t2:1,t2v:1,cc:1,ccv:1,tc:1,tcp:1,tcx:1,tcd:1,tcg:1};
 // wall colours where they differ from the roof (resort buildings follow their photos and renders)
 const WALLC={hp:'#d8dad9',hpg:'#d8dad9',ins:'#b9683f',arn:'#27324f',arc:'#c4cbd3',dom:'#3f70b5',dmt:'#3f70b5',par:'#e6ddcb',pal:'#e0d6c4',pcv:'#e2d9c8',pgd:'#ddd3c1',pgl:'#ddd5c5',hyw:'#6d8ea8',hye:'#7792a8',hyp:'#d3cfc6',nst:'#8a8c88',wh:'#cdd0d0',h:'#c3c9cd'},NOFL={dom:1,dmt:1,arc:1,arn:1,ins:1,wh:1,h:1,pgd:1,pgl:1};
-const ROOFS={b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#cfd5d9','#c6cdd2'],wh:['#dfe2e3','#d5d9db','#e6e5df','#cdd5db','#dad8d0','#e2e4e6'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],hpg:['#86a565','#7c9c5c'],ins:['#e8e6e0'],arn:['#2a3656'],arc:['#e6e9ec'],dom:['#5d8fd0'],dmt:['#3d6fae'],par:['#41464c'],pgd:['#7c9b62'],pgl:['#bcd2d8'],hyw:['#b4bec4'],hye:['#aeb8bd'],hyp:['#a7ab9f'],nst:['#6c6f6d'],pal:['#4b5056','#53585d'],pcv:['#d6d2c8'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#b9c3ca'],tcp:['#b9ccd4'],tcx:['#1a2632'],tcd:['#86a6bb'],tcg:['#6a8ea6'],t1:['#9ccbb6'],t1v:['#d3d6d8'],ccv:['#d3d8d6'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
+const ROOFS={t2c:['#86a9b4'],t2g:['#7fa6b3'],t2s:['#727d86'],t2w:['#eef1f0'],b:['#7d8f78','#8d8e88','#9a6b52','#6f7f8f','#a59a83','#6e8a6a','#8a8f94'],a:['#c9c3b4','#bfb9ab','#d2ccbd'],o:['#9da3a6','#b3aea2','#8e969a'],i:['#9a9a92','#8f9498','#a7a299'],r:['#8c8a82'],c:['#a9b0b3'],h:['#cfd5d9','#c6cdd2'],wh:['#dfe2e3','#d5d9db','#e6e5df','#cdd5db','#dad8d0','#e2e4e6'],ht:['#93abbf','#a3b6c4'],hp:['#c9cbc8','#bfc3c3'],hpg:['#86a565','#7c9c5c'],ins:['#e8e6e0'],arn:['#2a3656'],arc:['#e6e9ec'],dom:['#5d8fd0'],dmt:['#3d6fae'],par:['#41464c'],pgd:['#7c9b62'],pgl:['#bcd2d8'],hyw:['#b4bec4'],hye:['#aeb8bd'],hyp:['#a7ab9f'],nst:['#6c6f6d'],pal:['#4b5056','#53585d'],pcv:['#d6d2c8'],k:['#d5d3ca'],p:['#8f8f88'],tc:['#b9c3ca'],tcp:['#b9ccd4'],tcx:['#1a2632'],tcd:['#86a6bb'],tcg:['#6a8ea6'],t1:['#9ccbb6'],t1v:['#d3d6d8'],ccv:['#d3d8d6'],t2:['#dfe4e7'],t2v:['#e6eaec'],cc:['#9ccbb6']};
 const shade=(hex,f)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('');
 function mkBuilding([kind,h,rings,name],z0=0,ksh=0){const f=feat(rings,true),hh=h*1,ux=UP[0]*hh,uy=UP[1]*hh,bx0=UP[0]*z0,by0=UP[1]*z0,roof=new Path2D(),sh=new Path2D(),walls=[new Path2D(),new Path2D(),new Path2D()],fl=new Path2D();
  roof.addPath(f.p,new DOMMatrix([1,0,0,1,ux,uy]));sh.addPath(f.p,new DOMMatrix([1,0,0,1,SHD[0]*hh,SHD[1]*hh]));
@@ -185,6 +185,29 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
     for(let d=-l;d<=l;d+=4){const x=mx+ax[0]*d,y=my+ax[1]*d;Wr.moveTo(x+ax[1]*9,y-ax[0]*9);Wr.lineTo(x-ax[1]*9,y+ax[0]*9)}}
    M.tcf={G:G.p,Gr,W:W.p,Wr,win:F.win.map(([x,y,zm,hz,w,dx,dy])=>[x,-y,zm,hz,w,dx,-dy]),cap:F.cap.map(([x,y,r])=>[x,-y,r]),pod:F.pod?[F.pod[0],-F.pod[1],F.pod[2],-F.pod[3]]:[1243,1716,.39,.92]};
    for(const b of M.bld)if(b.tcp&&b.kind==='tc'){b.gc=shade('#4c6d85',.9+.2*(b.sf-.88)/.24);b.wg=shade('#7a9fb8',b.sf)}}}
+ // Terminal 2 Transport Centre (v65): the glass body under the shell in steps, then the shell, in list order right after the block they stand on
+ // (their place in the order is set once the buildings are sorted out below). The shell is a curved surface: seen from here every point of it is in
+ // view (it is nowhere steeper than the line of sight), so its picture is simply the roof edge lifted to the shell's height, point by point, and the
+ // fascia, the rim, the lattice and the skylight are lifted the same way from the height grid t2f.hg (3 m cells laid along the centre line).
+ const T2G=['#9fc9c6','#77a5a6','#5b8388'];
+ {let i=0;for(const [k,z0,z,r,f,o] of T.t2p||[]){const b=mkBuilding([k,z,r],z0,1);b.layer=1;if(o===2){const d=b.pts[0];for(let j=0;j<d.length;j+=2)b.dp=Math.max(b.dp,depth(d[j],d[j+1]))}else b.t2i=++i;b.sf=f||1;b.wc=k==='t2w'?['#f4f6f5','#dde3e2','#bec7c8']:T2G;M.bld.push(b)}
+  const F=T.t2f;if(F&&F.hg){const H=F.hg,ux=F.ax[0],uy=F.ax[1],nx=H.n[0],
+   hz=(X,Y)=>{const x=X-H.o[0],y=-Y-H.o[1],a=Math.max(0,Math.min(nx-1.001,(x*ux+y*uy)/H.d)),c=Math.max(0,Math.min(H.n[1]-1.001,(y*ux-x*uy)/H.d)),i=a|0,j=c|0,fa=a-i,fc=c-j,q=j*nx+i,Z=H.z;return((Z[q]*(1-fa)+Z[q+1]*fa)*(1-fc)+(Z[q+nx]*(1-fa)+Z[q+nx+1]*fa)*fc)/10},
+   up=(x,y,dz)=>{const z=hz(x,y)+(dz||0);return[x+UP[0]*z,y+UP[1]*z]},
+   // a ring with a point every 2 m at most, counter-clockwise or clockwise as mapped (sg tells which), and the same ring moved in by w
+   dense=r=>{const d=feat([r],true).pts[0],o=[];let n=d.length,ar=0;if(d[0]===d[n-2]&&d[1]===d[n-1])n-=2;for(let i=0;i<n;i+=2){const j=(i+2)%n,ax=d[i],ay=d[i+1],bx=d[j],by=d[j+1],k=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/2));ar+=ax*by-bx*ay;for(let t=0;t<k;t++)o.push([ax+(bx-ax)*t/k,ay+(by-ay)*t/k])}o.sg=ar>0?1:-1;return o},
+   inset=(P,w)=>P.map((p,i)=>{const a=P[(i+P.length-1)%P.length],b=P[(i+1)%P.length],ex=b[0]-a[0],ey=b[1]-a[1],el=Math.hypot(ex,ey)||1;return[p[0]-P.sg*ey/el*w,p[1]+P.sg*ex/el*w]}),
+   path=(P,dz,q)=>{q=q||new Path2D();P.forEach((p,i)=>{const [x,y]=up(p[0],p[1],dz);i?q.lineTo(x,y):q.moveTo(x,y)});q.closePath();return q},
+   E=dense(F.E),K=dense(F.K),G=dense(F.G),fas=[new Path2D(),new Path2D(),new Path2D()],lat=new Path2D(),a=[ux,-uy],o=[F.o[0],-F.o[1]];
+   // fascia: under the edge wherever the edge faces this way
+   E.forEach((p,i)=>{const q=E[(i+1)%E.length],ex=q[0]-p[0],ey=q[1]-p[1],el=Math.hypot(ex,ey)||1,mx=E.sg*ey/el,my=-E.sg*ex/el;if(mx*CAM[0]+my*CAM[1]<=0)return;const l=mx*LIT[0]+my*LIT[1],w=fas[l>.35?0:l>-.35?1:2],A=up(p[0],p[1]),B=up(q[0],q[1]),C=up(q[0],q[1],-F.fh),D=up(p[0],p[1],-F.fh);w.moveTo(A[0],A[1]);w.lineTo(B[0],B[1]);w.lineTo(C[0],C[1]);w.lineTo(D[0],D[1]);w.closePath()});
+   // lattice: two families of lines 32 degrees either side of the centre line, 3.4 m apart, bent over the shell
+   for(const sg of[1,-1]){const dx=a[0]*.848-sg*a[1]*.53,dy=a[1]*.848+sg*a[0]*.53;for(let e=-78.2;e<=78.2;e+=3.4){let on=0;for(let t=-96;t<=96;t+=2.4){const x=o[0]+a[0]*34-dy*e+dx*t,y=o[1]+a[1]*34+dx*e+dy*t,s=(x-H.o[0])*ux+(-y-H.o[1])*uy,v=(-y-H.o[1])*ux-(x-H.o[0])*uy;if(s<0||v<0||s>(nx-1)*H.d||v>(H.n[1]-1)*H.d){on=0;continue}const [X,Y]=up(x,y);on?lat.lineTo(X,Y):lat.moveTo(X,Y);on=1}}}
+   const rim=path(E);path(inset(E,1.8),0,rim);const c=up(o[0]+a[0]*30,o[1]+a[1]*30);
+   M.t2f={E:path(E),rim,grn:path(inset(E,2.15)),fas,lat,K:path(K,.3),G:path(G,.3),Gi:path(inset(G,1.1),.3),lit:[c[0]-LIT[0]*60,c[1]-LIT[1]*60,c[0]+LIT[0]*60,c[1]+LIT[1]*60],a};
+   // what the shell hides: its own picture and the fascia (not the ground under the overhang: the drop-off road shows under the arch)
+   M.t2f.sil=path(E);for(const w of fas)M.t2f.sil.addPath(w)}}
+
  {const tops={};for(const b of M.bld)if(b.layer)tops[b.kind]=Math.max(tops[b.kind]||0,b.h);for(const b of M.bld)if(b.layer&&b.h>=tops[b.kind]-.01)b.top=1;for(const b of M.bld)if(TERM_K[b.kind]&&!b.layer&&!M.bld.some(o=>o.layer&&o.kind===b.kind))b.top=1}
  M.curb=[];M.ramp=[];M.over=[];for(const d of T.decks||[]){let P=new Float32Array(d.pts.length*2),Z=d.pts.map(q=>q[2]);d.pts.forEach((q,i)=>{P[i*2]=q[0];P[i*2+1]=-q[1]});let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<P.length;i+=2){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);y0=Math.min(y0,P[i+1]);y1=Math.max(y1,P[i+1])}
   const zm=Math.max(...Z),o={kind:'deck',cls:d.cls,lv:d.lv,P,Z,w:d.w,x0,y0,x1,y1,sz:Math.max(x1-x0,y1-y0),h:Math.max(8,zm),zm,r:d.r,bx0:x0-20,bx1:x1+20,by0:y0-20-zm,by1:y1+20,dp:depth((x0+x1)/2,(y0+y1)/2)+zm*8};o.f={x0:o.bx0,x1:o.bx1,y0:o.by0,y1:o.by1};const nt=Math.hypot((x0+x1)/2-M.tc[0],(y0+y1)/2-M.tc[1])<900;if(d.br){o.br=d.br;o.low=d.low}else(d.r?M.ramp:nt?M.bld:M.over).push(o);M.curb.push(o)}M.ramp.sort((a,b)=>a.zm-b.zm);for(const b of M.bld)if(!TERM_K[b.kind]&&Math.hypot(b.cx-420,b.cy-520)>6500)b.far=1;M.over.sort((a,b)=>a.lv-b.lv||a.zm-b.zm);
@@ -238,6 +261,14 @@ function prep(D){M={land:polys(D.land),water:polys(D.water),wline:D.wline.map(([
    const S=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const u of U){const sa=span(A,u),sw=span(W,u);let t=null,q=null;if(sa.length){const la=sa[0][0],ha=sa[sa.length-1][1],f=sw.find(s=>s[0]>=ha-.5);if(f){q=ha-(A.z0||0)*KH;t=Math.max(f[0]-W.h*KH,la-hT*KH);if(t>=q)t=q=null}}
     S.push([u,t,q]);if(t!==null)for(const e of[t,q]){const x=CB*u-SB*e,y=SB*u+CB*e;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}
    if(x0>x1)continue;const k=(nA.get(A)||0)+1;nA.set(A,k);const DW=[],sw=[W];while(sw.length)for(const t of kids.get(sw.pop())||[]){DW.push(t);sw.push(t)}const o={kind:'clip',of:W,stk:[W,...DW.sort((p,q)=>p.dp-q.dp)],smp:S,cps:new Map(),h:W.h,sz:W.sz,dp:Math.max(A.dp,...D.map(t=>t.dp))+k*1e-5,bx0:x0-9,bx1:x1+9,by0:y0-9,by1:y1+9,fr:W.fr};A.fr.push(o);for(const t of D)t.fr.push(o);M.bld.push(o)}}
+ // Terminal 2 Transport Centre: its parts follow the ground storey; glass walls get mullions every 3 m (laid out along and across the centre line,
+ // so they line up from one storey to the next) and a transom at each storey's top
+ {const A=M.bld.find(b=>b.kind==='t2c');if(A){A.wc=T2G;const a=M.t2f?M.t2f.a:[1,0];for(const b of M.bld){if(b.t2i)b.dp=A.dp+b.t2i*1e-7;if(b!==A&&b.kind!=='t2g')continue;
+   const q=b.mul=new Path2D(),z0=b.z0||0,bx0=UP[0]*z0,by0=UP[1]*z0,tx=UP[0]*b.h,ty=UP[1]*b.h;for(const d of b.pts){let ar=0;for(let i=0;i<d.length-2;i+=2)ar+=d[i]*d[i+3]-d[i+2]*d[i+1];const sg=ar>0?1:-1;
+    for(let i=0;i<d.length-2;i+=2){const px=d[i],py=d[i+1],ex=d[i+2]-px,ey=d[i+3]-py,el=Math.hypot(ex,ey);if(el<.3||(sg*ey*CAM[0]-sg*ex*CAM[1])/el<=0)continue;
+     const al=Math.abs(ex*a[0]+ey*a[1])>Math.abs(ex*a[1]-ey*a[0]),c0=al?px*a[0]+py*a[1]:px*a[1]-py*a[0],c1=c0+(al?ex*a[0]+ey*a[1]:ex*a[1]-ey*a[0]);
+     for(let c=Math.ceil(Math.min(c0,c1)/3)*3;c<Math.max(c0,c1);c+=3){const t=(c-c0)/(c1-c0),x=px+ex*t,y=py+ey*t;q.moveTo(x+bx0,y+by0);q.lineTo(x+tx,y+ty)}
+     q.moveTo(px+tx,py+ty);q.lineTo(px+ex+tx,py+ey+ty)}}}}}
  if(TOWER)M.bld.push(TOWER);M.bld.sort((a,b)=>a.dp-b.dp);
  // far from the airport (beyond 6.5 km: the new town to the east, the mainland, the port) ordinary buildings are drawn plainly
  for(const b of M.bld)if(b.pts&&b.walls&&b.p&&!b.layer&&b.kind!=='clip'&&b.kind!=='dmt'&&Math.hypot((b.bx0+b.bx1)/2-400,(b.by0+b.by1)/2-560)>6500)b.far=1;

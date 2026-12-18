@@ -53,6 +53,18 @@ function txt(g,t,x,y,col,align='left',font='12px Galmuri11,sans-serif'){g.font=f
 // ---- buildings ----
 // parallel lines across a roof: direction (dx,dy), one every `step` metres
 // Transport Centre skin on one shell layer: the glazed delta and the wing glass strips as they lie at this layer's height
+// Terminal 2 Transport Centre shell (v65): a diamond lattice over every level band, laid out from one point so that the bands read as one skin;
+// the white rim with its green line where a band reaches the roof edge; the skylight with its white rim and cap and its glass (own lattice)
+// Terminal 2 Transport Centre shell (v65): one curved surface (see s1.js), lit from the sun's side, with the diamond lattice bent over it, the
+// drop-shaped skylight (white rim and cap, teal glass) on the crown, the white rim with its green line round the edge and the fascia under it
+function drawT2S(g,b,s,lw){const f=M.t2f;if(!f)return;const w=Math.max(lw*.4,.32),gr=g.createLinearGradient(f.lit[0],f.lit[1],f.lit[2],f.lit[3]);
+ gr.addColorStop(0,'rgba(22,30,40,.22)');gr.addColorStop(.5,'rgba(120,130,140,0)');gr.addColorStop(1,'rgba(255,255,255,.2)');
+ g.fillStyle=b.col;g.fill(f.E);g.fillStyle=gr;g.fill(f.E);g.lineJoin='round';
+ if(s>.3){g.save();g.clip(f.E);g.strokeStyle='rgba(232,239,243,.34)';g.lineWidth=w;g.stroke(f.lat);g.restore()}
+ g.fillStyle='#eef1f0';g.fill(f.K);g.fillStyle='#3fa79b';g.fill(f.G);
+ if(s>.3){g.save();g.clip(f.G);g.fillStyle=gr;g.fill(f.G);g.strokeStyle='rgba(214,246,240,.5)';g.lineWidth=w;g.stroke(f.lat);g.restore();g.strokeStyle='rgba(120,134,140,.55)';g.lineWidth=Math.max(lw*.5,.4);g.stroke(f.K)}
+ g.fillStyle='#f2f5f4';g.fill(f.rim,'evenodd');g.strokeStyle='#4f9c7a';g.lineWidth=.8;g.stroke(f.grn);
+ const FC=['#f6f8f7','#dfe5e4','#bfc8c9'];for(let i=0;i<3;i++){g.fillStyle=FC[i];g.fill(f.fas[i])}}
 function tcSkin(g,b,R,lw){const f=M.tcf,w=b.h<=10.5&&b.h>=9.2;if(b.h<10.4&&!w)return;g.save();g.clip(R,'evenodd');g.translate(UP[0]*b.h,UP[1]*b.h);
  if(b.h>=10.4){g.fillStyle=b.gc;g.fill(f.G);g.save();g.clip(f.G);g.strokeStyle='rgba(214,232,244,.36)';g.lineWidth=Math.max(lw*.5,.5);g.stroke(f.Gr);g.restore()}
  if(w){g.fillStyle=b.wg;g.fill(f.W);g.save();g.clip(f.W);g.strokeStyle='rgba(226,238,246,.5)';g.lineWidth=Math.max(lw*.4,.4);g.stroke(f.Wr);g.restore()}g.restore()}
@@ -93,7 +105,7 @@ function drawTower(g,b,s,snow){const px=b.px,py=b.py,W0=snow?'#f4f6f6':'#eceeea'
  {const c=P(0,0,101.5);g.fillStyle=W0;g.beginPath();g.arc(c[0],c[1],3.2,0,7);g.fill();g.strokeStyle='#8c9696';g.lineWidth=.35;g.stroke()}
  g.strokeStyle='#c9cfcf';g.lineWidth=.8;g.beginPath();g.moveTo(...P(0,0,99));g.lineTo(...P(0,0,112));g.stroke();
  g.fillStyle='#d23a2c';const tip=P(0,0,112);g.fillRect(tip[0]-.7,tip[1]-.7,1.4,1.4)}
-const TERM={t1:1,t1v:1,t2:1,t2v:1,cc:1,ccv:1,tc:1,tcp:1,tcx:1,tcd:1,tcg:1};
+const TERM={t1:1,t1v:1,t2:1,t2v:1,cc:1,ccv:1,tc:1,tcp:1,tcx:1,tcd:1,tcg:1,t2c:1,t2g:1,t2s:1,t2w:1};
 // a trim or skylight line drawn on a roof at height h
 function onRoof(g,list,h,col,w,dash){if(!list)return;g.save();g.translate(UP[0]*h,UP[1]*h);g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';if(dash)g.setLineDash(dash);for(const f of list)g.stroke(f.p);g.restore()}
 // Terminal 1 main hall: a row of silver vaults fanning around the transport centre, split by narrow teal skylights
@@ -196,7 +208,7 @@ function farChunks(){if(FARC)return FARC;const C=new Map(),n=new Map();for(const
  FARW=([...n].sort((p,q)=>q[1]-p[1])[0]||['#b9b3a4,#a39d8f,#8c877a'])[0].split(',');return FARC=[...C.values()]}
 // what a building covers on screen, as one path in map coordinates: its outline swept from its base to its roof along the
 // screen's up direction. Every piece is wound the same way so that a nonzero fill gives their union.
-function silOf(b){if(b.sil!==undefined)return b.sil;if(b.kind==='dmt')return b.sil=domeOf(b).S;if(!b.pts||!b.walls)return b.sil=null;
+function silOf(b){if(b.sil!==undefined)return b.sil;if(b.kind==='dmt')return b.sil=domeOf(b).S;if(b.kind==='t2s'&&M.t2f)return b.sil=M.t2f.sil;if(!b.pts||!b.walls)return b.sil=null;
  const p=new Path2D(),z0=b.z0||0,ax=UP[0]*z0,ay=UP[1]*z0,tx=UP[0]*b.h,ty=UP[1]*b.h,qs=(tx-ax),qt=(ty-ay);
  for(const d of b.pts){const n=d.length;if(n<6)continue;let ar=0;for(let i=0;i<n-2;i+=2)ar+=d[i]*d[i+3]-d[i+2]*d[i+1];ar+=d[n-2]*d[1]-d[0]*d[n-1];
   for(const [ox,oy] of[[ax,ay],[tx,ty]]){if(ar>0)for(let i=0;i<n;i+=2)i?p.lineTo(d[i]+ox,d[i+1]+oy):p.moveTo(d[i]+ox,d[i+1]+oy);else for(let i=n-2;i>=0;i-=2)i<n-2?p.lineTo(d[i]+ox,d[i+1]+oy):p.moveTo(d[i]+ox,d[i+1]+oy);p.closePath()}
@@ -215,9 +227,9 @@ function drawClip(g,b,E,s,lw){const T=g.getTransform(),cp=clipPath(b,s),P=[[b.bx
  if(!own||b.ck!==key){if(O.width!==cw||O.height!==ch){O.width=cw;O.height=ch}const o=O.getContext('2d');o.setTransform(1,0,0,1,0,0);o.globalAlpha=1;o.globalCompositeOperation='source-over';o.clearRect(0,0,w,h);
   o.setTransform(T.a,T.b,T.c,T.d,T.e-X0,T.f-Y0);o.lineJoin='round';for(const x of b.stk)drawB(o,x,E,s,lw);b.ck=own?key:null}
  g.save();g.clip(cp);g.setTransform(1,0,0,1,0,0);g.drawImage(O,0,0,w,h,X0,Y0,w,h);g.restore()}
-function drawB(g,b,E,s,lw){if(b.kind==='clip')return drawClip(g,b,E,s,lw);if(b.kind==='tower')return drawTower(g,b,s,E.snow);if(b.kind==='ship')return drawShip(g,b,s,lw);if(b.kind==='deck')return drawRoadDeck(g,b,s,lw);if(b.kind==='bt')return drawBT(g,b,s,lw);if(b.kind==='dmt')return drawDome(g,b,s,lw);if(b.kind==='tcx'){g.save();g.translate(SHD[0]*5,SHD[1]*5);g.fillStyle='rgba(14,26,40,.3)';g.fill(b.roof);g.restore();return}
+function drawB(g,b,E,s,lw){if(b.kind==='clip')return drawClip(g,b,E,s,lw);if(b.kind==='tower')return drawTower(g,b,s,E.snow);if(b.kind==='ship')return drawShip(g,b,s,lw);if(b.kind==='deck')return drawRoadDeck(g,b,s,lw);if(b.kind==='bt')return drawBT(g,b,s,lw);if(b.kind==='dmt')return drawDome(g,b,s,lw);if(b.kind==='t2s')return drawT2S(g,b,s,lw);if(b.kind==='tcx'){g.save();g.translate(SHD[0]*5,SHD[1]*5);g.fillStyle='rgba(14,26,40,.3)';g.fill(b.roof);g.restore();return}
  const k=b.kind,term=TERM[k],up=(b.h-(b.z0||0))*HB*s>.9,snow=E.snow&&!term;
- if(up){const wc=b.layer?b.wc:term?(T1K[k]?GLASS1:GLASS):b.wc;for(let i=0;i<3;i++){g.fillStyle=wc[i];g.fill(b.walls[i])}if(FAC[k]&&s>.2){const w=s>.62?winOf(b):null;if(w){g.strokeStyle=WINC;g.lineWidth=1.5;g.lineCap='butt';g.stroke(w)}facDraw(g,b,lw)}else if(s>.3&&!b.layer&&!(b.far&&s<.62)){const w=!term&&s>.62?winOf(b):null;if(w){g.strokeStyle=WINC;g.lineWidth=1.5;g.lineCap='butt';if(s>1.05)g.setLineDash([1.7,1.2]);g.stroke(w);g.setLineDash([])}else if(b.h>=14){g.strokeStyle=term?'rgba(235,250,250,.35)':'rgba(25,25,22,.3)';g.lineWidth=lw*.7;g.stroke(b.fl)}}
+ if(up){const wc=b.layer||b.mul?b.wc:term?(T1K[k]?GLASS1:GLASS):b.wc;for(let i=0;i<3;i++){g.fillStyle=wc[i];g.fill(b.walls[i])}if(b.mul&&s>.55){g.strokeStyle='rgba(232,248,246,.42)';g.lineWidth=Math.max(lw*.35,.22);g.stroke(b.mul)}if(FAC[k]&&s>.2){const w=s>.62?winOf(b):null;if(w){g.strokeStyle=WINC;g.lineWidth=1.5;g.lineCap='butt';g.stroke(w)}facDraw(g,b,lw)}else if(s>.3&&!b.layer&&!(b.far&&s<.62)){const w=!term&&s>.62?winOf(b):null;if(w){g.strokeStyle=WINC;g.lineWidth=1.5;g.lineCap='butt';if(s>1.05)g.setLineDash([1.7,1.2]);g.stroke(w);g.setLineDash([])}else if(b.h>=14){g.strokeStyle=term?'rgba(235,250,250,.35)':'rgba(25,25,22,.3)';g.lineWidth=lw*.7;g.stroke(b.fl)}}
   if(b.dk&&s>.2){g.fillStyle=k==='h'?'#e6ebee':'rgba(50,56,60,.85)';g.fill(b.dk);if(k==='h'){g.fillStyle=b.dkc;g.fill(b.dks);if(s>.35){g.strokeStyle='rgba(60,80,100,.55)';g.lineWidth=Math.max(lw*.5,.4);g.stroke(b.dkl)}}}}
  const R=up||b.z0?b.roof:b.p;g.fillStyle=snow?'#e9ecec':b.col;g.fill(R,'evenodd');
  if(b.sz*s>10&&(!b.far||s>.62)){
@@ -239,6 +251,7 @@ function drawB(g,b,E,s,lw){if(b.kind==='clip')return drawClip(g,b,E,s,lw);if(b.k
   else if(k==='tcd'){const G=bldGeo(b),a=G.ax,c=.643,n=.766,w=Math.max(lw*.45,.45);hatch(g,b,R,a[0]*c-a[1]*n,a[1]*c+a[0]*n,4.6,'rgba(236,245,250,.42)',w,M.tc);hatch(g,b,R,a[0]*c+a[1]*n,a[1]*c-a[0]*n,4.6,'rgba(236,245,250,.42)',w,M.tc);
    if(M.tcf){g.save();g.clip(R,'evenodd');g.translate(UP[0]*b.h,UP[1]*b.h);g.fillStyle=shade('#c4cdd3',b.sf);g.beginPath();for(const [x,y,r] of M.tcf.cap)if(Math.abs(x-b.cx)<70&&Math.abs(y-b.cy)<70){g.moveTo(x+r,y);g.arc(x,y,r,0,7)}g.fill();g.restore()}}
   else if(k==='tcg'){const G=bldGeo(b);hatch(g,b,R,-G.ax[1],G.ax[0],5,'rgba(222,236,244,.45)',Math.max(lw*.45,.45));if(b.top){g.strokeStyle='rgba(230,240,246,.7)';g.lineWidth=Math.max(lw*.5,.6);g.stroke(R)}}
+  else if(k==='t2w'){const a=M.t2f?M.t2f.a:[1,0];hatch(g,b,R,-a[1],a[0],3,'rgba(150,162,168,.5)',Math.max(lw*.4,.3));g.save();g.clip(R);g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2.4;g.beginPath();g.moveTo(b.cx+UP[0]*b.h-a[0]*40,b.cy+UP[1]*b.h-a[1]*40);g.lineTo(b.cx+UP[0]*b.h+a[0]*40,b.cy+UP[1]*b.h+a[1]*40);g.stroke();g.restore()} // footbridge: a ribbed white tube, brightest along its crown
   else if(b.ext)shedRoof(g,b,R,lw,s);
   else if(k==='h'||k==='c'||k==='i')patFill(g,R,TX.rib,.25,.8,-35);
   else if(k==='par'||k==='pal'||k==='pcv'){patFill(g,R,TX.glass,.22,.35,-35);g.strokeStyle='rgba(232,214,180,.8)';g.lineWidth=Math.max(lw,1.4);g.stroke(R);if(k!=='pcv'&&b.sz*s>13&&!snow)roofDetail(g,b,R,lw,s)}
@@ -849,7 +862,9 @@ function* renderBaseG(v,E,nt){const g=bx2,s=v.s,bw=bc2.width,bh=bc2.height,w=bw/
  const l=lx2;l.setTransform(1,0,0,1,0,0);l.clearRect(0,0,bw,bh);l.setTransform(DPR,0,0,DPR,0,0);
  if(!nt){mx2.setTransform(1,0,0,1,0,0);mx2.clearRect(0,0,mc2.width,mc2.height);fin();return}
  // building lights first, back to front: each building first wipes out the lights of those it hides (lamps and airfield lights come after, on top)
- setM(l,m);{const HOTEL=HOTELK,lit=b=>{if(b.layer){const k=b.kind;if(s>.06&&b.walls&&(k==='tcd'||k==='tcg'||k==='tcp')){l.fillStyle=k==='tcd'?'rgba(255,226,180,.1)':k==='tcp'?'rgba(255,230,190,.08)':'rgba(255,216,166,.15)';for(let i=0;i<3;i++)l.fill(b.walls[i]);l.fill(b.roof,'evenodd')}return}const hotel=HOTEL[b.kind]||/호텔|하얏트|파라다이스|인스파이어|리조트/.test(b.name||'');
+ setM(l,m);{const HOTEL=HOTELK,lit=b=>{if(b.layer){const k=b.kind;if(s>.06&&b.walls&&(k==='tcd'||k==='tcg'||k==='tcp')){l.fillStyle=k==='tcd'?'rgba(255,226,180,.1)':k==='tcp'?'rgba(255,230,190,.08)':'rgba(255,216,166,.15)';for(let i=0;i<3;i++)l.fill(b.walls[i]);l.fill(b.roof,'evenodd')}
+   else if(s>.06&&(k==='t2g'||k==='t2w')){l.fillStyle=k==='t2w'?'rgba(255,226,184,.14)':'rgba(255,220,170,.27)';for(let i=0;i<3;i++)l.fill(b.walls[i])} // the lit hall behind the glass walls, and the skylight glowing on the crown
+   else if(s>.06&&k==='t2s'&&M.t2f){l.fillStyle='rgba(150,240,220,.3)';l.fill(M.t2f.G)}return}const hotel=HOTEL[b.kind]||/호텔|하얏트|파라다이스|인스파이어|리조트/.test(b.name||'');
   if(TERM[b.kind]){if(s>.06){l.fillStyle='rgba(255,216,166,.15)';for(let i=0;i<3;i++)l.fill(b.walls[i])}
    if(b.kind==='tc'&&M.tcf&&s>.06){const f=M.tcf;l.save();l.translate(UP[0]*17,UP[1]*17);l.fillStyle='rgba(255,216,166,.16)';l.fill(f.G);l.translate(-UP[0]*7,-UP[1]*7);l.fill(f.W);l.restore();l.fillStyle='rgba(255,214,160,.32)';for(const w of f.win)l.fill(tcEye(w))}l.strokeStyle='rgba(255,228,186,.14)';l.lineWidth=Math.max(.6,px(.7));l.stroke(b.roof);l.fillStyle='rgba(255,200,130,.025)';l.fill(b.roof,'evenodd');if(s>.25){l.strokeStyle='rgba(255,222,172,.3)';l.lineWidth=px(1.1);l.stroke(b.fl)}}
   else if(b.kind==='dmt'){if(s>.04){const d=domeOf(b);l.fillStyle='rgba(110,165,255,.18)';l.fill(d.S);if(s>.2){l.strokeStyle='rgba(170,205,255,.32)';l.lineWidth=px(.8);l.stroke(d.G)}}}
@@ -861,7 +876,7 @@ function* renderBaseG(v,E,nt){const g=bx2,s=v.s,bw=bc2.width,bh=bc2.height,w=bw/
   else if(b.dk&&s>.2){l.fillStyle=b.kind==='h'?'rgba(255,226,170,.3)':'rgba(255,220,160,.55)';l.fill(b.dk)}
   else if(s>.62&&winOf(b)){l.strokeStyle=b.hash<.15?'rgba(214,230,255,.8)':'rgba(255,214,146,.82)';l.lineWidth=1.3;l.lineCap='butt';l.stroke(b.winN)}
   else if(b.hash<.65&&b.h*HB*s>2&&s>.08){l.strokeStyle=b.hash<.15?'rgba(200,225,255,.5)':'rgba(255,207,133,.5)';l.lineWidth=px(.9);l.setLineDash([px(1.5),px(2.5)]);l.stroke(b.fl);l.setLineDash([])}},
-  punch=b=>{if(s<=.1||b.layer||!b.walls||b.kind==='ship'||b.kind==='deck'||(b.h-(b.z0||0))*HB*s<=2)return;l.globalCompositeOperation='destination-out';l.fillStyle='#000';if(b.kind==='dmt')l.fill(domeOf(b).S);else{for(let i=0;i<3;i++)l.fill(b.walls[i]);l.fill(b.roof,'evenodd')}l.globalCompositeOperation='source-over'};
+  punch=b=>{const t2=b.kind==='t2s'&&M.t2f;if(s<=.1||(b.layer&&!t2)||!b.walls||b.kind==='ship'||b.kind==='deck'||(b.h-(b.z0||0))*HB*s<=2)return;l.globalCompositeOperation='destination-out';l.fillStyle='#000';if(b.kind==='dmt')l.fill(domeOf(b).S);else if(t2){l.fill(t2.E);for(let i=0;i<3;i++)l.fill(t2.fas[i])}else{for(let i=0;i<3;i++)l.fill(b.walls[i]);l.fill(b.roof,'evenodd')}l.globalCompositeOperation='source-over'};
   // far from the airport the floor lights of all buildings go into two shared paths (warm and cool) and nothing is wiped
   const FL=s<.62?[new Path2D(),new Path2D()]:null;
   for(const b of B){if(b.kind==='tower'||b.kind==='bt'||b.sz*s<2)continue;if(b.kind==='clip'){if(s>.1&&!(FL&&b.of.far)){l.save();l.clip(clipPath(b,s));for(const x of b.stk){punch(x);lit(x)}l.restore()}continue}
